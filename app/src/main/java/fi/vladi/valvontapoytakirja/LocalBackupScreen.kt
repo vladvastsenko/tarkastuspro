@@ -41,12 +41,12 @@ internal fun LocalBackupScreen(onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     var restore by remember { mutableStateOf<Uri?>(null) }
-    fun operate(action: () -> Unit) {
+    fun operate(reload: Boolean = false, action: () -> Unit) {
         busy = true
         scope.launch {
-            try { withContext(Dispatchers.IO) { action() }; status = l[4] }
+            try { withContext(Dispatchers.IO) { action() }; status = l[4]; if (reload) (context as? android.app.Activity)?.recreate() }
             catch (e: CancellationException) { throw e }
-            catch (e: Exception) { status = l[5] }
+            catch (e: Exception) { status = l[5] + ": " + (e.message ?: "") }
             finally { busy = false }
         }
     }
@@ -65,12 +65,12 @@ internal fun LocalBackupScreen(onBack: () -> Unit) {
     BackHandler { if (!busy) onBack() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(l[0], style = MaterialTheme.typography.headlineMedium)
-        Button(onClick = { save.launch("TarkastusCloud_backup_${System.currentTimeMillis()}.zip") }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(l[1]) }
+        Button(onClick = { save.launch("TarkastusPro_backup_${System.currentTimeMillis()}.zip") }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(l[1]) }
         OutlinedButton(onClick = { open.launch(arrayOf("application/zip","application/octet-stream")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(l[2]) }
         retained.forEach { copy ->
             OutlinedButton(onClick = {
                 selectedCopy = copy.name
-                exportCopy.launch("TarkastusCloud_${copy.name}.zip")
+                exportCopy.launch("TarkastusPro_${copy.name}.zip")
             }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                 Text(l[1] + " · " + recoveryLabels(AppLanguage.selected(context))[0] + " · " +
                     java.text.DateFormat.getDateTimeInstance().format(java.util.Date(copy.lastModified())) + " · " + copy.name.takeLast(8))
@@ -82,7 +82,7 @@ internal fun LocalBackupScreen(onBack: () -> Unit) {
     }
     restore?.let { uri ->
         AlertDialog(onDismissRequest = { restore = null }, text = { Text(l[3]) },
-            confirmButton = { TextButton(onClick = { restore = null; operate { CloudBackupManager.restoreFromUri(context, uri) } }) { Text(stringResource(R.string.cloud_restore)) } },
+            confirmButton = { TextButton(onClick = { restore = null; operate(reload = true) { CloudBackupManager.restoreFromUri(context, uri) } }) { Text(stringResource(R.string.cloud_restore)) } },
             dismissButton = { TextButton(onClick = { restore = null }) { Text(stringResource(R.string.cancel)) } })
     }
 }
