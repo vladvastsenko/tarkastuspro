@@ -112,7 +112,8 @@ internal fun ValvontaApp(
     createImmediately: Boolean = false,
     initialShowSettings: Boolean = false,
     onBackToLauncher: () -> Unit = {},
-    onBackFromSettings: () -> Unit = {}
+    onBackFromSettings: () -> Unit = {},
+    reportListEffect: @Composable () -> Unit = {}
 ) {
     val context = LocalContext.current
     val repository = remember { ReportRepository(context) }
@@ -312,6 +313,7 @@ internal fun ValvontaApp(
             onBack = onBackFromSettings
         )
     } else if (active == null) {
+        reportListEffect()
         HomeScreen(
             reports = reports,
             templates = templates,

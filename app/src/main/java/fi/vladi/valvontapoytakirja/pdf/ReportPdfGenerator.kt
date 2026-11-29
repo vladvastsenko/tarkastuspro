@@ -31,6 +31,7 @@ object ReportPdfGenerator {
         } finally {
             document.close()
         }
+        if (output.isFile && output.length() > 0L) fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess(context)
         return output
     }
 
