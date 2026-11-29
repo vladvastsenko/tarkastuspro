@@ -397,7 +397,7 @@ internal fun ValvontaApp(
                         repository.save(latest)
                         ReportPdfGenerator.generate(context, latest, appSettings)
                     }
-                    withContext(Dispatchers.IO) {
+                    val archived = withContext(Dispatchers.IO) {
                         SharedDocumentsArchive.archiveFile(
                             context,
                             pdf,
@@ -406,6 +406,9 @@ internal fun ValvontaApp(
                             "application/pdf"
                         )
                     }
+                    if (archived == null) android.widget.Toast.makeText(context,
+                        fi.vladi.tarkastuspoytakirja.storage.pdfArchiveFailureMessage(context),
+                        android.widget.Toast.LENGTH_LONG).show()
                     val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", pdf)
                 val sendIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "application/pdf"
