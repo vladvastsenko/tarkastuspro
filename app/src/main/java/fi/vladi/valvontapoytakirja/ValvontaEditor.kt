@@ -478,8 +478,12 @@ private fun HomeScreen(
                             "" -> stringResource(R.string.ui_not_selected)
                             else -> report.inspectionResult
                         }))
-                        Text(stringResource(R.string.loc4_photo_count, report.photos.size), style = MaterialTheme.typography.bodySmall)
-                        TextButton(onClick = { onDelete(report) }) { Text(stringResource(R.string.ui_delete)) }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) {
+                                Text(stringResource(R.string.loc4_photo_count, report.photos.size), style = MaterialTheme.typography.bodySmall)
+                            }
+                            fi.vladi.tarkastuspoytakirja.DeleteReportIconButton(onClick = { onDelete(report) })
+                        }
                     }
                 }
             }
