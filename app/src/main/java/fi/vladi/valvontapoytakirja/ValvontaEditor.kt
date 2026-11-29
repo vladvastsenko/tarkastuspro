@@ -442,7 +442,7 @@ private fun HomeScreen(
     ) {
         Text(stringResource(R.string.report_valvonta), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.loc3_waterproof_intro))
-        TextButton(onClick = onBackToLauncher) { Text(stringResource(R.string.ui_back_reports)) }
+        OutlinedButton(onClick = onBackToLauncher) { Text(stringResource(R.string.ui_back_reports)) }
         Button(onClick = onCreate, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.ui_new_report))
         }
@@ -467,7 +467,12 @@ private fun HomeScreen(
                         Text(report.siteAddress.ifBlank { stringResource(R.string.new_report_fallback) }, fontWeight = FontWeight.SemiBold)
                         if (report.folderPath.isNotBlank()) Text(stringResource(R.string.loc3_folder) + report.folderPath, style = MaterialTheme.typography.bodySmall)
                         Text(stringResource(R.string.loc4_inspection_date_prefix, report.inspectionDate.ifBlank { "—" }))
-                        Text(stringResource(R.string.loc4_result_prefix, report.inspectionResult.ifBlank { stringResource(R.string.ui_not_selected) }))
+                        Text(stringResource(R.string.loc4_result_prefix, when (report.inspectionResult.trim().uppercase(java.util.Locale.ROOT)) {
+                            "HYVÄKSYTTY" -> stringResource(R.string.ui_approved)
+                            "HYLÄTTY" -> stringResource(R.string.ui_rejected)
+                            "" -> stringResource(R.string.ui_not_selected)
+                            else -> report.inspectionResult
+                        }))
                         Text(stringResource(R.string.loc4_photo_count, report.photos.size), style = MaterialTheme.typography.bodySmall)
                         TextButton(onClick = { onDelete(report) }) { Text(stringResource(R.string.ui_delete)) }
                     }
@@ -549,7 +554,7 @@ private fun EditorScreen(
         }
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = onBack) { Text(stringResource(R.string.ui_back)) }
+            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.ui_back)) }
             Spacer(Modifier.weight(1f))
             Button(onClick = onExport) { Text(stringResource(R.string.ui_create_pdf)) }
         }
