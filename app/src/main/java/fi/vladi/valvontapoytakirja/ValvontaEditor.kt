@@ -405,7 +405,9 @@ internal fun ValvontaApp(
                             "Raportit/PDF/Valvontapoytakirja",
                             pdf.name,
                             "application/pdf"
-                        )
+                        ).also { if (it != null && pdf.isFile && pdf.length() > 0L) {
+                            fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess(context)
+                        } }
                     }
                     if (archived == null) android.widget.Toast.makeText(context,
                         fi.vladi.tarkastuspoytakirja.storage.pdfArchiveFailureMessage(context),
