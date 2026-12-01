@@ -670,6 +670,7 @@ private fun EditorScreen(
             onChange(report.copy(workEndDate = it))
         }
 
+        if (report.siteId.isNotBlank()) fi.vladi.tarkastuspoytakirja.plans.SitePlanButton(report.siteId, editable = false)
         SectionTitle(stringResource(R.string.loc2_surfaces))
         Field(stringResource(R.string.loc4_wall_base), report.wallSubstrate) { onChange(report.copy(wallSubstrate = it)) }
         Field(stringResource(R.string.loc4_floor_base), report.floorSubstrate) { onChange(report.copy(floorSubstrate = it)) }
