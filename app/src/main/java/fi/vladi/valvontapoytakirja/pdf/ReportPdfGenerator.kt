@@ -18,11 +18,11 @@ object ReportPdfGenerator {
     fun generate(context: Context, report: InspectionReport, settings: AppSettings): File {
         val selectedLanguage = report.pdfLanguage.ifBlank { fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context) }
         val snapshot = if (report.settingsSnapshotCreated) settings.copy(logoPath = report.logoPath, headerText = report.headerText, footerText = report.footerText, signatureImagePath = report.signatureImagePath, signatureStrokes = report.signatureStrokes, inspectorName = report.inspectorName, inspectorCertificateNumber = report.inspectorCertificateNumber, inspectorPhone = report.inspectorPhone, inspectorEmail = report.inspectorEmail) else settings
-        val firstPass = render(report, snapshot, totalPages = null, language = selectedLanguage)
+        val firstPass = render(context, report, snapshot, totalPages = null, language = selectedLanguage)
         val totalPages = firstPass.second
         firstPass.first.close()
 
-        val finalPass = render(report, snapshot, totalPages, language = selectedLanguage)
+        val finalPass = render(context, report, snapshot, totalPages, language = selectedLanguage)
         val document = finalPass.first
         val exportDirectory = File(context.cacheDir, "exports").apply { mkdirs() }
         val output = File(exportDirectory, PdfFileNames.name(report.pdfLanguage.ifBlank { selectedLanguage }, "valvonta", report.siteAddress))
@@ -36,6 +36,7 @@ object ReportPdfGenerator {
     }
 
     private fun render(
+        context: Context,
         report: InspectionReport,
         settings: AppSettings,
         totalPages: Int?,
@@ -148,6 +149,11 @@ object ReportPdfGenerator {
                 writer.photos(report.photos)
             }
     
+            report.planPages.filter { it.valid() }.distinctBy { it.snapshotName }.forEach { attachment ->
+                val bitmap = fi.vladi.tarkastuspoytakirja.plans.PlanPinStore.load(context, report.id, attachment.snapshotName, root = "reports")
+                try { writer.planPage(attachment.title, attachment.page, bitmap, language) }
+                finally { bitmap?.recycle() }
+            }
             writer.finish()
         return document to writer.pageCount
     }
@@ -453,6 +459,25 @@ object ReportPdfGenerator {
             }
             if (line.isNotEmpty()) lines += line
             return lines
+        }
+
+        fun planPage(name: String, index: Int, bitmap: Bitmap?, language: String) {
+            nextPage()
+            val planLabels = fi.vladi.tarkastuspoytakirja.plans.planLabels(language)
+            title(planLabels.plans)
+            drawWrapped("$name · ${index + 1}", boldPaint, 14f)
+            y += 14f
+            if (bitmap == null) {
+                drawWrapped(planLabels.error, bodyPaint, 14f)
+                return
+            }
+            val scale = minOf((pageWidth - 2 * margin) / bitmap.width,
+                (pageHeight - 80f - y).coerceAtLeast(100f) / bitmap.height)
+            val width = bitmap.width * scale
+            val height = bitmap.height * scale
+            val left = (pageWidth - width) / 2f
+            page.canvas.drawBitmap(bitmap, null, RectF(left, y, left + width, y + height), imagePaint)
+            y += height + 12f
         }
 
         fun finish() {

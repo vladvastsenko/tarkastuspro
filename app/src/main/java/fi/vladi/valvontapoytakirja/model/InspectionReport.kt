@@ -83,7 +83,8 @@ data class InspectionReport(
     val siteFieldValues: List<SiteFieldValue> = emptyList(),
 
     // Valokuvat tallennetaan sovelluksen omaan tallennustilaan
-    val photos: List<ReportPhoto> = emptyList()
+    val photos: List<ReportPhoto> = emptyList(),
+    val planPages: List<fi.vladi.tarkastuspoytakirja.plans.ReportPlanPage> = emptyList()
 )
 
 @Serializable

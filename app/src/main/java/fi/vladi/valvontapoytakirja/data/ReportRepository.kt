@@ -191,6 +191,7 @@ class ReportRepository(private val context: Context) {
             id = java.util.UUID.randomUUID().toString(),
             createdAt = Instant.now().toString(),
             templateName = name.trim(),
+            planPages = emptyList(),
             photos = emptyList(),
             signatureStrokes = emptyList(),
             signatureImagePath = ""

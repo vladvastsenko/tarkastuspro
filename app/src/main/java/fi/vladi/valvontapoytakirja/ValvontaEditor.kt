@@ -322,6 +322,7 @@ internal fun ValvontaApp(
                     id = java.util.UUID.randomUUID().toString(),
                     createdAt = LocalDate.now().toString(),
                     templateName = "",
+                    planPages = emptyList(),
                     photos = emptyList(),
                     signatureStrokes = emptyList(),
                     signatureImagePath = ""
@@ -581,6 +582,7 @@ private fun EditorScreen(
                         onChange(report.copy(
                             customerId = customer.id,
                             siteId = "",
+                            planPages = emptyList(),
                             customerName = customer.name,
                             customerBusinessId = customer.businessId,
                             customerAddress = customer.address,
@@ -624,6 +626,7 @@ private fun EditorScreen(
                             val previousValues = report.siteFieldValues.associateBy { it.definitionId }
                             onChange(report.copy(
                                 siteId = site.id,
+                                planPages = if (report.siteId == site.id) report.planPages else emptyList(),
                                 siteName = site.name,
                                 siteAddress = site.address,
                                 siteFieldValues = site.fieldDefinitions.map { definition ->
@@ -670,7 +673,9 @@ private fun EditorScreen(
             onChange(report.copy(workEndDate = it))
         }
 
-        if (report.siteId.isNotBlank()) fi.vladi.tarkastuspoytakirja.plans.SitePlanButton(report.siteId, editable = false)
+        fi.vladi.tarkastuspoytakirja.plans.ReportPlanAttachments(
+            report.siteId, report.id, report.planPages.filter { it.valid() }.distinctBy { it.snapshotName }, root = "reports"
+        ) { pages -> onChange(report.copy(planPages = pages)) }
         SectionTitle(stringResource(R.string.loc2_surfaces))
         Field(stringResource(R.string.loc4_wall_base), report.wallSubstrate) { onChange(report.copy(wallSubstrate = it)) }
         Field(stringResource(R.string.loc4_floor_base), report.floorSubstrate) { onChange(report.copy(floorSubstrate = it)) }
