@@ -582,7 +582,7 @@ private fun EditorScreen(
                         onChange(report.copy(
                             customerId = customer.id,
                             siteId = "",
-                            planPages = emptyList(),
+                            planPages = report.planPages.filter { it.standalone },
                             customerName = customer.name,
                             customerBusinessId = customer.businessId,
                             customerAddress = customer.address,
@@ -626,7 +626,7 @@ private fun EditorScreen(
                             val previousValues = report.siteFieldValues.associateBy { it.definitionId }
                             onChange(report.copy(
                                 siteId = site.id,
-                                planPages = if (report.siteId == site.id) report.planPages else emptyList(),
+                                planPages = if (report.siteId == site.id) report.planPages else report.planPages.filter { it.standalone },
                                 siteName = site.name,
                                 siteAddress = site.address,
                                 siteFieldValues = site.fieldDefinitions.map { definition ->
