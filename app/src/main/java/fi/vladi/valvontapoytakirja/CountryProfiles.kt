@@ -12,7 +12,7 @@ data class CountryProfileSnapshot(
     val references:List<CountryReference> = emptyList()
 )
 
-internal const val COUNTRY_PROFILE_VERSION="2026-12-02.6"
+internal const val COUNTRY_PROFILE_VERSION="2026-12-02.7"
 internal const val MANUAL_COUNTRY="ZZ"
 internal val europeanCountries="AL AD AM AT AZ BY BE BA BG HR CY CZ DK EE FI FR GE DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH TR UA GB VA".split(" ")
 private fun reference(title:String,url:String,vararg domains:String,kind:String="regulation",note:String="")=CountryReference(title,url,domains.toList(),kind,countryReferenceNotes[note].orEmpty())
@@ -31,6 +31,7 @@ private val referenceCatalog=mapOf(
         reference("Kiilto SE · KeraSafe+ · local membrane instructions","https://www.kiilto.se/produkt/kiilto-kerasafe-vatrumsfolie/","waterproofing",kind="manufacturer"),
         reference("Kiilto SE · Pro KeraSafe Project · local membrane instructions","https://www.kiilto.se/produkt/kiilto-pro-kerasafe-project/","waterproofing",kind="manufacturer"),
         reference("Boverket · BFS 2024:7","https://www.boverket.se/en/start/laws-and-regulations/national-regulations/building-regulations/","fire"),
+        reference("Sewatek SE · Projekteringsanvisningar · check product-specific system evidence","https://sewatek.se/projekteringsanvisningar/","fire",kind="manufacturer"),
         reference("RBK · Fuktmätningsmanual · Betong & Golvavjämning · version 7 / 7:2","https://www.rbk.nu/ladda-ned/fuktmatningsmanual__36","moisture",kind="guidance"),
         reference("RBK · Flik 28 · 7:2 · 2026-09-01 · correction, uncertainty and final value","https://www.rbk.nu/UserFiles/Fuktmatningsmanualen/Ver-72/Flik_28_ver_72.pdf","moisture",kind="guidance")),
     "NO" to listOf(
@@ -44,6 +45,10 @@ private val referenceCatalog=mapOf(
     "DE" to listOf(
         reference("Musterbauordnung · Länderrecht prüfen","https://www.bauministerkonferenz.de/suchen.aspx?id=1623&o=1623&s=musterbauordnung","waterproofing","moisture",kind="model"),
         reference("MLAR · Landesfassung prüfen","https://www.bauministerkonferenz.de/suchen.aspx?id=1623&o=1623&s=MLAR","fire",kind="model"),
+        reference("DIBt · Rohr-, Kabel- und Kombiabschottungen · product / construction approvals","https://www.dibt.de/de/bauprodukte/informationsportal-bauprodukte-und-bauarten/produktgruppen/bauprodukte-detail/bauprodukt/rohrabschottungen-kabelabschottungen-kombiabschottungen/","fire",kind="guidance"),
+        reference("Hilti DE · Brandschutzmanschetten, -bänder und -bandagen","https://www.hilti.de/c/CLS_FIRESTOP_PROTECTION_7131/CLS_FIRESTOP_COLLARS_WRAPS_BANDAGES_7131","fire",kind="manufacturer"),
+        reference("Promat DE · Abschottungssysteme · project-specific system evidence","https://www.promat.com/de-de/brandschutz/produkte-konstruktionen/konstruktionen/abschottungen-systemen/","fire",kind="manufacturer"),
+        reference("ROCKWOOL DE · Conlit · Rohrabschottung","https://www.rockwool.com/de/anwendungen/brandabschottung-conlit-brandschutz/rohrabschottung/","fire",kind="manufacturer"),
         reference("DIN EN 13892-10:2025-11 · bibliografischer Nachweis","https://www.dinmedia.de/de/norm/din-en-13892-10/394474679","moisture",kind="standard-index"),
         reference("ARDEX DE · S 1-K PLUS / S 1-K C PLUS · product scope and restrictions","https://www.ardex.de/produkte/abdichtungen/ardex-s-1-k-plus-s-1-k-c-plus/","waterproofing",kind="manufacturer"),
         reference("ARDEX · CM-Messprotokoll / technische Downloads","https://www.ardex.de/service/downloads","moisture","waterproofing",kind="manufacturer")),
@@ -94,7 +99,8 @@ private val referenceCatalog=mapOf(
         reference("Pravilnik o požarni varnosti v stavbah · applicable consolidated regulation","https://pisrs.si/pregledPredpisa?id=PRAV5628&tab=analiticni","fire"),
         reference("GOV.SI · TSG-1-001:2019 · official technical guidance announcement","https://www.gov.si/novice/2019-07-18-prenova-tehnicne-smernice-za-graditev-pozarna-varnost-v-stavbah/","fire",kind="guidance")),
     "CH" to listOf(
-        reference("VKF · FAQ 15-15 · fire compartments and interpretation · verify cantonal applicability","https://www.bsvonline.ch/de/brandschutzvorschriften/faq","fire",kind="guidance")),
+        reference("VKF · FAQ 15-15 · fire compartments and interpretation · verify cantonal applicability","https://www.bsvonline.ch/de/brandschutzvorschriften/faq","fire",kind="guidance"),
+        reference("Promat CH · Abschottungsprodukte · verify Swiss project evidence","https://www.promat.ch/de/produkte/abschottungsprodukte","fire",kind="manufacturer")),
     "HR" to listOf(
         reference("NN 29/2013 · Pravilnik o otpornosti na požar · check amendments and applicability","https://narodne-novine.nn.hr/clanci/sluzbeni/2013_03_29_505.html","fire"),
         reference("NN 87/2015 · amendments to fire resistance regulation","https://narodne-novine.nn.hr/clanci/sluzbeni/2015_08_87_1720.html","fire")),
