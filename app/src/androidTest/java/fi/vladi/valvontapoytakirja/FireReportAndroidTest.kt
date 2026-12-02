@@ -19,14 +19,19 @@ class FireReportAndroidTest {
         val store=CustomStore(context)
         val d=newFireDocument("fi")
         val id=d.template.sections.last().id
-        val page=ReportPlanPage("${UUID.randomUUID()}_0.png","Test plan",0)
+        val page=ReportPlanPage("${UUID.randomUUID()}_0.png","Test plan",0,
+            standalone=true, annotatedSnapshotName="${UUID.randomUUID()}_0.png", comment="Test comment")
         val path=requireNotNull(PlanPinStore.file(context,d.id,page.snapshotName,root="custom_reports"))
+        val annotation=requireNotNull(PlanPinStore.file(context,d.id,page.annotatedSnapshotName,root="custom_reports"))
         path.parentFile?.mkdirs()
         val bitmap=Bitmap.createBitmap(480,640,Bitmap.Config.ARGB_8888)
         bitmap.eraseColor(Color.WHITE)
         var photo:String?=null
         try {
             path.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,it)) }
+            bitmap.eraseColor(Color.BLUE)
+            annotation.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,it)) }
+            bitmap.eraseColor(Color.GREEN)
             photo=store.saveBitmap(bitmap)
             val attached=withFirePin(withFirePages(d,listOf(page)),id,page.pin(.5f,.5f))
                 .copy(values=d.values+mapOf("project/site" to "Test site",fireFieldId(id,"location") to "A1"),
@@ -39,20 +44,34 @@ class FireReportAndroidTest {
             requireNotNull(context.contentResolver.openFileDescriptor(uri,"r")).use { descriptor ->
                 PdfRenderer(descriptor).use { renderer ->
                     assertTrue(renderer.pageCount>=2)
-                    renderer.openPage(renderer.pageCount-1).use { p ->
+                    var markedPlanFound=false
+                    var photoFound=false
+                    // A long comment or legend can occupy pages after the marked plan.
+                    for (index in 0 until renderer.pageCount) renderer.openPage(index).use { p ->
                         val image=Bitmap.createBitmap(p.width,p.height,Bitmap.Config.ARGB_8888)
                         try {
                             p.render(image,null,null,PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                             var red=0
+                            var blue=0
+                            var green=0
                             for(y in 0 until image.height) for(x in 0 until image.width) {
                                 val c=image.getPixel(x,y)
                                 if(Color.red(c)>150 && Color.green(c)<80 && Color.blue(c)<100) red++
+                                if(Color.blue(c)>180 && Color.red(c)<60 && Color.green(c)<60) blue++
+                                if(Color.green(c)>180 && Color.red(c)<60 && Color.blue(c)<60) green++
                             }
-                            assertTrue("Numbered marker must appear in the rendered plan PDF",red>20)
+                            if (blue>1000 && red>20) markedPlanFound=true
+                            if (green>1000) photoFound=true
                         } finally { image.recycle() }
                     }
+                    assertTrue("The annotated plan and numbered marker must appear on the same PDF page",markedPlanFound)
+                    assertTrue("The before-installation photograph must be rendered",photoFound)
                 }
             }
+            assertTrue(annotation.delete())
+            assertTrue("Missing annotation must block PDF export",runCatching {
+                exportCustomPdf(context,store,firePdfProjection(report),"palokatkopoytakirja_",firePins(report),includeSharedIdentity=false)
+            }.isFailure)
         } finally {
             bitmap.recycle()
             store.deleteDocument(d.id)
