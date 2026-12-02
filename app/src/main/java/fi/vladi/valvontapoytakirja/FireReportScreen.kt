@@ -291,7 +291,8 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                     val p = customers.firstOrNull { it.id == id }
                     update { old ->
                         val next = listOfNotNull(p?.name,p?.businessId,p?.address).filter { it.isNotBlank() }.joinToString("\n")
-                        withFirePages(old.copy(customerId = id, customerText = next, siteId = "", siteText = "",
+                        if (old.customerId == id) old.copy(customerText=next,values=old.values+("project/customer" to next))
+                        else withFirePages(old.copy(customerId = id, customerText = next, siteId = "", siteText = "",
                             values = old.values + ("project/customer" to next) + ("project/site" to "")),
                             old.planPages.filter { it.standalone })
                     }
@@ -344,7 +345,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                             OutlinedButton(enabled = !busy && imports == 0 && !planWorking, modifier = Modifier.fillMaxWidth(),
                                 onClick = { expanded = if (open) "" else section.id }) { Text(title + if (open) " ▴" else " ▾") }
                             if (entry) Text(listOf(d.values[fireFieldId(section.id,"drawingId")].orEmpty(),d.values[fireFieldId(section.id,"location")].orEmpty()).filter { it.isNotBlank() }.joinToString(" · "))
-                            if (entry) Text(l[d.values[fireFieldId(section.id,"result")]] ?: l.getValue("pending"),style=MaterialTheme.typography.bodySmall)
+                            if (entry) Text(l[d.values[fireFieldId(section.id,"result")].orEmpty()] ?: l.getValue("pending"),style=MaterialTheme.typography.bodySmall)
                             if (open) {
                                 if (entry) {
                                     PlanPinButton(d.id,index,firePin(d,section.id),d.planPages,firePins(d),root = "custom_reports") { pin ->

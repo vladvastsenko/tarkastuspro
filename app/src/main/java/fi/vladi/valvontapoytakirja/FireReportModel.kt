@@ -280,3 +280,23 @@ internal fun duplicateFireEntry(d: CustomDocument, id: String, language: String)
     }.toMap()
     return next.copy(values=next.values+reusable)
 }
+
+
+/** Plain-text legend for printing: no reliance on marker color or tiny digits. */
+internal fun firePlanLegend(report: CustomDocument, snapshot: String, language: String): List<String> {
+    val labels = fireLabels(language)
+    return report.template.sections.filter(::isFireEntry).mapNotNull { section ->
+        val pin = firePin(report,section.id)
+        if (pin?.snapshotName != snapshot) return@mapNotNull null
+        val id = section.id
+        val rawStatus = report.values[fireFieldId(id,"result")].orEmpty()
+        val status = when {
+            rawStatus in setOf("accepted","rejected","pending") -> labels.getValue(rawStatus)
+            rawStatus in listOf(labels.getValue("accepted"),labels.getValue("rejected"),labels.getValue("pending")) -> rawStatus
+            else -> labels.getValue("pending")
+        }
+        listOf("#"+fireNumber(report,id),report.values[fireFieldId(id,"drawingId")].orEmpty(),
+            report.values[fireFieldId(id,"location")].orEmpty(),status)
+            .filter { it.isNotBlank() }.joinToString(" · ")
+    }
+}

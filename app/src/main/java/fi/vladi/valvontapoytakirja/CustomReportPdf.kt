@@ -227,17 +227,27 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
                 planPins.filter { it.pin.valid() && it.pin.snapshotName == attachment.snapshotName }.forEach { marker ->
                     val x = left + marker.pin.x * width
                     val cy = y + marker.pin.y * height
+                    val markerText = marker.number.toString()
+                    val radius = if (fireReport) maxOf(7.5f,markerPaint.measureText(markerText)/2f+3f) else 7.5f
                     markerPaint.color = Color.WHITE
-                    page.canvas.drawCircle(x,cy,9f,markerPaint)
+                    page.canvas.drawCircle(x,cy,radius+1.5f,markerPaint)
                     markerPaint.color = fi.vladi.tarkastuspoytakirja.plans.PlanPinStore.color(marker.status)
-                    page.canvas.drawCircle(x,cy,7.5f,markerPaint)
+                    page.canvas.drawCircle(x,cy,radius,markerPaint)
                     markerPaint.color = Color.WHITE
-                    page.canvas.drawText(marker.number.toString(),x,cy-(markerPaint.ascent()+markerPaint.descent())/2,markerPaint)
+                    page.canvas.drawText(markerText,x,cy-(markerPaint.ascent()+markerPaint.descent())/2,markerPaint)
                 }
                 y += height + 18f
             } finally { bitmap.recycle() }
             if (attachment.comment.isNotBlank()) {
                 line(fi.vladi.tarkastuspoytakirja.plans.planCardLabels(planLanguage).comment + ": " + attachment.comment)
+            }
+            if (fireReport) {
+                val legend = firePlanLegend(report,attachment.snapshotName,planLanguage)
+                if (legend.isNotEmpty()) {
+                    space(44f)
+                    line(attachment.title + " · " + (attachment.page + 1),true)
+                    legend.forEach { line(it) }
+                }
             }
         }
         finish()

@@ -213,4 +213,24 @@ class FireReportTest {
         assertEquals(listOf(id),matchingFireEntries(copy,"PK-9").map { it.id })
         assertEquals(listOf(newId),matchingFireEntries(copy,"#2","pending").map { it.id })
     }
+    @Test fun manyEntriesRemainSearchableAndPlanLegendUsesPdfLanguage() {
+        var d=newFireDocument("fi")
+        repeat(24) { d=addFireEntry(d,"fi") }
+        val id=d.template.sections.last().id
+        val page=ReportPlanPage("${UUID.randomUUID()}_0.png","Plan",0)
+        val other=ReportPlanPage("${UUID.randomUUID()}_1.png","Plan",1)
+        d=withFirePin(withFirePages(d,listOf(page,other)),id,page.pin(.1f,.9f))
+        d=d.copy(values=d.values+mapOf(fireFieldId(id,"location") to "A25",
+            fireFieldId(id,"drawingId") to "PK25",fireFieldId(id,"result") to "rejected"),pdfLanguage="ru")
+        d=deleteFireEntry(d,d.template.sections[1].id)
+        assertEquals(25,fireNumber(d,id))
+        assertEquals(listOf(id),matchingFireEntries(d,"#25","rejected").map { it.id })
+        val projected=firePdfProjection(d)
+        val legend=firePlanLegend(projected,page.snapshotName,"ru").single()
+        assertTrue(legend.contains("#25"))
+        assertTrue(legend.contains("PK25"))
+        assertTrue(legend.contains("A25"))
+        assertTrue(legend.contains(fireText("ru","rejected")))
+        assertTrue(firePlanLegend(projected,other.snapshotName,"ru").isEmpty())
+    }
 }
