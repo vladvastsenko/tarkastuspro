@@ -248,4 +248,33 @@ class CountryProfileTest {
         assertTrue(newCountrySnapshot("RO","fire").references.any{it.title.contains("P 118/1-2025")})
         assertTrue(newCountrySnapshot("RO","moisture").references.isEmpty())
     }
+
+    @Test fun germanCatalogSeparatesBrandsAndLimitsDispersionMembranesToWalls(){
+        val de=newCountrySnapshot("DE","waterproofing")
+        val wall=MaterialEntry(category="Vedeneriste",surface="Seinä",manufacturer="Weber",productName=GERMAN_WEBER_MEMBRANE)
+        val floor=wall.copy(surface="Lattia",manufacturer="ARDEX",productName=GERMAN_S7_NAME,id="floor")
+        val glue=MaterialEntry(category="Kiinnityslaasti")
+        val primer=MaterialEntry(category="Pohjuste (primer)")
+        val drain=MaterialEntry(category="Kaivolaippa / lattiakaivovahvike")
+        assertTrue(GERMAN_WEBER_MEMBRANE in localWetOptions(de,listOf(wall),wall))
+        assertTrue(germanSchoenoxMembranes.all{it in localWetOptions(de,listOf(wall),wall)})
+        assertEquals(listOf(GERMAN_S7_NAME),localWetOptions(de,listOf(floor),floor))
+        assertEquals("Weber",localWetProductManufacturer(de,GERMAN_WEBER_MEMBRANE))
+        assertEquals("Schönox",localWetProductManufacturer(de,germanSchoenoxMembranes.first()))
+        assertEquals(listOf("weber.xerm 861"),localWetOptions(de,listOf(wall,glue),glue))
+        assertTrue(localWetOptions(de,listOf(wall,drain),drain).isEmpty())
+        assertTrue(localWetOptions(de,listOf(wall,floor,glue),glue).isEmpty())
+        assertTrue(localWetReviewNeeded(InspectionReport(countryProfile=de,materials=listOf(wall,floor))))
+        val sx=wall.copy(manufacturer="Schönox",productName=germanSchoenoxMembranes.first())
+        assertTrue("SCHÖNOX Q12" in localWetOptions(de,listOf(sx,glue),glue))
+        assertTrue("SCHÖNOX KH FIX" in localWetOptions(de,listOf(sx,primer),primer))
+        assertFalse("weber.xerm 861" in localWetOptions(de,listOf(sx,glue),glue))
+        assertTrue(localWetSource(de,GERMAN_WEBER_MEMBRANE).contains(GERMAN_WEBER_822))
+        assertFalse(localWetSource(de,GERMAN_WEBER_MEMBRANE).contains(GERMAN_ARDEX_S1))
+        assertTrue(localWetSource(de,sx.productName).contains(GERMAN_SCHOENOX_HA))
+        val old=de.copy(references=de.references.filterNot{it.url in listOf(GERMAN_WEBER_822,GERMAN_SCHOENOX_HA)})
+        assertFalse(GERMAN_WEBER_MEMBRANE in localWetOptions(old,listOf(wall),wall))
+        assertFalse(sx.productName in localWetOptions(old,listOf(wall),wall))
+        assertTrue(de.references.filter{it.url in listOf(GERMAN_WEBER_822,GERMAN_SCHOENOX_HA)}.all{it.notes.keys.containsAll(AppLanguage.supported)})
+    }
 }
