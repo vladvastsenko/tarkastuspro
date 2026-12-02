@@ -183,6 +183,7 @@ internal class PdfLabels(private val language: String) {
         "Ei" to listOf("Non", "No", "No", "Nein", "Nie")
     )
     fun text(value: String): String {
+        fi.vladi.tarkastuspoytakirja.model.EuropeanReportText.caption(language,value)?.let{return it}
         val extraIndex = listOf("fr", "es", "it", "de", "pl").indexOf(language)
         if (extraIndex >= 0) return extra[value]?.get(extraIndex) ?: extra.entries.firstOrNull { it.key.equals(value.trim(), true) }?.value?.get(extraIndex) ?: translations[value]?.getOrNull(1) ?: value
         if (language == "fi") return value
