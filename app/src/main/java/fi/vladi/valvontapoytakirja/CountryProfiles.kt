@@ -12,7 +12,7 @@ data class CountryProfileSnapshot(
     val references:List<CountryReference> = emptyList()
 )
 
-internal const val COUNTRY_PROFILE_VERSION="2026-12-02.8"
+internal const val COUNTRY_PROFILE_VERSION="2026-12-02.9"
 internal const val MANUAL_COUNTRY="ZZ"
 internal val europeanCountries="AL AD AM AT AZ BY BE BA BG HR CY CZ DK EE FI FR GE DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH TR UA GB VA".split(" ")
 private fun reference(title:String,url:String,vararg domains:String,kind:String="regulation",note:String="")=CountryReference(title,url,domains.toList(),kind,countryReferenceNotes[note].orEmpty())
@@ -28,12 +28,14 @@ private val referenceCatalog=mapOf(
         reference("Ehitisele esitatavad tuleohutusnõuded · määrus nr 17","https://www.riigiteataja.ee/akt/123022021013","fire")),
     "SE" to listOf(
         reference("Boverket · BFS 2024:8","https://www.boverket.se/en/start/laws-and-regulations/national-regulations/building-regulations/",*moistureAndWet),
-        reference("Kiilto SE · KeraSafe+ / Pro KeraSafe Project · May 2026 · system components and restrictions",SWEDISH_FOIL_GUIDE,"waterproofing",kind="manufacturer"),
+        reference("Kiilto SE · KeraSafe+ / Pro KeraSafe Project · May 2026 · system components and restrictions",SWEDISH_FOIL_GUIDE,"waterproofing","moisture",kind="manufacturer"),
         reference("Sewatek SE · D2 · installation 2026-01-23 · ETA-12/0045 · verify exact drawing",SWEDISH_D2_GUIDE,"fire",kind="manufacturer"),
         reference("Kiilto SE · KeraSafe+ · local membrane instructions","https://www.kiilto.se/produkt/kiilto-kerasafe-vatrumsfolie/","waterproofing",kind="manufacturer"),
         reference("Kiilto SE · Pro KeraSafe Project · local membrane instructions","https://www.kiilto.se/produkt/kiilto-pro-kerasafe-project/","waterproofing",kind="manufacturer"),
         reference("Boverket · BFS 2024:7","https://www.boverket.se/en/start/laws-and-regulations/national-regulations/building-regulations/","fire"),
         reference("Sewatek SE · Projekteringsanvisningar · check product-specific system evidence","https://sewatek.se/projekteringsanvisningar/","fire",kind="manufacturer"),
+        reference("Kiilto SE · KeraSafe+ · concrete substrate RH","https://www.kiilto.se/produkt/kiilto-kerasafe-vatrumsfolie/","moisture",kind="manufacturer"),
+        reference("Kiilto SE · Pro KeraSafe Project · concrete substrate RH","https://www.kiilto.se/produkt/kiilto-pro-kerasafe-project/","moisture",kind="manufacturer"),
         reference("RBK · Fuktmätningsmanual · Betong & Golvavjämning · version 7 / 7:2","https://www.rbk.nu/ladda-ned/fuktmatningsmanual__36","moisture",kind="guidance"),
         reference("RBK · Flik 28 · 7:2 · 2026-09-01 · correction, uncertainty and final value","https://www.rbk.nu/UserFiles/Fuktmatningsmanualen/Ver-72/Flik_28_ver_72.pdf","moisture",kind="guidance")),
     "NO" to listOf(
@@ -103,6 +105,13 @@ private val referenceCatalog=mapOf(
     "CH" to listOf(
         reference("VKF · FAQ 15-15 · fire compartments and interpretation · verify cantonal applicability","https://www.bsvonline.ch/de/brandschutzvorschriften/faq","fire",kind="guidance"),
         reference("Promat CH · Abschottungsprodukte · verify Swiss project evidence","https://www.promat.ch/de/produkte/abschottungsprodukte","fire",kind="manufacturer")),
+    "IS" to listOf(
+        reference("Byggingarreglugerð nr. 112/2012 · votrými / raki · applicable edition","https://www.reglugerd.is/reglugerdir/eftir-raduneytum/ivr/nr/18113","waterproofing","moisture"),
+        reference("Byggingarreglugerð nr. 112/2012 · brunavarnir · applicable edition","https://www.reglugerd.is/reglugerdir/eftir-raduneytum/ivr/nr/18113","fire")),
+    "GR" to listOf(
+        reference("ΥΠΕΝ · Π.Δ. 41/2018 · Κανονισμός Πυροπροστασίας Κτιρίων · scope / amendments","https://ypen.gov.gr/chorikos-schediasmos/ktiria/nomothesia/","fire",kind="guidance")),
+    "BG" to listOf(
+        reference("Наредба РД-02-20-2 от 8.6.2016 · хидроизолационни системи · check applicability","https://www.mrrb.bg/bg/naredba-rd-02-20-2-ot-8-6-2016-g-za-proektirane-izpulnenie-kontrol-i-priemane-na-hidroizolacionni-sistemi-na-stroejite/","waterproofing")),
     "HR" to listOf(
         reference("NN 29/2013 · Pravilnik o otpornosti na požar · check amendments and applicability","https://narodne-novine.nn.hr/clanci/sluzbeni/2013_03_29_505.html","fire"),
         reference("NN 87/2015 · amendments to fire resistance regulation","https://narodne-novine.nn.hr/clanci/sluzbeni/2015_08_87_1720.html","fire")),
