@@ -12,7 +12,7 @@ data class CountryProfileSnapshot(
     val references:List<CountryReference> = emptyList()
 )
 
-internal const val COUNTRY_PROFILE_VERSION="2026-12-02.9"
+internal const val COUNTRY_PROFILE_VERSION="2026-12-02.10"
 internal const val MANUAL_COUNTRY="ZZ"
 internal val europeanCountries="AL AD AM AT AZ BY BE BA BG HR CY CZ DK EE FI FR GE DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH TR UA GB VA".split(" ")
 private fun reference(title:String,url:String,vararg domains:String,kind:String="regulation",note:String="")=CountryReference(title,url,domains.toList(),kind,countryReferenceNotes[note].orEmpty())
@@ -54,6 +54,10 @@ private val referenceCatalog=mapOf(
         reference("Promat DE · Abschottungssysteme · project-specific system evidence","https://www.promat.com/de-de/brandschutz/produkte-konstruktionen/konstruktionen/abschottungen-systemen/","fire",kind="manufacturer"),
         reference("ROCKWOOL DE · Conlit · Rohrabschottung","https://www.rockwool.com/de/anwendungen/brandabschottung-conlit-brandschutz/rohrabschottung/","fire",kind="manufacturer"),
         reference("DIN EN 13892-10:2025-11 · bibliografischer Nachweis","https://www.dinmedia.de/de/norm/din-en-13892-10/394474679","moisture",kind="standard-index"),
+        reference("ARDEX DE · S1-K/C PLUS · TDB 2026-07-17 · W2-I walls only; no walk-in shower floor",GERMAN_ARDEX_S1,"waterproofing",kind="manufacturer"),
+        reference("ARDEX DE · S7 PLUS W · TDB 2026-07-17 · W3-I without additional chemical load",GERMAN_ARDEX_S7,"waterproofing",kind="manufacturer"),
+        reference("ARDEX DE · TRICOM system components",GERMAN_TRICOM,"waterproofing",kind="manufacturer"),
+        reference("ARDEX DE · CM protocol FE/A58/A38/A60 Flow · 03/2023 · product-specific",GERMAN_CM_PROTOCOL,"moisture",kind="manufacturer"),
         reference("ARDEX DE · S 1-K PLUS / S 1-K C PLUS · product scope and restrictions","https://www.ardex.de/produkte/abdichtungen/ardex-s-1-k-plus-s-1-k-c-plus/","waterproofing",kind="manufacturer"),
         reference("ARDEX · CM-Messprotokoll / technische Downloads","https://www.ardex.de/service/downloads","moisture","waterproofing",kind="manufacturer")),
     "AT" to listOf(
@@ -111,6 +115,7 @@ private val referenceCatalog=mapOf(
     "GR" to listOf(
         reference("ΥΠΕΝ · Π.Δ. 41/2018 · Κανονισμός Πυροπροστασίας Κτιρίων · scope / amendments","https://ypen.gov.gr/chorikos-schediasmos/ktiria/nomothesia/","fire",kind="guidance")),
     "BG" to listOf(
+        reference("Наредба № Із-1971 · fire safety construction requirements · verify applicable edition","https://www.mrrb.bg/bg/naredba-z-1971-ot-29-oktomvri-2009-g-za-stroitelno-tehnicheski-pravila-i-normi-za-osiguryavane-na-bezopasnost-pri-pojar/","fire"),
         reference("Наредба РД-02-20-2 от 8.6.2016 · хидроизолационни системи · check applicability","https://www.mrrb.bg/bg/naredba-rd-02-20-2-ot-8-6-2016-g-za-proektirane-izpulnenie-kontrol-i-priemane-na-hidroizolacionni-sistemi-na-stroejite/","waterproofing")),
     "HR" to listOf(
         reference("NN 29/2013 · Pravilnik o otpornosti na požar · check amendments and applicability","https://narodne-novine.nn.hr/clanci/sluzbeni/2013_03_29_505.html","fire"),
