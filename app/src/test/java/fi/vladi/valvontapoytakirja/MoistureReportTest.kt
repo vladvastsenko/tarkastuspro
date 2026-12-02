@@ -20,7 +20,7 @@ import java.util.UUID
 class MoistureReportTest {
     @Test fun allLanguagesAndPurposes(){
         assertEquals(AppLanguage.supported,moistureTranslations.keys)
-        assertEquals(5,moisturePurposes.size);assertEquals(7,moistureMethods.size)
+        assertEquals(5,moisturePurposes.size);assertEquals(8,moistureMethods.size)
         moistureTranslations.keys.forEach{lang->
             assertEquals(moistureKeys.size,moistureLabels(lang).size)
             assertTrue(moistureLabels(lang).values.all(String::isNotBlank))
@@ -281,6 +281,57 @@ class MoistureReportTest {
             assertEquals(legacy.values,normalized.values)
             assertEquals(legacy.countryProfile,normalized.countryProfile)
             validateMoistureReferences(normalized)
+        }finally{tmp.deleteRecursively()}
+    }
+
+    @Test fun gravimetricDryBasisIsCalculatedAndPersistedWithoutRhOrCmConversion(){
+        assertEquals("10",gravimetricReading("110","100"))
+        assertEquals("150",gravimetricReading("250","100"))
+        assertEquals("33.333",gravimetricReading("4","3"))
+        assertEquals("0",gravimetricReading("100,5","100.5"))
+        assertNull(gravimetricReading("10","0"))
+        assertNull(gravimetricReading("9","10"))
+        assertNull(gravimetricReading("NaN","10"))
+        val tmp=java.nio.file.Files.createTempDirectory("gravimetric-report").toFile()
+        try {
+            val root=File(tmp,"files").apply{mkdirs()}
+            val restored=File(tmp,"restored").apply{mkdirs()}
+            var d=newMoisture("de").copy(countryProfile=newCountrySnapshot("DE","moisture"))
+            val point=moisturePoints(d).single().id
+            val id=moistureReadings(d,point).single().id
+            val fields=linkedMapOf("method" to "gravimetric","material" to "Brick","instrument" to "Laboratory balance / oven",
+                "serial" to "Lab 1","calibration" to "2026-10-01","date" to "2026-11-01T10:00:00","depth" to "20",
+                "sampleRange" to "Brick sample A","wetMass" to "110","dryMass" to "100","ovenTemp" to "65",
+                "testMinutes" to "720","protocol" to "Material-specific laboratory procedure","dryEnd" to "yes")
+            for((key,value) in fields)d=moistureUpdate(d,id,key,value)
+            assertEquals("dryMassPct",moistureValue(d,id,"unit"))
+            assertEquals("10",moistureValue(d,id,"value"))
+            assertTrue(moistureReadingValid(d,id))
+            assertEquals("unknown",moistureComparison(d,id))
+            assertFalse(moistureFieldVisible("limit","gravimetric","dryMassPct"))
+            assertFalse(moistureFieldVisible("pressure","gravimetric","dryMassPct"))
+            assertFalse(moistureReadingValid(moistureUpdate(d,id,"wetMass","111"),id))
+            assertEquals("",moistureValue(moistureUpdate(d,id,"dryMass","0"),id,"value"))
+            assertFalse(moistureReadingValid(d.copy(values=d.values+(moistureId(id,"value") to "90")),id))
+            assertEquals("",moistureValue(moistureUpdate(d,id,"method","carbide"),id,"wetMass"))
+            val repeated=repeatMoistureSetup(d,point,id,"fi")
+            val repeat=moistureReadings(repeated,point).last().id
+            assertEquals("dryMassPct",moistureValue(repeated,repeat,"unit"))
+            assertEquals("",moistureValue(repeated,repeat,"wetMass"))
+            assertEquals("",moistureValue(repeated,repeat,"dryEnd"))
+            CustomStore(File(root,"custom_reports")).saveDocument(d)
+            validateStagedMoistureReports(root)
+            assertEquals(1,CloudSyncManager.referencedCustomPaths(root).size)
+            val zip=File(tmp,"backup.zip");writeBackupArchive(root,zip);extractBackup(zip.inputStream(),restored)
+            validateStagedMoistureReports(restored)
+            val reopened=CustomStore(File(restored,"custom_reports")).load().documents.single()
+            assertEquals(d,reopened)
+            for(lang in AppLanguage.supported){
+                val pdf=moistureProjection(reopened.copy(pdfLanguage=lang))
+                assertEquals(moistureLabels(lang).getValue("dryMassPct"),pdf.values[moistureId(id,"unit")])
+                assertTrue(pdf.template.sections.single{it.id==id}.fields.any{it.id==moistureId(id,"wetMass")})
+                assertFalse(pdf.template.sections.single{it.id==id}.fields.any{it.id==moistureId(id,"pressure")})
+            }
         }finally{tmp.deleteRecursively()}
     }
 }
