@@ -12,7 +12,7 @@ data class CountryProfileSnapshot(
     val references:List<CountryReference> = emptyList()
 )
 
-internal const val COUNTRY_PROFILE_VERSION="2026-12-02.4"
+internal const val COUNTRY_PROFILE_VERSION="2026-12-02.5"
 internal const val MANUAL_COUNTRY="ZZ"
 internal val europeanCountries="AL AD AM AT AZ BY BE BA BG HR CY CZ DK EE FI FR GE DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH TR UA GB VA".split(" ")
 private fun reference(title:String,url:String,vararg domains:String,kind:String="regulation",note:String="")=CountryReference(title,url,domains.toList(),kind,countryReferenceNotes[note].orEmpty())
@@ -28,7 +28,9 @@ private val referenceCatalog=mapOf(
         reference("Ehitisele esitatavad tuleohutusnõuded · määrus nr 17","https://www.riigiteataja.ee/akt/123022021013","fire")),
     "SE" to listOf(
         reference("Boverket · BFS 2024:8","https://www.boverket.se/en/start/laws-and-regulations/national-regulations/building-regulations/",*moistureAndWet),
-        reference("Boverket · BFS 2024:7","https://www.boverket.se/en/start/laws-and-regulations/national-regulations/building-regulations/","fire")),
+        reference("Boverket · BFS 2024:7","https://www.boverket.se/en/start/laws-and-regulations/national-regulations/building-regulations/","fire"),
+        reference("RBK · Fuktmätningsmanual · Betong & Golvavjämning · version 7 / 7:2","https://www.rbk.nu/ladda-ned/fuktmatningsmanual__36","moisture",kind="guidance"),
+        reference("RBK · Flik 28 · 7:2 · 2026-09-01 · correction, uncertainty and final value","https://www.rbk.nu/UserFiles/Fuktmatningsmanualen/Ver-72/Flik_28_ver_72.pdf","moisture",kind="guidance")),
     "NO" to listOf(
         reference("TEK17 § 13-15 · Våtrom","https://www.dibk.no/regelverk/byggteknisk-forskrift-tek17/13/vi/13-15","waterproofing",note="noWet"),
         reference("TEK17 § 13-14 · Byggfukt","https://www.dibk.no/regelverk/byggteknisk-forskrift-tek17/13/vi/13-14","moisture"),
@@ -69,9 +71,22 @@ private val referenceCatalog=mapOf(
         reference("Technical Guidance Document C · 2023 amendment · site preparation and resistance to moisture (scope, not wet-room installation specification)","https://www.gov.ie/en/department-of-housing-local-government-and-heritage/publications/technical-guidance-document-c-site-preparation-and-resistance-to-moisture-2023-amendment/","waterproofing","moisture",kind="guidance"),
         reference("Technical Guidance Document B · Volume 1 · buildings other than dwelling houses","https://www.gov.ie/en/department-of-housing-local-government-and-heritage/publications/technical-guidance-document-b-fire-safety-volume-1-buildings-other-than-dwelling-houses/","fire",kind="guidance"),
         reference("Technical Guidance Document B · Volume 2 · dwelling houses","https://www.gov.ie/en/department-of-housing-local-government-and-heritage/publications/technical-guidance-document-b-fire-safety-volume-2-dwelling-houses/","fire",kind="guidance")),
+    "PT" to listOf(
+        reference("RGEU · capítulo III · arts. 23 / 31 · verify applicable edition and repeal transition","https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1951-120610500-120611097","waterproofing","moisture"),
+        reference("Decreto-Lei 108/2026 · art. 25 · RGEU repeal tied to successor technical rules","https://diariodarepublica.pt/dr/detalhe/decreto-lei/108-2026-1128002421","waterproofing","moisture"),
+        reference("ANEPC · RJ-SCIE / RT-SCIE · legislation and amendments","https://prociv.gov.pt/pt/seguranca-contra-incendio/legislacao/geral-scie/","fire",kind="guidance")),
+    "CZ" to listOf(
+        reference("MMR · vyhláška 146/2024 Sb. · general building requirements; local rules may differ","https://mmr.gov.cz/cs/ministerstvo/stavebni-pravo/pravo-a-legislativa/novy-stavebni-zakon/vyhlasky/navrh-vyhlasky-o-pozadavcich-na-vystavbu","waterproofing","moisture",kind="guidance"),
+        reference("MMR · amendment to 146/2024 Sb. effective 2026-07-01","https://mmr.gov.cz/cs/ministerstvo/stavebni-pravo/pravo-a-legislativa/novy-stavebni-zakon/vyhlasky/novela-vyhlasky-c-146-2024-sb-%2C-o-pozadavcich-na-v","waterproofing","moisture",kind="guidance"),
+        reference("HZS · legislation list · vyhláška 23/2008 Sb. · check applicable edition","https://hzscr.gov.cz/olomoucky-kraj/legislativa","fire",kind="guidance")),
+    "IT" to listOf(
+        reference("Vigili del Fuoco · DM 3 agosto 2015 · Codice di prevenzione incendi · applicability / chapter S.3","https://www.vigilfuoco.it/servizi-le-aziende-e-i-professionisti/prevenzione-incendi/testi-coordinati-di-prevenzione/codice-prevenzione-incendi","fire",kind="guidance")),
     "FR" to listOf(
+        reference("Code de la santé publique · R1331-24 à R1331-36 · housing sanitation / moisture protection, not an installation protocol","https://www.legifrance.gouv.fr/codes/id/LEGISCTA000047945328/","waterproofing","moisture"),
         reference("Arrêté du 31 janvier 1986 · bâtiments d'habitation · art. 45","https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000006828479","fire")),
     "BE" to listOf(
+        reference("Buildwise · 2022-03.07 · shower tray connection guidance","https://www.buildwise.be/fr/publications/articles-buildwise/2022-03.07/","waterproofing",kind="guidance"),
+        reference("Buildwise · NIT 293 · public overview only, full document not used","https://www.buildwise.be/fr/publications/notes-d-information-technique/293/","fire",kind="guidance"),
         reference("Buildwise · chape ciment non chauffée / parquet · FAQ (specific scope)","https://www.buildwise.be/fr/help-center/faq/quel-est-le-taux-dhumidite-maximum-dune-chape-a-base-de-ciment-destinee-a-recevoir-un-parquet/","moisture",kind="guidance"))
 )
 internal fun countrySnapshot(code:String,domain:String):CountryProfileSnapshot? {
