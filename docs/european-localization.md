@@ -1,45 +1,50 @@
 # Expansion to 25 languages — staged rollout
 
-Target repository: Tarkastus Pro only. Existing 14 selectable languages and their report data remain unchanged.
-Additional locale IDs (ISO language codes, not construction-country codes):
+Scope: Tarkastus Pro only. Existing 14 selectable languages and stored reports remain unchanged. UI language, PDF language and construction country remain independent.
 
-| Code | Native name | Country / general report / firestop / moisture dictionaries | Shared Android inspection UI | Pro Android UI | PDF captions / other runtime strings |
-|---|---|---|---|---|---|
-| pt | Português | draft complete | draft complete | draft complete | core PDF captions and offline guide drafted; additional runtime strings pending |
-| cs | Čeština | draft complete | draft complete | draft complete | supplementary report labels drafted; PDF captions and guide pending |
-| ro | Română | draft complete | draft complete | draft complete | supplementary report labels drafted; PDF captions and guide pending |
-| hu | Magyar | draft complete | pending | pending | pending |
-| el | Ελληνικά | draft complete | pending | pending | pending |
-| sk | Slovenčina | draft complete | pending | pending | pending |
-| bg | Български | draft complete | pending | pending | pending |
-| hr | Hrvatski | draft complete | pending | pending | pending |
-| sl | Slovenščina | draft complete | pending | pending | pending |
-| uk | Українська | draft complete | pending | pending | pending |
-| is | Íslenska | draft complete | pending | pending | pending |
+## Prepared locales
 
-## Source inventory as of 2026-12-02
+| Code | Native name | Android XML (both modules) | Report dictionaries, core PDF captions, offline guide | Selectable |
+|---|---|---|---|---|
+| pt | Português | 421 keys staged | prepared, lookup integrated | no |
+| cs | Čeština | 421 keys staged | prepared, lookup integrated | no |
+| ro | Română | 421 keys staged | prepared, lookup integrated | no |
+| hu | Magyar | 421 keys staged | prepared, lookup integrated | no |
+| el | Ελληνικά | 421 keys staged | prepared, lookup integrated | no |
+| sk | Slovenčina | 421 keys staged | prepared, lookup integrated | no |
+| bg | Български | 421 keys staged | prepared, lookup integrated | no |
+| hr | Hrvatski | 421 keys staged | prepared, lookup integrated | no |
+| sl | Slovenščina | 421 keys staged | prepared, lookup integrated | no |
+| uk | Українська | 421 keys staged | prepared, lookup integrated | no |
+| is | Íslenska | 421 keys staged | prepared, lookup integrated | no |
 
-- app/src/main/res/values-en/strings.xml: 293 string elements.
-- tarkastus/src/main/res/values-en/strings.xml: 128 string elements.
-- CountryProfileLabels.kt: 10 fields; CustomReportLabels.kt: 36; FireReportLabels.kt: 69; MoistureReportLabels.kt: 114.
-- Additional localization surfaces include PdfLabels.kt, general inspection PDF labels, product display names, material captions, CountryProfileNotes.kt, local catalog warnings, the user guide, first-launch screens, plan controls, authentication and synchronization UI strings. Inventory must be expanded to all relevant runtime strings before activation.
+## Source inventory, 2026-12-02
 
-Draft dictionaries are in EuropeanLanguageDrafts.kt, EuropeanFireLanguageDrafts.kt and EuropeanMoistureLanguageDrafts.kt.
-They contain 229 entries per locale, 2,519 in total. Staged shared Android XML is under localization/pending/<locale>/tarkastus/strings.xml (384 translated strings total as of this stage). Drafts are not runtime resources. They must be reviewed by a fluent speaker familiar with construction terminology; automated coverage is not semantic validation.
+- 293 Pro + 128 shared Android string elements per locale: 4,631 translated values in 22 staged files under `localization/pending/<locale>/<module>/strings.xml`. These files are not yet packaged resources.
+- Country, custom report, firestop and moisture dictionaries: 229 fields per locale, 2,519 values.
+- 89 core PDF captions per locale, 979 values, shared through EuropeanReportText.
+- 43 shared inspection keys per locale, 473 values, including the empty ordinary-photo category key.
+- Offline user guide: 21 sections per locale, 231 sections.
+- Nine groups of national source notes: 99 translations. New national snapshots contain notes for all 25 languages; old snapshots retain their original source versions and notes.
+- Plan, plan annotation, ZIP-operation, template and supplementary report captions: 385 values.
+- Product descriptions: 49 suffixes per locale, 539 values. Trade names and persisted material identifiers are preserved.
+- Guide reminder and catalog warning captions: 110 values.
 
-## Activation gate
+## Integration and verification
 
-1. Translate all Android resources in both modules, match resource identifiers and positional format specifiers, use proper Android escaping. Complete PDF captions, technical notices, material labels and local source guidance. Original legal document titles and user-entered values stay unchanged.
-2. Integrate the four staged dictionaries with the existing lookup functions, preserve the current keys and stored data codes. Do not equate language and construction country; keep UI language, PDF language and country independent.
-3. Move validated XML to values-<language> in the corresponding modules. Verify no English/Finnish fallback for translated UI or PDF fields, font coverage for Greek/Cyrillic and diacritics, long text and line wrapping.
-4. Only then add locale to AppLanguage.options and flaggedLabel, update tests that assert supported-language coverage, and verify language choice in both report activities and every PDF selector. Adapt the staging test as each locale is promoted.
-5. Run the existing no-APK Plan audit (Kotlin compilation and JVM/Robolectric tests); perform device tests for language switching, report creation/export, backup/restore and old data before declaring complete.
-6. Do not change Premium logic or the separate Tarkastus Cloud repository. No APK during this stage.
+Explicit-locale lookup functions now consume the prepared dictionaries in both report modules and their core PDF rendering paths. Plan captions, first-launch guide and offline guide lookup have been integrated. AppLanguage remains restricted to the original 14 locales, including the custom PDF selector. The audit requires all 22 staged XML files and checks resource keys and placeholders. Regression tests exercise actual report lookup functions, snapshot notes and the ordinary-photo category.
 
-## Verification status
+Verified CI: run 46948937675 passed at the original baseline a55d1c4; run 46956994568 passed at 08f27d84 (plan-pin captions). Later code and expanded audit require successful CI at their own revisions. No APK assembled in this stage. No claim of complete device validation, semantic translation review or full PDF render coverage.
 
-Dictionary count and non-empty values verified for all 11 draft languages. For three shared XML drafts the English keys/order and positional format placeholders were checked when generating files. Added JUnit regression tests and a staged-resource audit. No full Android CI result or actual PDF rendering confirmed yet. Current selectable languages: 14. Target: 25.
+## Remaining activation gate
 
-## Update: 2026-12-02 — second translation stage
+1. Inventory and translate remaining standalone runtime strings, including recovery, privacy/consent messages, subscription-status and collaboration screen labels. Do not change entitlement/payment/synchronization behavior or the separate Tarkastus Cloud repository.
+2. Check any remaining inline PDF, photo and plan strings for fallback. Review technical terminology and legal source context in each language.
+3. Promote validated XML into each module's values-<language> directory and validate compiled Android resources and long-text layout. Explicitly test Greek, Cyrillic and diacritic rendering.
+4. Only after completeness is demonstrated, add languages to AppLanguage.options and flaggedLabel, adjust coverage tests, and verify independent UI/PDF/country selection.
+5. Verify report creation/export, historic reports, backups and restoration; run CI on the actual activation commit. Device checks and full PDF rendering remain outstanding.
+6. No APK assembly until separately requested. Premium logic and Tarkastus Cloud remain unchanged.
 
-Portuguese, Czech and Romanian now have staged XML in both modules, 421 keys each (1,263 across the three languages). Shared resources for the remaining eight locales are still pending. All eleven pending locales have the five additional shared inspection dictionaries (42 keys per locale, 462 total) and guide-reminder/catalog warning captions (10 per locale, 110 total). Portuguese has all 89 unique keys in the two PdfLabels maps and 21 offline guide sections drafted. The guide deliberately avoids repeating potentially outdated claims about verification and subscription availability; actual runtime behavior must be checked before activation. Draft dictionaries are not wired into the runtime, and no new locale is selectable. Other hard-coded PDF/plan/product labels still require inventory and translation; no claim of complete PDF rendering or full semantic review. Existing 14 languages remain active. New JUnit coverage and source checks protect staged keys. No APK assembled.
+## Catalog scope
+
+National source profile version 2026-12-02.14 adds 25-language technical notes and references to Mapei's official German documentation library and Shower System Decor information. These references are not verified selectable waterproofing systems. Product-specific requirements, compatibility and complete official technical instructions must be confirmed before adding selectable Mapei systems. No invented limits or approvals.
