@@ -358,6 +358,17 @@ class MoistureReportTest {
         assertFalse(moistureReadingValid(changed,id))
         val early=moistureUpdate(moistureUpdate(d,id,"date","2026-11-07T09:59:59"),id,"rbkEvidence","External")
         assertFalse(moistureReadingValid(early,id))
+        for(depth in listOf("34.9","170.1")){
+            val outOfRange=moistureUpdate(moistureUpdate(d,id,"depth",depth),id,"rbkEvidence","External")
+            assertFalse(moistureReadingValid(outOfRange,id))
+        }
+        for(depth in listOf("35","170")){
+            val inRange=moistureUpdate(moistureUpdate(d,id,"depth",depth),id,"rbkEvidence","External")
+            assertTrue(moistureReadingValid(inRange,id))
+        }
+        val relocated=moistureRevise(d,moistureUpdate(d,p,"location","Other room"))
+        assertEquals("",moistureValue(relocated,id,"rbkEvidence"))
+        assertEquals("91.5",moistureValue(relocated,id,"value"))
         val badTemperature=moistureUpdate(moistureUpdate(d,id,"sampleTemp","25.1"),id,"rbkEvidence","External")
         assertFalse(moistureReadingValid(badTemperature,id))
         assertNull(rbkFinalReading(moistureUpdate(d,id,"rbkTempCorrection","-100"),id))
@@ -393,6 +404,19 @@ class MoistureReportTest {
             "rbkCapacityCorrection" to "0.5","uncertainty" to "2.9","conditions" to "External conditions","rbkEvidence" to "Signed external protocol")
         for((k,v) in inputs)screed=moistureUpdate(screed,id,k,v)
         assertEquals("92",moistureValue(screed,id,"value"))
+        assertEquals("-0.1",moistureValue(screed,id,"rbkTempCorrection"))
+        assertEquals("1.0",rbkScreedTemperatureCorrection("15"))
+        assertEquals("-1.0",rbkScreedTemperatureCorrection("25"))
+        assertEquals("0.0",rbkScreedTemperatureCorrection("20"))
+        assertNull(rbkScreedTemperatureCorrection("25.01"))
+        assertNull(rbkScreedTemperatureCorrection("14.99"))
+        assertNull(rbkScreedTemperatureCorrection("invalid"))
+        val changedTemp=moistureUpdate(screed,id,"sampleTemp","15")
+        assertEquals("1.0",moistureValue(changedTemp,id,"rbkTempCorrection"))
+        assertEquals("93",moistureValue(changedTemp,id,"value"))
+        assertEquals("",moistureValue(changedTemp,id,"rbkEvidence"))
+        val forged=screed.copy(values=screed.values+(moistureId(id,"rbkTempCorrection") to "0.5"))
+        assertFalse(moistureReadingValid(forged,id))
         assertTrue(moistureReadingValid(screed,id))
         assertEquals("unknown",moistureComparison(screed,id))
     }
