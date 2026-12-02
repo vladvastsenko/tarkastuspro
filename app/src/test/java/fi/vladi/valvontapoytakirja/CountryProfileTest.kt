@@ -20,8 +20,8 @@ import java.io.File
 @Config(sdk=[34])
 class CountryProfileTest {
     @Test fun profilesAreDomainSpecificAndLanguagesIndependent(){
-        assertEquals(AppLanguage.supported,countryTranslations.keys)
-        countryTranslations.keys.forEach{lang->assertEquals(10,countryWords(lang).size)}
+        assertEquals(AppLanguage.supported,countryTranslations.keys+pendingCountryTranslations.keys)
+        AppLanguage.supported.forEach{lang->assertEquals(10,countryWords(lang).size)}
         assertEquals(europeanCountries.size,europeanCountries.distinct().size)
         for(code in listOf("FI","EE","SE","NO","DK","DE","AT","ES","PL","NL","GB","LT","IE","PT","CZ","FR","BE","HU","SK","SI","IS"))for(domain in listOf("fire","waterproofing","moisture")){
             val p=newCountrySnapshot(code,domain)

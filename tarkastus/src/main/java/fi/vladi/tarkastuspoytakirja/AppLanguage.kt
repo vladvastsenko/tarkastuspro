@@ -7,7 +7,7 @@ import java.util.Locale
 object AppLanguage {
     private const val PREFS = "tarkastus_cloud_language"
     private const val KEY = "ui_language"
-    val options = listOf("en" to "English", "fi" to "Suomi", "sv" to "Svenska", "nb" to "Norsk", "da" to "Dansk", "et" to "Eesti", "lv" to "Latviešu", "lt" to "Lietuvių", "ru" to "Русский", "fr" to "Français", "es" to "Español", "it" to "Italiano", "de" to "Deutsch", "pl" to "Polski")
+    val options = listOf("en" to "English", "fi" to "Suomi", "sv" to "Svenska", "nb" to "Norsk", "da" to "Dansk", "et" to "Eesti", "lv" to "Latviešu", "lt" to "Lietuvių", "ru" to "Русский", "fr" to "Français", "es" to "Español", "it" to "Italiano", "de" to "Deutsch", "pl" to "Polski", "pt" to "Português", "cs" to "Čeština", "ro" to "Română", "hu" to "Magyar", "el" to "Ελληνικά", "sk" to "Slovenčina", "bg" to "Български", "hr" to "Hrvatski", "sl" to "Slovenščina", "uk" to "Українська", "is" to "Íslenska")
     val supported = options.map { it.first }.toSet()
     fun label(code: String): String = options.firstOrNull { it.first == code }?.second ?: "English"
 
@@ -15,7 +15,8 @@ object AppLanguage {
         "en" -> "🇬🇧"; "fi" -> "🇫🇮"; "sv" -> "🇸🇪"; "nb" -> "🇳🇴"
         "da" -> "🇩🇰"; "et" -> "🇪🇪"; "lv" -> "🇱🇻"; "lt" -> "🇱🇹"
         "ru" -> "🇷🇺"; "fr" -> "🇫🇷"; "es" -> "🇪🇸"; "it" -> "🇮🇹"
-        "de" -> "🇩🇪"; "pl" -> "🇵🇱"; else -> "🌐"
+        "de" -> "🇩🇪"; "pl" -> "🇵🇱"; "pt" -> "🇵🇹"; "cs" -> "🇨🇿"; "ro" -> "🇷🇴"; "hu" -> "🇭🇺"
+        "el" -> "🇬🇷"; "sk" -> "🇸🇰"; "bg" -> "🇧🇬"; "hr" -> "🇭🇷"; "sl" -> "🇸🇮"; "uk" -> "🇺🇦"; "is" -> "🇮🇸"; else -> "🌐"
     }} ${label(code)}"
 
     fun selected(context: Context): String =

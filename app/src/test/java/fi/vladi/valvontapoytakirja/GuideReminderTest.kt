@@ -12,9 +12,10 @@ import org.robolectric.RuntimeEnvironment
 class GuideReminderTest {
     @Test
     fun allSupportedLanguagesHaveCompleteGuideReminderLabels() {
-        assertEquals(AppLanguage.supported, guideReminderTranslations.keys)
-        assertEquals(14, guideReminderTranslations.size)
-        guideReminderTranslations.values.forEach {
+        val complete=guideReminderTranslations+pendingGuideAndCatalogLabels.mapValues{it.value.reminder}
+        assertEquals(AppLanguage.supported, complete.keys)
+        assertEquals(25, complete.size)
+        complete.values.forEach {
             assertTrue(listOf(it.title, it.message, it.open, it.dontShowAgain, it.proceed, it.linkError).all(String::isNotBlank))
         }
         assertEquals("https://vladi.fi/tarkastus/manual/", USER_GUIDE_URL)

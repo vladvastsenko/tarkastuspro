@@ -27,6 +27,23 @@ class EuropeanResourcesTest {
         }
     }
 
+    @Test fun activeLanguageCanBeSavedAndRestoredIndependentlyOfReportCountry(){
+        val context=RuntimeEnvironment.getApplication()
+        val prefs=context.getSharedPreferences("tarkastus_cloud_language",android.content.Context.MODE_PRIVATE)
+        val old=prefs.getString("ui_language",null)
+        val profile=newCountrySnapshot("FI","moisture")
+        try {
+            for(code in fi.vladi.tarkastuspoytakirja.AppLanguage.supported){
+                fi.vladi.tarkastuspoytakirja.AppLanguage.save(context,code)
+                assertEquals(code,fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context))
+                assertEquals(code,fi.vladi.tarkastuspoytakirja.AppLanguage.wrap(context).resources.configuration.locales[0].language)
+                assertEquals("FI",profile.countryCode)
+            }
+        }finally{
+            prefs.edit().apply{if(old==null)remove("ui_language")else putString("ui_language",old)}.commit()
+        }
+    }
+
     @Test fun additionalUserFacingTextHasNoEnglishFallback(){
         val expected=pendingEuropeanLanguageNames.keys
         assertTrue(adPrivacyUnavailable.keys.containsAll(expected))

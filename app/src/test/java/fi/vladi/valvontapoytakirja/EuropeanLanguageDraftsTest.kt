@@ -5,12 +5,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EuropeanLanguageDraftsTest {
-    @Test fun pendingLocalesRemainHiddenUntilComplete(){
+    @Test fun all25LocalesAreSelectableAfterResourceValidation(){
         val expected=setOf("pt","cs","ro","hu","el","sk","bg","hr","sl","uk","is")
         assertEquals(expected,pendingEuropeanLanguageNames.keys)
         assertEquals(expected,pendingEuropeanLanguageFlags.keys)
-        assertTrue(expected.intersect(AppLanguage.supported).isEmpty())
-        assertEquals(14,AppLanguage.supported.size)
+        val original=setOf("en","fi","sv","nb","da","et","lv","lt","ru","fr","es","it","de","pl")
+        assertEquals(original+expected,AppLanguage.supported)
+        assertEquals(25,AppLanguage.options.size)
+        for(code in expected){
+            assertEquals(pendingEuropeanLanguageNames.getValue(code),AppLanguage.label(code))
+            assertEquals(pendingEuropeanLanguageFlags.getValue(code)+" "+pendingEuropeanLanguageNames.getValue(code),AppLanguage.flaggedLabel(code))
+        }
     }
 
     @Test fun everyStagedDictionaryHasAllFields(){
@@ -83,7 +88,7 @@ class EuropeanLanguageDraftsTest {
         assertTrue(pendingPortugueseUserGuide.lines().filter{it.isNotBlank()}.all{it.split("|").size==2})
     }
 
-    @Test fun preparedLocaleLookupUsesRealTranslationsWithoutChangingActiveMenu(){
+    @Test fun activeEuropeanLocaleLookupUsesRealTranslations(){
         for(locale in pendingEuropeanLanguageNames.keys){
             assertEquals(locale,pendingCountryTranslations.getValue(locale).split("|"),countryWords(locale))
             assertEquals(locale,pendingCustomTranslations.getValue(locale).split("|"),customLabels(locale))

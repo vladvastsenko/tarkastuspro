@@ -19,9 +19,9 @@ import java.util.UUID
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MoistureReportTest {
     @Test fun allLanguagesAndPurposes(){
-        assertEquals(AppLanguage.supported,moistureTranslations.keys)
+        assertEquals(AppLanguage.supported,moistureTranslations.keys+pendingMoistureTranslations.keys)
         assertEquals(5,moisturePurposes.size);assertEquals(10,moistureMethods.size)
-        moistureTranslations.keys.forEach{lang->
+        AppLanguage.supported.forEach{lang->
             assertEquals(moistureKeys.size,moistureLabels(lang).size)
             assertTrue(moistureLabels(lang).values.all(String::isNotBlank))
             validateMoistureReferences(newMoisture(lang))
