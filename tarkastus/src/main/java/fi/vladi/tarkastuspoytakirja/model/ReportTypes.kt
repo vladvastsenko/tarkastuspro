@@ -16,6 +16,7 @@ object ReportTypes {
         "custom" to listOf("Oma raportti", "Custom report", "Egen rapport", "Egen rapport", "Egen rapport", "Oma aruanne", "Pielāgots pārskats", "Individuali ataskaita", "Собственный отчет", "Rapport personnalisé", "Informe personalizado", "Rapporto personalizzato", "Eigener Bericht", "Raport własny")
     )
     fun title(id: String, language: String): String =
+        EuropeanReportText.inspection(language,"ReportTypes",id.takeIf{it in titles}?:"inspection") ?:
         (titles[id] ?: titles.getValue("inspection"))[languages.indexOf(language).takeIf { it >= 0 } ?: 0]
     fun title(report: InspectionReport, language: String): String =
         report.documentTitle.trim().ifBlank { title(report.reportType, language) }
