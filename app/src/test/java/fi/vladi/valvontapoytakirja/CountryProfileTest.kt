@@ -323,4 +323,22 @@ class CountryProfileTest {
         assertTrue(localWetOptions(no,listOf(ardex,ardex.copy(id="wall",surface="Seinä",productName="Ardex 7+8"),glue),glue).isEmpty())
         assertFalse("Kiilto KeraPro" in localWetOptions(no.copy(references=no.references.filterNot{it.url==NORWEGIAN_KIILTO_PDF}),listOf(membrane),membrane))
     }
+
+    @Test fun frenchWeberCatalogDistinguishesFloorWaterproofingFromWallProtection(){
+        val fr=newCountrySnapshot("FR","waterproofing")
+        val wall=MaterialEntry(category="Vedeneriste",surface="Seinä",manufacturer="Weber",productName=FRENCH_WEBER_WALL)
+        val floor=wall.copy(id="floor",surface="Lattia",productName=FRENCH_WEBER_FLOOR)
+        val glue=MaterialEntry(category="Kiinnityslaasti")
+        val tape=MaterialEntry(category="Nurkkavahvike / vahvikenauha")
+        assertEquals(listOf(FRENCH_WEBER_WALL),localWetOptions(fr,listOf(wall,floor),wall))
+        assertEquals(listOf(FRENCH_WEBER_FLOOR),localWetOptions(fr,listOf(wall,floor),floor))
+        assertTrue(localWetOptions(fr,listOf(wall,floor),glue).isEmpty())
+        assertEquals(listOf("weberfix premium²"),localWetOptions(fr,listOf(wall,floor),glue.copy(surface="Seinä")))
+        assertEquals(listOf("weberepox easy"),localWetOptions(fr,listOf(wall,floor),glue.copy(surface="Lattia")))
+        assertTrue("BE14" in localWetOptions(fr,listOf(wall,floor),tape))
+        assertTrue(localWetOptions(fr,listOf(wall,floor.copy(productName=FRENCH_WEBER_WALL)),tape).isEmpty())
+        assertTrue(localWetOptions(fr.copy(references=emptyList()),listOf(wall),wall).isEmpty())
+        assertEquals("Weber",localWetProductManufacturer(fr,"BE14"))
+        assertTrue(localWetSource(fr,FRENCH_WEBER_WALL).contains(FRENCH_WEBER_GUIDE))
+    }
 }

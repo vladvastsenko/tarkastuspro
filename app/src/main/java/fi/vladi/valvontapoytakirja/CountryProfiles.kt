@@ -12,7 +12,7 @@ data class CountryProfileSnapshot(
     val references:List<CountryReference> = emptyList()
 )
 
-internal const val COUNTRY_PROFILE_VERSION="2026-12-02.16"
+internal const val COUNTRY_PROFILE_VERSION="2026-12-02.17"
 internal const val MANUAL_COUNTRY="ZZ"
 internal val europeanCountries="AL AD AM AT AZ BY BE BA BG HR CY CZ DK EE FI FR GE DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH TR UA GB VA".split(" ")
 private fun reference(title:String,url:String,vararg domains:String,kind:String="regulation",note:String="")=CountryReference(title,url,domains.toList(),kind,countryReferenceNotes[note].orEmpty()+pendingCountryReferenceNotes[note].orEmpty())
@@ -41,6 +41,7 @@ private val referenceCatalog=mapOf(
         reference("RBK · Fuktmätningsmanual · Betong & Golvavjämning · version 7 / 7:2","https://www.rbk.nu/ladda-ned/fuktmatningsmanual__36","moisture",kind="guidance"),
         reference("RBK · Flik 28 · 7:2 · 2026-09-01 · correction, uncertainty and final value","https://www.rbk.nu/UserFiles/Fuktmatningsmanualen/Ver-72/Flik_28_ver_72.pdf","moisture",kind="guidance")),
     "NO" to listOf(
+        reference("Mapei NO · Mapegum WPS · installation manual 05/2024","https://cdnmedia.mapei.com/docs/librariesprovider60/line-technical-documentation-documents/mapegum-wps-membrane-installation-instructions-0524-en.pdf?sfvrsn=ef2cc271_10","waterproofing",kind="manufacturer"),
         reference("SINTEF TG 20671 · Kiilto KeraPro · technical approval",NORWEGIAN_KIILTO_PDF,"waterproofing",kind="manufacturer"),
         reference("SINTEF TG 20958 · Schönox HA PRO · technical approval",NORWEGIAN_SCHOENOX_PDF,"waterproofing",kind="manufacturer"),
         reference("SINTEF TG 2101 · ARDEX · technical approval",NORWEGIAN_ARDEX_PDF,"waterproofing",kind="manufacturer"),
@@ -146,6 +147,9 @@ private val referenceCatalog=mapOf(
     "IT" to listOf(
         reference("Vigili del Fuoco · DM 3 agosto 2015 · Codice di prevenzione incendi · applicability / chapter S.3","https://www.vigilfuoco.it/servizi-le-aziende-e-i-professionisti/prevenzione-incendi/testi-coordinati-di-prevenzione/codice-prevenzione-incendi","fire",kind="guidance")),
     "FR" to listOf(
+        reference("Weber FR · douche à l’italienne · système de sol et protection murale",FRENCH_WEBER_GUIDE,"waterproofing",kind="manufacturer"),
+        reference("Weber FR · webersys hydro stop · SEL",FRENCH_WEBER_HYDRO,"waterproofing",kind="manufacturer"),
+        reference("Weber FR · webersys protec · SPEC",FRENCH_WEBER_PROTEC,"waterproofing",kind="manufacturer"),
         reference("Code de la santé publique · R1331-24 à R1331-36 · housing sanitation / moisture protection, not an installation protocol","https://www.legifrance.gouv.fr/codes/id/LEGISCTA000047945328/","waterproofing","moisture"),
         reference("Arrêté du 31 janvier 1986 · bâtiments d'habitation · art. 45","https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000006828479","fire")),
     "BE" to listOf(

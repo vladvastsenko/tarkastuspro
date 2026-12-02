@@ -119,6 +119,41 @@ private fun norwegianMultiSystemOptions(profile:CountryProfileSnapshot?,material
     if(category=="kaivolaippa / lattiakaivovahvike" && selected.none{it.surface=="Lattia"})return emptyList()
     return system.options[category].orEmpty()
 }
+// Weber France publishes this particular walk-in shower assembly, not universal SPEC/SEL equivalence.
+internal const val FRENCH_WEBER_GUIDE="https://www.fr.weber/pose-du-carrelage/realiser-letancheite-et-la-pose-de-carrelage-dans-une-douche-litalienne"
+internal const val FRENCH_WEBER_HYDRO="https://www.fr.weber/pose-du-carrelage/les-systemes-sous-carrelage/webersys-hydro-stop"
+internal const val FRENCH_WEBER_PROTEC="https://www.fr.weber/pose-du-carrelage/les-systemes-sous-carrelage/webersys-protec"
+internal const val FRENCH_WEBER_FLOOR="webersys hydro stop"
+internal const val FRENCH_WEBER_WALL="webersys protec"
+internal fun hasFrenchWeber(profile:CountryProfileSnapshot?)=profile?.countryCode=="FR" &&
+    listOf(FRENCH_WEBER_GUIDE,FRENCH_WEBER_HYDRO,FRENCH_WEBER_PROTEC).all{url->profile.references.any{it.url==url}}
+private fun frenchWeberMembrane(surface:String)=when(surface){
+    "Seinä"->listOf(FRENCH_WEBER_WALL)
+    "Lattia"->listOf(FRENCH_WEBER_FLOOR)
+    else->emptyList()
+}
+private fun frenchWeberOptions(materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
+    val category=entry.category.trim().lowercase(java.util.Locale.ROOT)
+    if(category=="vedeneriste")return frenchWeberMembrane(entry.surface)
+    val selected=materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}
+    if(selected.isEmpty() || selected.any{it.manufacturer!="Weber" || it.productName !in frenchWeberMembrane(it.surface)})return emptyList()
+    val wall=selected.any{it.surface=="Seinä"}
+    val floor=selected.any{it.surface=="Lattia"}
+    return when(category){
+        "nurkkavahvike / vahvikenauha"->listOf("BE14")+(if(floor && entry.surface!="Seinä")listOf("AR12")else emptyList())
+        "läpivientivahvike"->if(wall && entry.surface!="Lattia")listOf("PM12")else emptyList()
+        "kiinnityslaasti"->when(entry.surface){
+            "Seinä"->if(wall)listOf("weberfix premium²")else emptyList()
+            "Lattia"->if(floor)listOf("weberepox easy")else emptyList()
+            else->if(floor && !wall)listOf("weberepox easy")else if(wall && !floor)listOf("weberfix premium²")else emptyList()
+        }
+        "seinäsaumaus"->if(wall)listOf("weberepox easy")else emptyList()
+        "lattiasaumaus"->if(floor)listOf("weberepox easy")else emptyList()
+        "elastinen saumausmassa"->listOf("weberfug 881")
+        // The guide does not identify a unique drain collar or universal primer. These remain manual.
+        else->emptyList()
+    }
+}
 internal const val GERMAN_WEBER_822="https://www.de.weber/files/de/2025-05/TM_weber_tec_822_1886_de.pdf?cb=35bffd4a"
 internal const val GERMAN_WEBER_SYSTEM="https://www.de.weber/baustoffe-zur-fliesenverlegung/ausfuehrung-einer-abdichtung-im-verbund-fuer-privat-genutzte-feuchtraeume-im-innenbereich"
 internal const val GERMAN_WEBER_SCOPE="https://www.de.weber/en/tile-fixing-products/waterproofing-coats/webertec-822"
@@ -157,6 +192,7 @@ internal fun localWetManufacturer(profile:CountryProfileSnapshot?):String=when{
     hasSwedishWetCatalog(profile)->"Kiilto"
     hasGermanWetCatalog(profile)->"ARDEX"
     hasEstonianWetCatalog(profile)->"Kiilto"
+    hasFrenchWeber(profile)->"Weber"
     hasNorwegianMapei(profile)->"Mapei"
     norwegianSystems(profile).isNotEmpty()->norwegianSystems(profile).first().maker
     else->""
@@ -212,6 +248,7 @@ private fun germanWetOptions(materials:List<MaterialEntry>,entry:MaterialEntry):
 internal fun localWetOptions(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
     if(profile?.countryCode=="DE" && hasLocalWetCatalog(profile))return germanMultiSystemOptions(profile,materials,entry)
     if(hasEstonianWetCatalog(profile))return estonianWetOptions(materials,entry)
+    if(hasFrenchWeber(profile))return frenchWeberOptions(materials,entry)
     if(profile?.countryCode=="NO" && hasLocalWetCatalog(profile))return norwegianMultiSystemOptions(profile,materials,entry)
     // Require explicit Swedish profile. No automatic changes to old records or Finnish catalog.
     if(profile?.countryCode!="SE" || profile.references.none{it.url==SWEDISH_FOIL_GUIDE})return emptyList()
@@ -245,6 +282,7 @@ internal fun localWetSource(name:String)="Kiilto KeraSafe+ / Pro KeraSafe Projec
 internal fun localWetSource(profile:CountryProfileSnapshot?,name:String):String =
     if(hasGermanWeber(profile) && name.startsWith("weber.")) "Weber DE · $name · TDB 2026-07-15 · $GERMAN_WEBER_822 · $GERMAN_WEBER_SYSTEM · $GERMAN_WEBER_SCOPE"
     else if(hasGermanSchoenox(profile) && name.startsWith("SCHÖNOX ")) "SCHÖNOX DE · $name · TDB 2023-04-21 · $GERMAN_SCHOENOX_HA · $GERMAN_SCHOENOX_MATRIX"
+    else if(hasFrenchWeber(profile))"Weber FR · $name · $FRENCH_WEBER_GUIDE · $FRENCH_WEBER_HYDRO · $FRENCH_WEBER_PROTEC"
     else if(hasGermanWetCatalog(profile)) "ARDEX DE · $name · TDB 2026-07-17 · $GERMAN_ARDEX_S1 · $GERMAN_ARDEX_S7 · $GERMAN_TRICOM" +
         (if(name in listOf("ARDEX SK-G","ARDEX SK-B"))" · https://www.ardex.de/produkte/abdichtungen/produktdetails/ardex-sk-g" else "")
     else if(norwegianSystemForProduct(profile,name)!=null)norwegianSystemForProduct(profile,name)!!.let{"${it.maker} NO · TG ${it.tg} · $name · ${it.source}"}
