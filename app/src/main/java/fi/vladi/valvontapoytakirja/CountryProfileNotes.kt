@@ -1,6 +1,22 @@
 package fi.vladi.valvontapoytakirja
 // Short authored summaries of open regulations. Snapshots retain the original translations.
 internal val countryReferenceNotes=mapOf(
+    "deDispersionWall" to mapOf(
+        "en" to "W0-I/W1-I walls and floors; W2-I walls only. Minimum 2 coats, total dry layer 0.5 mm; approx. 1.2 kg/m². Verify substrate, primer and system details. Catalog deliberately offers wall membranes only until water exposure is recorded.",
+        "fi" to "W0-I/W1-I seinät ja lattiat; W2-I vain seinät. Vähintään kaksi kerrosta, kuivakalvo yhteensä 0,5 mm; noin 1,2 kg/m². Tarkista alusta, pohjuste ja järjestelmän yksityiskohdat. Luettelo tarjoaa vain seinävaihtoehdot, kunnes vesirasitusluokka kirjataan.",
+        "ru" to "W0-I/W1-I — стены и пол, W2-I — только стены. Не менее двух слоёв, сухой слой суммарно 0,5 мм; около 1,2 кг/м². Проверьте основание, грунтовку и узлы системы. До введения поля класса водной нагрузки каталог предлагает мембрану только для стен.",
+        "sv" to "W0-I/W1-I väggar och golv; W2-I endast väggar. Minst två skikt, totalt 0,5 mm torrfilm; cirka 1,2 kg/m². Kontrollera underlag, primer och systemdetaljer. Katalogen erbjuder endast väggmembran tills vattenbelastningen anges.",
+        "nb" to "W0-I/W1-I vegger og gulv; W2-I bare vegger. Minst to strøk, totalt 0,5 mm tørrfilm; ca. 1,2 kg/m². Kontroller underlag, primer og systemdetaljer. Katalogen tilbyr bare veggmembran til vannbelastningen er angitt.",
+        "da" to "W0-I/W1-I vægge og gulve; W2-I kun vægge. Mindst to lag, samlet 0,5 mm tørfilm; ca. 1,2 kg/m². Kontrollér underlag, primer og systemdetaljer. Kataloget tilbyder kun vægmembran, indtil vandbelastningen registreres.",
+        "et" to "W0-I/W1-I seinad ja põrandad; W2-I ainult seinad. Vähemalt kaks kihti, kuivkiht kokku 0,5 mm; umbes 1,2 kg/m². Kontrolli aluspinda, krunti ja süsteemi sõlmi. Kataloog pakub ainult seinamembraani kuni veekoormusklassi sisestamiseni.",
+        "lv" to "W0-I/W1-I sienas un grīdas; W2-I tikai sienas. Vismaz divi slāņi, sausā plēve kopā 0,5 mm; ap 1,2 kg/m². Pārbaudiet pamatni, grunti un sistēmas mezglus. Katalogā tikai sienu membrānas, līdz norādīta ūdens slodzes klase.",
+        "lt" to "W0-I/W1-I sienos ir grindys; W2-I tik sienos. Bent du sluoksniai, sausas sluoksnis iš viso 0,5 mm; apie 1,2 kg/m². Patikrinkite pagrindą, gruntą ir sistemos mazgus. Kataloge tik sienų membranos, kol nurodoma vandens poveikio klasė.",
+        "fr" to "W0-I/W1-I murs et sols ; W2-I murs uniquement. Au moins deux couches, film sec total 0,5 mm ; env. 1,2 kg/m². Vérifier support, primaire et détails du système. Le catalogue ne propose que les membranes murales tant que la classe d’exposition à l’eau n’est pas saisie.",
+        "es" to "W0-I/W1-I paredes y suelos; W2-I solo paredes. Al menos dos capas, película seca total 0,5 mm; aprox. 1,2 kg/m². Verificar soporte, imprimación y detalles. El catálogo ofrece solo membranas para paredes hasta registrar la clase de exposición al agua.",
+        "it" to "W0-I/W1-I pareti e pavimenti; W2-I solo pareti. Almeno due strati, film secco totale 0,5 mm; circa 1,2 kg/m². Verificare supporto, primer e dettagli del sistema. Il catalogo propone solo membrane per pareti finché non è registrata la classe di esposizione all’acqua.",
+        "de" to "W0-I/W1-I Wand und Boden; W2-I nur Wand. Mindestens zwei Aufträge, insgesamt 0,5 mm Trockenschicht; ca. 1,2 kg/m². Untergrund, Grundierung und Systemdetails prüfen. Katalog nur für Wandabdichtung, bis die Wassereinwirkungsklasse erfasst ist.",
+        "pl" to "W0-I/W1-I ściany i podłogi; W2-I tylko ściany. Co najmniej dwie warstwy, łącznie 0,5 mm suchej powłoki; ok. 1,2 kg/m². Sprawdzić podłoże, grunt i detale systemu. Katalog oferuje tylko membrany ścienne do czasu określenia klasy oddziaływania wody."
+    ),
     "eeFibergum" to mapOf(
         "en" to "For tiled indoor wet areas. Concrete below 90% RH, application +15–25 °C. At least two coats; wall dry film ≥0.4 mm and consumption ≥0.8 kg/m²; floor ≥0.5 mm and ≥1.0 kg/m². Verify drain compatibility. No continuous immersion or temperatures above +60 °C.",
         "fi" to "Laatoitettuihin sisätilojen märkätiloihin. Betoni alle 90 % RH, käyttö +15–25 °C. Vähintään kaksi kerrosta; seinän kuivakalvo ≥0,4 mm ja menekki ≥0,8 kg/m²; lattian ≥0,5 mm ja ≥1,0 kg/m². Tarkista kaivon yhteensopivuus. Ei jatkuvaan upotukseen tai yli +60 °C lämpötilaan.",
