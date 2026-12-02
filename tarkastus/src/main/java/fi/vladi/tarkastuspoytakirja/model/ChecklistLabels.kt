@@ -14,5 +14,5 @@ object ChecklistLabels {
         "na" to listOf("Ei sovellu", "Not applicable", "Ej tillämpligt", "Ikke relevant", "Ikke relevant", "Ei kohaldu", "Nav piemērojams", "Netaikoma", "Не применимо", "Sans objet", "No aplicable", "Non applicabile", "Nicht anwendbar", "Nie dotyczy")
     )
     fun text(key: String, language: String): String =
-        labels[key]?.get(languages.indexOf(language).takeIf { it >= 0 } ?: 0) ?: key
+        EuropeanReportText.inspection(language,"ChecklistLabels",key) ?: labels[key]?.get(languages.indexOf(language).takeIf { it >= 0 } ?: 0) ?: key
 }
