@@ -353,6 +353,10 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                                 else->"Tramex · MRH III, p. 47" to "https://tramexmeters.com/perch/resources/downloads/user-guides/mrh3-online-user-guide.pdf"
                                             }
                                             TextButton(onClick={runCatching{uriHandler.openUri(reference)}}){Text(name)}
+                                            localCmProtocols(d.countryProfile,method,unit).forEach{ref->
+                                                TextButton(onClick={runCatching{uriHandler.openUri(ref.url)}}){Text(ref.title)}
+                                                OutlinedButton(enabled=enabled,onClick={set(listOf(ref.title,ref.url).joinToString("\\n"))}){Text(l.getValue("protocol")+" · "+ref.title)}
+                                            }
                                         }
                                         "source"->{
                                             MoistureText(l.getValue(k),v,enabled,k,set)
