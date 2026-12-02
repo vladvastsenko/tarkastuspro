@@ -49,10 +49,10 @@ private val referenceCatalog=mapOf(
         reference("BR18 · Fugt og vådrum","https://www.bygningsreglementet.dk/Tekniske-bestemmelser/14/Krav/?Layout=ShowAll","moisture"),
         reference("BR18 § 114 · Brandadskillende bygningsdele","https://www.bygningsreglementet.dk/Tekniske-bestemmelser/05/Krav/110_119","fire",note="dkFire")),
     "DE" to listOf(
-        reference("Weber DE · weber.tec 822 · TDB 2026-07-15 · W2-I wall only; 0.5 mm; approx. 1.2 kg/m²",GERMAN_WEBER_822,"waterproofing",kind="manufacturer"),
+        reference("Weber DE · weber.tec 822 · TDB 2026-07-15 · W2-I wall only; 0.5 mm; approx. 1.2 kg/m²",GERMAN_WEBER_822,"waterproofing",kind="manufacturer",note="deDispersionWall"),
         reference("Weber DE · residential wet-room installation system",GERMAN_WEBER_SYSTEM,"waterproofing",kind="manufacturer"),
         reference("Weber DE · application restrictions · no flush-floor shower",GERMAN_WEBER_SCOPE,"waterproofing",kind="manufacturer"),
-        reference("SCHÖNOX DE · HA PRO / HA PRO II · TDB 2023-04-21 · W2-I wall only",GERMAN_SCHOENOX_HA,"waterproofing",kind="manufacturer"),
+        reference("SCHÖNOX DE · HA PRO / HA PRO II · TDB 2023-04-21 · W2-I wall only",GERMAN_SCHOENOX_HA,"waterproofing",kind="manufacturer",note="deDispersionWall"),
         reference("SCHÖNOX DE · tested adhesive matrix · 11/2020 · verify current approval",GERMAN_SCHOENOX_MATRIX,"waterproofing",kind="manufacturer"),
         reference("Musterbauordnung · Länderrecht prüfen","https://www.bauministerkonferenz.de/suchen.aspx?id=1623&o=1623&s=musterbauordnung","waterproofing","moisture",kind="model"),
         reference("MLAR · Landesfassung prüfen","https://www.bauministerkonferenz.de/suchen.aspx?id=1623&o=1623&s=MLAR","fire",kind="model"),
