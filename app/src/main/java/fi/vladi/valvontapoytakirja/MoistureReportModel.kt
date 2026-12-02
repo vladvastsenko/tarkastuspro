@@ -12,7 +12,7 @@ internal val moisturePurposes = listOf("survey","measurement","covering","drying
 internal val moistureMethods = listOf("surface","borehole","sample","pin","monitor","carbide","hood")
 internal val moistureProjectFields = listOf("purpose","customer","site","inspector","certificate","date","reason","structure","thickness","casting","dryDirection","scope","limitations","conclusion","action","signature")
 internal val moisturePointFields = listOf("location","material","notes","photos")
-internal val moistureReadingFields = listOf("date","material","method","unit","scale","value","depth","assessmentDepth","instrument","serial","calibration","airTemp","airRh","sampleTemp","prepared","probeTime","stabilized","uncertainty","reference","limit","scope","source","conditions","reviewed","series","notes","photos","sampleMass","pressure","sampleRange","heating","coveringType","testMinutes","requiredWait","protocol","seal","screedThickness")
+internal val moistureReadingFields = listOf("date","material","method","unit","instrument","serial","calibration","scale","depth","assessmentDepth","screedThickness","sampleRange","sampleMass","pressure","heating","coveringType","testMinutes","protocol","prepared","probeTime","seal","requiredWait","stabilized","airTemp","airRh","sampleTemp","value","uncertainty","reference","limit","scope","source","conditions","reviewed","series","notes","photos")
 private val moistureJson = Json { ignoreUnknownKeys=true }
 internal fun isMoistureReport(d:CustomDocument)=d.template.id==MOISTURE_TEMPLATE
 internal fun moistureId(s:String,k:String)="$s/$k"
@@ -204,7 +204,7 @@ internal fun moistureProjection(d:CustomDocument):CustomDocument {
     fun project(s:CustomSection,title:String):CustomSection=s.copy(title=title,fields=s.fields.map { f->
         val k=moistureKey(f);val v=values[f.id]
         if(k in listOf("purpose","method","unit","scope","reviewed","seal") && v in moisturePurposes+moistureMethods+listOf("index","rh","mass","wme","deviceMass","cmPct","strict","inclusive","yes","no"))values[f.id]=l[v]?:v.orEmpty()
-        f.copy(label=when { f.kind==CustomKind.PHOTOS -> "$title · "+l.getValue(k); k=="scope" && s.id.startsWith("r-") -> l.getValue("limit"); else -> l.getValue(k) })
+        f.copy(label=when { f.kind==CustomKind.PHOTOS -> "$title · "+l.getValue(k); k=="scope" && s.id.startsWith("r-") -> l.getValue("limit"); k in listOf("value","limit","uncertainty") && s.id.startsWith("r-") && moistureValue(d,s.id,"method") in listOf("carbide","hood") -> l.getValue(k)+" ("+(l[moistureValue(d,s.id,"unit")]?:moistureValue(d,s.id,"unit"))+")"; else -> l.getValue(k) })
     })
     val main=d.template.sections.single { it.id=="project" }
     sections+=project(main.copy(fields=main.fields.filter { moistureKey(it)!="signature" }),l.getValue("project"))
@@ -213,7 +213,11 @@ internal fun moistureProjection(d:CustomDocument):CustomDocument {
         sections+=project(p,title)
         moistureReadings(d,p.id).forEachIndexed { index,r->
             val comparison=moistureComparison(d,r.id)
-            val projected=project(r,title+" · "+l.getValue("reading")+" "+(index+1))
+            val method=moistureValue(d,r.id,"method")
+            val unit=moistureValue(d,r.id,"unit")
+            // Legacy methods retain their original export fields; only new methods use the new method-specific form.
+            val relevant=if(method in listOf("carbide","hood"))r.copy(fields=r.fields.filter{moistureFieldVisible(moistureKey(it),method,unit)})else r
+            val projected=project(relevant,title+" · "+l.getValue("reading")+" "+(index+1))
             sections+=projected.copy(fields=projected.fields+CustomField(id=moistureId(r.id,"comparison"),label=l.getValue("comparison"),defaultValue=l.getValue(comparison)))
         }
     }

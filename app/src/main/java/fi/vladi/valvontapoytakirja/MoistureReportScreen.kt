@@ -309,6 +309,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                 if(reading==id)for(k in moistureReadingFields)key(k){
                                     if(!moistureFieldVisible(k,method,unit))return@key
                                     val v=moistureValue(d,id,k);val set:(String)->Unit={change(id,k,it)}
+                                    val fieldLabel=if(k in listOf("value","limit","uncertainty") && method in listOf("carbide","hood"))l.getValue(k)+" ("+l[unit].orEmpty()+")" else l.getValue(k)
                                     when(k){
                                         "seal","reviewed"->MoistureChoice(l.getValue(k),l[v]?:l.getValue("no"),listOf("yes","no").map{it to l.getValue(it)},enabled,set)
                                         "method"->MoistureChoice(l.getValue(k),l[v].orEmpty(),moistureMethods.map{it to l.getValue(it)},enabled,set)
@@ -332,7 +333,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                                     TextButton(onClick={runCatching{uriHandler.openUri(ref.url)}}){Text(ref.name+" "+(if(ref.operator=="inclusive")"≤" else "<")+" "+ref.rh+"% RH")}
                                                     if(!ref.historical)OutlinedButton(enabled=enabled,onClick={pendingReference=id to ref}){Text(l.getValue("applyReference"))}
                                                 }
-                                            MoistureText(l.getValue(k),v,enabled,k,set)
+                                            MoistureText(fieldLabel,v,enabled,k,set)
                                         }
                                         "protocol"->{
                                             MoistureText(l.getValue(k),v,enabled,k,set)
@@ -344,7 +345,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                             if(unit=="rh" && method!="hood" && permitsFinnishProductCatalog(d.countryProfile))moistureMaterialSources.forEach{(name,url)->TextButton(onClick={runCatching{uriHandler.openUri(url)}}){Text(name)}}
                                         }
                                         "photos"->{Text(l.getValue(k));CustomPhotos(d.attachments[moistureId(id,k)].orEmpty(),store,{names->update{it.copy(attachments=it.attachments+(moistureId(id,k) to names))}},{message=common[24]},common,{started->imports=(imports+if(started)1 else -1).coerceAtLeast(0)})}
-                                        else->MoistureText(l.getValue(k),v,enabled,k,set)
+                                        else->MoistureText(fieldLabel,v,enabled,k,set)
                                     }
                                 }
                                 if(reading==id)OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={

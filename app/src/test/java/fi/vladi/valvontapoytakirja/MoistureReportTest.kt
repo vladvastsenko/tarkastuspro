@@ -234,4 +234,53 @@ class MoistureReportTest {
         assertEquals(listOf("cmPct"),moistureDeviceUnits("carbide","Gann Hydromat CM-B Pro"))
         assertTrue(moistureDeviceUnits("borehole","Gann Hydromat CM-B Pro").isEmpty())
     }
+    @Test fun europeanMethodsRoundTripWithCountryAndKeepGraphsSeparate(){
+        val tmp=java.nio.file.Files.createTempDirectory("moisture-europe").toFile()
+        try {
+            val root=File(tmp,"files").apply{mkdirs()}
+            val restored=File(tmp,"restored").apply{mkdirs()}
+            val store=CustomStore(File(root,"custom_reports"))
+            var d=newMoisture("de").copy(countryProfile=newCountrySnapshot("DE","moisture"))
+            val p=moisturePoints(d).single().id
+            d=moistureUpdate(d,p,"material","Cement screed")
+            val common=mapOf("material" to "Cement screed","serial" to "123","calibration" to "2026-10-01","series" to "A","conditions" to "Verified",
+                "sampleTemp" to "20","uncertainty" to "0.1","scope" to "strict","source" to "Project instruction","reviewed" to "yes")
+            for(i in 0..3){
+                if(i>0)d=addMoistureReading(d,p,"de")
+                val id=moistureReadings(d,p).last().id
+                val date="2026-11-0${i+1}T10:00:00"
+                val fields=if(i<2) mapOf("method" to "carbide","unit" to "cmPct","instrument" to "Gann Hydromat CM-B Pro","value" to (2.1-i*0.2).toString(),
+                    "sampleMass" to "50","pressure" to "0.5","testMinutes" to "10","screedThickness" to "50","sampleRange" to "Full section",
+                    "heating" to "No","coveringType" to "Project covering","protocol" to "CM procedure","limit" to "2.5")
+                else mapOf("method" to "hood","unit" to "rh","instrument" to "Tramex MRH III + Hygrohood","value" to (74-i).toString(),
+                    "prepared" to "2026-10-25T10:00:00","stabilized" to "2026-10-30T10:00:00","requiredWait" to "4320","seal" to "yes","protocol" to "Hood procedure","limit" to "75")
+                d=d.copy(values=d.values+(common+fields+("date" to date)).mapKeys{moistureId(id,it.key)})
+                assertTrue(moistureReadingValid(d,id))
+            }
+            assertEquals(setOf("cmPct","rh"),moistureTrends(d,p).map{it.unit}.toSet())
+            assertTrue(moistureTrends(d,p).all{it.values.size==2})
+            store.saveDocument(d)
+            validateStagedMoistureReports(root)
+            assertEquals(1,CloudSyncManager.referencedCustomPaths(root).size)
+            val zip=File(tmp,"backup.zip");writeBackupArchive(root,zip);extractBackup(zip.inputStream(),restored)
+            validateStagedMoistureReports(restored)
+            val reopened=CustomStore(File(restored,"custom_reports")).load().documents.single()
+            assertEquals(d,reopened)
+            val pdf=moistureProjection(reopened.copy(pdfLanguage="ru"))
+            assertEquals(d.countryProfile,pdf.countryProfile)
+            val cm=moistureReadings(d,p).first().id
+            val hood=moistureReadings(d,p).last().id
+            assertEquals("CM-%",pdf.values[moistureId(cm,"unit")])
+            assertTrue(pdf.template.sections.single{it.id==cm}.fields.any{it.id==moistureId(cm,"sampleMass")})
+            assertFalse(pdf.template.sections.single{it.id==hood}.fields.any{it.id==moistureId(hood,"assessmentDepth")})
+            val legacy=d.copy(template=d.template.copy(sections=d.template.sections.map{section->
+                section.copy(fields=section.fields.filterNot{moistureKey(it) in listOf("sampleMass","pressure","sampleRange","heating","coveringType","testMinutes","requiredWait","protocol","seal","screedThickness")})
+            }))
+            validateMoistureReferences(legacy)
+            val normalized=normalizeMoisture(legacy,"de")
+            assertEquals(legacy.values,normalized.values)
+            assertEquals(legacy.countryProfile,normalized.countryProfile)
+            validateMoistureReferences(normalized)
+        }finally{tmp.deleteRecursively()}
+    }
 }
