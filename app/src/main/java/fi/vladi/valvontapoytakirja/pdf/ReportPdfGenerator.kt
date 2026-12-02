@@ -89,7 +89,7 @@ object ReportPdfGenerator {
                     material.consumptionPerM2.takeIf { it.isNotBlank() }?.let { "${localizer.text("Menekki")}: $it" },
                     material.dryFilmThicknessMm.takeIf { it.isNotBlank() }?.let { "${localizer.text("Kuivakalvo")}: $it mm" }
                 ).filterNotNull()
-                writer.field(label, (listOf(product, material.notes) + specs).filter { it.isNotBlank() }.joinToString(" | "))
+                writer.field(label, (listOf(product, material.notes, material.localCatalogSource) + specs).filter { it.isNotBlank() }.joinToString(" | "))
             }
     
             writer.section("RAKENTEET JA MITAT")
