@@ -111,7 +111,7 @@ internal fun localWetReviewNeeded(report:InspectionReport):Boolean {
     val maker=localWetManufacturer(report.countryProfile)
     if(maker.isBlank())return false
     val entries=report.materials
-    if(entries.none{it.category.equals("Vedeneriste",true) && it.manufacturer==maker && it.productName in localWetOptions(report.countryProfile,entries,it)})return entries.any{it.localCatalogSource.isNotBlank()}
+    if(entries.none{it.category.equals("Vedeneriste",true) && it.manufacturer==maker && it.productName in localWetOptions(report.countryProfile,entries,it)})return entries.any{it.localCatalogSource.isNotBlank() || (it.category.equals("Vedeneriste",true) && it.manufacturer==maker && it.productName.isNotBlank())}
     // Any manually recorded or previously selected product outside the current documented choices needs review.
     val knownCategories=setOf("vedeneriste","folielim","pohjuste (primer)","kaivolaippa / lattiakaivovahvike","nurkkavahvike / vahvikenauha",
         "läpivientivahvike","läpivientien tiivistysmassa","kiinnityslaasti","tasoite","seinäsaumaus","lattiasaumaus","elastinen saumausmassa")
