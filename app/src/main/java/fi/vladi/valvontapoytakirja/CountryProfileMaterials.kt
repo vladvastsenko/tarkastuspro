@@ -188,7 +188,7 @@ internal fun localFoilLabel(language:String)=mapOf(
     "et" to "Membraani paigaldusliim","lv" to "Membrānas montāžas līme","lt" to "Membranos montavimo klijai",
     "fr" to "Colle de montage de membrane","es" to "Adhesivo de montaje de membrana","it" to "Adesivo di montaggio della membrana",
     "de" to "Montagekleber für Dichtbahn","pl" to "Klej montażowy do membrany"
-)[language.substringBefore('-')]?:"Membrane mounting adhesive"
+)[language.substringBefore('-')]?:pendingGuideAndCatalogLabels[language.substringBefore('-')]?.foilAdhesive?:"Membrane mounting adhesive"
 
 internal fun hasSwedishWetCatalog(profile:CountryProfileSnapshot?):Boolean =
     profile?.countryCode=="SE" && profile.references.any{it.url==SWEDISH_FOIL_GUIDE}
@@ -240,4 +240,4 @@ internal fun localWetReviewNotice(language:String)=mapOf(
     "it" to "I prodotti registrati non rientrano nelle opzioni documentate o richiedono ulteriori dati. Verificare la combinazione nelle istruzioni di posa.",
     "de" to "Erfasste Produkte liegen außerhalb der dokumentierten Auswahl oder erfordern weitere Angaben. Kombination anhand der Montageanleitung prüfen.",
     "pl" to "Zapisane produkty wykraczają poza udokumentowane opcje lub wymagają dodatkowych informacji. Sprawdź zestawienie według instrukcji montażu."
-)[language.substringBefore('-')]?: "Verify the combination against the installation guide."
+)[language.substringBefore('-')]?:pendingGuideAndCatalogLabels[language.substringBefore('-')]?.materialReview?: "Verify the combination against the installation guide."
