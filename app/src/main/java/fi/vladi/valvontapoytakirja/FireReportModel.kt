@@ -10,9 +10,9 @@ import java.time.LocalDate
 internal const val FIRE_TEMPLATE_ID = "tarkastuspro-palokatko-v1"
 private const val FIRE_SAVED_TEMPLATE_PREFIX = "palokatko-template-"
 internal val fireManufacturers = linkedMapOf(
-    "Sewatek" to listOf("S-sarja", "S-sarja metalli- ja komposiittiputkille", "S-sarja muoviputkille ja kaapeleille", "H-sarja", "H-sarja metalli- ja komposiittiputkille", "H-sarjan välipohjamoduulit", "H2-läpivienti", "LVP", "D2-läpivienti", "Multiläpivienti", "Multiläpivienti ja metallilaippa", "Wrap", "Palokatkomansetti", "Muunnosmansetti", "SWT-100", "SWT-105"),
+    "Sewatek" to listOf("S-sarja", "S-sarja metalli- ja komposiittiputkille", "S-sarja muoviputkille ja kaapeleille", "H-sarja", "H-sarja metalli- ja komposiittiputkille", "H-sarjan välipohjamoduulit", "H2-läpivienti", "LVP", "D2-läpivienti", "Multiläpivienti", "Multiläpivienti ja metallilaippa", "Wrap", "Palokatkomansetti", "Muunnosmansetti", "SWT-100", "SWT-105", "Vuodonilmaisin palokatkolla"),
     "Hilti" to listOf("CFS-C P", "CFS-C EL", "CFS-B", "CFS-W SG", "CFS-W EL", "CFS-W P", "CFS-CC", "CFS-M RG", "CFS-S ACR", "CFS-S SIL", "CFS-CT", "CFS-CT B", "CFS-BL", "CFS-FS", "CFS-D 25", "CFS-SL GA", "CFS-CID", "CFS-F FX"),
-    "Soudal" to listOf("Firecryl FR", "Soudafoam FR 2K", "Fire Blanket", "Soudacompound FR", "FIREBOARD 1-S", "FIREBOARD 2-S"),
+    "Soudal" to listOf("Firecryl FR", "Soudafoam FR 2K", "Fire Blanket", "Soudacompound FR", "FIREBOARD 1-S", "FIREBOARD 2-S", "Soudagraphite FR", "Soudawrap FR", "Soudawrap P FR", "Soudagum FR CP", "Acryrub FR PS", "Soudagum FR", "Fire Board Pro"),
     // No verified penetration-seal system from Bison: user may document a product and evidence manually.
     "Bison" to emptyList<String>()
 )
@@ -23,7 +23,7 @@ internal val fireSources = mapOf(
     "Bison" to "https://www.bison.net/en-en/"
 )
 internal val fireGeneralKeys = listOf("mode", "customer", "site", "contractor", "installer", "inspector", "date", "notes", "signature")
-internal val fireEntryKeys = listOf("drawingId", "location", "date", "installer", "inspector", "detail", "construction", "thickness", "service", "diameter", "insulation", "opening", "gap", "spacing", "depth", "backing", "fixings", "manufacturer", "product", "additional", "batch", "eta", "dop", "revision", "requiredEi", "documentedEi", "rating", "conditions", "marking", "concealed", "result", "correction", "notes", "next", "before", "after")
+internal val fireEntryKeys = listOf("drawingId", "location", "date", "installer", "inspector", "detail", "construction", "thickness", "density", "service", "diameter", "pipeWall", "pipeEnds", "insulation", "insulationDetail", "opening", "gap", "spacing", "depth", "backing", "fixings", "manufacturer", "product", "additional", "batch", "eta", "etaDetail", "dop", "revision", "requiredEi", "documentedEi", "rating", "quantity", "airTemp", "substrateTemp", "humidity", "conditions", "marking", "concealed", "result", "correction", "notes", "next", "before", "after")
 private val fireJson = Json { ignoreUnknownKeys = true }
 internal fun isFireDocument(d: CustomDocument) = d.template.id == FIRE_TEMPLATE_ID
 internal fun isFireEntry(section: CustomSection) = section.id != "project"
@@ -106,12 +106,27 @@ internal fun withFirePages(d: CustomDocument, pages: List<fi.vladi.tarkastuspoyt
     return updated
 }
 // Acceptance is a human finding, not an automatically calculated rating or product approval.
+// Check only a contradiction in explicitly entered EI times; this is not a classification engine.
+private fun fireEiMinutes(text: String): Int? =
+    Regex("^EI\\s*(\\d{1,3})(?:\\s*[-–]?\\s*[UC]/[UC])?$", RegexOption.IGNORE_CASE)
+        .matchEntire(text.trim())?.groupValues?.get(1)?.toIntOrNull()
+
+internal fun fireEvidenceIssues(d: CustomDocument, id: String): List<String> = buildList {
+    fun value(key: String) = d.values[fireFieldId(id,key)].orEmpty()
+    if (d.values["project/site"].isNullOrBlank()) add("site")
+    if (d.values["project/inspector"].isNullOrBlank() && value("inspector").isBlank()) add("inspector")
+    listOf("location","detail","construction","service","manufacturer","product","eta","etaDetail","requiredEi","documentedEi").filter { value(it).isBlank() }.forEach { add(it) }
+    val required = fireEiMinutes(value("requiredEi"))
+    val documented = fireEiMinutes(value("documentedEi"))
+    if (required != null && documented != null && documented < required) add("eiBelow")
+    // This particular ETA is for linear joints only, not a penetration assessment.
+    val eta = value("eta").trim()
+    if (value("manufacturer").equals("Soudal",true) && value("product").equals("Firecryl FR",true) &&
+        Regex("^(?:ETA[ -]*)?13[/ -]0335$",RegexOption.IGNORE_CASE).matches(eta)) add("linearEta")
+}
 internal fun missingFireEvidence(d: CustomDocument): Boolean =
     d.template.sections.filter(::isFireEntry).any { s ->
-        d.values[fireFieldId(s.id,"result")] == "accepted" &&
-            (d.values["project/site"].isNullOrBlank() ||
-                (d.values["project/inspector"].isNullOrBlank() && d.values[fireFieldId(s.id,"inspector")].isNullOrBlank()) ||
-                listOf("location","detail","construction","service","manufacturer","product","eta","requiredEi","documentedEi").any { d.values[fireFieldId(s.id,it)].isNullOrBlank() })
+        d.values[fireFieldId(s.id,"result")] == "accepted" && fireEvidenceIssues(d,s.id).isNotEmpty()
     }
 
 internal fun updateFireField(d: CustomDocument, sectionId: String, key: String, value: String): CustomDocument {
@@ -122,7 +137,7 @@ internal fun updateFireField(d: CustomDocument, sectionId: String, key: String, 
         val resultId = fireFieldId(sectionId,"result")
         if (key == "manufacturer" || key == "product") {
             val obsolete = (if (key == "manufacturer") listOf("product") else emptyList()) +
-                listOf("eta","dop","revision","documentedEi","rating","batch")
+                listOf("eta","etaDetail","dop","revision","documentedEi","rating","batch")
             next = next.copy(values=next.values - obsolete.map { fireFieldId(sectionId,it) }.toSet())
         }
         if (key != "result" && d.values[resultId] == "accepted") next = next.copy(values = next.values + (resultId to "pending"))

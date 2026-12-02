@@ -118,7 +118,12 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
         if (busy || imports > 0) return
         val value = draft ?: return
         if (export && (missingFireEvidence(value) || value.template.sections.none(::isFireEntry))) {
-            message = common[22] + "\n" + l.getValue("warning")
+            message = common[22] + "\n" + value.template.sections.filter(::isFireEntry)
+                .filter { value.values[fireFieldId(it.id,"result")] == "accepted" }
+                .mapNotNull { section ->
+                    val issues = fireEvidenceIssues(value,section.id)
+                    if (issues.isEmpty()) null else "#" + fireNumber(value,section.id) + ": " + issues.joinToString(", ") { l.getValue(it) }
+                }.joinToString("\n")
             return
         }
         busy = true
@@ -310,6 +315,10 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                             val options = if (field == "mode") listOf("installation","inspection") else listOf("pending","accepted","rejected")
                                             FireChoice(label,l[value].orEmpty(),options.map { it to l.getValue(it) },!busy,change)
                                         }
+                                        field == "pipeEnds" -> {
+                                            FireChoice(label,value,listOf("U/U","U/C","C/U","C/C").map { it to it },!busy,change)
+                                            OutlinedTextField(value,change,label = { Text(label) },modifier = Modifier.fillMaxWidth(),enabled = !busy)
+                                        }
                                         field == "manufacturer" -> {
                                             FireChoice(label,value,fireManufacturers.keys.map { it to it },!busy,change)
                                             OutlinedTextField(value,change,label = { Text(label) },modifier = Modifier.fillMaxWidth(),enabled = !busy)
@@ -319,6 +328,13 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                             val options = fireManufacturers[maker].orEmpty()
                                             if (options.isNotEmpty()) FireChoice(label,value,options.map { it to it },!busy,change)
                                             OutlinedTextField(value,change,label = { Text(label) },modifier = Modifier.fillMaxWidth(),enabled = !busy)
+                                            val references = fireCatalogReferences(maker,value)
+                                            if (references.isNotEmpty()) {
+                                                Text(l.getValue("references"), style = MaterialTheme.typography.bodySmall)
+                                                references.forEach { reference ->
+                                                    TextButton(onClick = { runCatching { uriHandler.openUri(reference.url) }.onFailure { message = common[24] } }) { Text(reference.title) }
+                                                }
+                                            }
                                             fireSources[maker]?.let { url ->
                                                 TextButton(onClick = { runCatching { uriHandler.openUri(url) }.onFailure { message = common[24] } }) { Text(l.getValue("source")) }
                                             }
