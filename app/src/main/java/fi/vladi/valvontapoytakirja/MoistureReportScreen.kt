@@ -336,6 +336,10 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                                 }
                                             MoistureText(fieldLabel,v,enabled,k,set)
                                         }
+                                        "rbkCapacityCorrection"->{
+                                            MoistureText(fieldLabel,v,enabled,k,set)
+                                            rbkKnownCapacityCorrection(moistureValue(d,id,"instrument"))?.let{expected->Text("RBK · Flik 28 · 28.2: +$expected % RH",style=MaterialTheme.typography.bodySmall)}
+                                        }
                                         "rbkTempCorrection"->MoistureText(fieldLabel,v,enabled&&method!="rbkScreed",k,set)
                                         "value"->{
                                             MoistureText(fieldLabel,v,enabled&&method!="gravimetric"&&method !in rbkMethods,k,set)
