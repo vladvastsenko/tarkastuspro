@@ -2,6 +2,7 @@ package fi.vladi.valvontapoytakirja
 
 internal data class MoistureDevice(val name:String,val url:String,val methods:List<String>)
 internal val moistureDevices=listOf(
+    MoistureDevice("Testo 605-H1 (RBK)","https://www.rbk.nu/UserFiles/Fuktmatningsmanualen/Ver-71/Flik_10_ver_7_0.pdf",listOf("rbkConcrete")),
     MoistureDevice("Vaisala HMP40S (RBK)","https://www.rbk.nu/UserFiles/Fuktmatningsmanualen/Ver-71/Flik_11_ver_7_0.pdf",listOf("rbkConcrete")),
     MoistureDevice("Vaisala SHM40 / HMP40S","https://www.vaisala.com/fi/products/instruments-sensors-and-other-measurement-devices/instruments-industrial-measurements/shm40",listOf("borehole")),
     MoistureDevice("Gann Hydromette BL Compact B 2","https://www.gann.de/en/products/handhelds/electronic-moisture-meters/blue-product-series/bl-compact-b-2",listOf("surface")),
