@@ -445,6 +445,17 @@ private fun testCheckoutText(context: android.content.Context, index: Int): Stri
         "it" -> listOf("Pagamento di prova", "Pagamento simulato. Nessun addebito, account Firebase o accesso al cloud.", "Conferma pagamento di prova", "Pagamento di prova riuscito. Nessun account creato.", "Pagamento di prova annullato")
         "de" -> listOf("Testzahlung", "Simulierte Zahlung. Keine Abbuchung, kein Firebase-Konto und kein Cloud-Zugriff.", "Testzahlung bestätigen", "Testzahlung erfolgreich. Kein Konto erstellt.", "Testzahlung abgebrochen")
         "pl" -> listOf("Płatność testowa", "Symulowana płatność. Bez obciążenia, konta Firebase ani dostępu do chmury.", "Potwierdź płatność testową", "Płatność testowa udana. Nie utworzono konta.", "Płatność testowa anulowana")
+        "pt" -> listOf("Pagamento de teste", "Pagamento simulado. Sem cobrança, conta Firebase ou acesso à nuvem.", "Confirmar pagamento de teste", "Pagamento de teste bem-sucedido. Nenhuma conta criada.", "Pagamento de teste cancelado")
+        "cs" -> listOf("Testovací platba", "Simulovaná platba. Bez účtování, účtu Firebase nebo přístupu ke cloudu.", "Potvrdit testovací platbu", "Testovací platba úspěšná. Účet nebyl vytvořen.", "Testovací platba zrušena")
+        "ro" -> listOf("Plată de test", "Plată simulată. Fără debitare, cont Firebase sau acces la cloud.", "Confirmați plata de test", "Plată de test reușită. Nu s-a creat niciun cont.", "Plată de test anulată")
+        "hu" -> listOf("Tesztfizetés", "Szimulált fizetés. Nincs terhelés, Firebase-fiók vagy felhőhozzáférés.", "Tesztfizetés megerősítése", "Sikeres tesztfizetés. Nem jött létre fiók.", "Tesztfizetés megszakítva")
+        "el" -> listOf("Δοκιμαστική πληρωμή", "Προσομοιωμένη πληρωμή. Χωρίς χρέωση, λογαριασμό Firebase ή πρόσβαση στο cloud.", "Επιβεβαίωση δοκιμαστικής πληρωμής", "Επιτυχής δοκιμαστική πληρωμή. Δεν δημιουργήθηκε λογαριασμός.", "Ακυρώθηκε η δοκιμαστική πληρωμή")
+        "sk" -> listOf("Testovacia platba", "Simulovaná platba. Bez účtovania, účtu Firebase alebo prístupu ku cloudu.", "Potvrdiť testovaciu platbu", "Testovacia platba úspešná. Účet nebol vytvorený.", "Testovacia platba zrušená")
+        "bg" -> listOf("Тестово плащане", "Симулирано плащане. Без таксуване, акаунт във Firebase или достъп до облака.", "Потвърждаване на тестовото плащане", "Успешно тестово плащане. Не е създаден акаунт.", "Тестовото плащане е отменено")
+        "hr" -> listOf("Testno plaćanje", "Simulirano plaćanje. Bez naplate, Firebase računa ili pristupa oblaku.", "Potvrdi testno plaćanje", "Testno plaćanje uspješno. Račun nije izrađen.", "Testno plaćanje otkazano")
+        "sl" -> listOf("Testno plačilo", "Simulirano plačilo. Brez bremenitve, računa Firebase ali dostopa do oblaka.", "Potrdi testno plačilo", "Testno plačilo je uspelo. Račun ni bil ustvarjen.", "Testno plačilo preklicano")
+        "uk" -> listOf("Тестовий платіж", "Імітація платежу. Без списання коштів, облікового запису Firebase чи доступу до хмари.", "Підтвердити тестовий платіж", "Тестовий платіж успішний. Обліковий запис не створено.", "Тестовий платіж скасовано")
+        "is" -> listOf("Prufugreiðsla", "Hermd greiðsla. Engin gjaldfærsla, Firebase-reikningur eða skýjaaðgangur.", "Staðfesta prufugreiðslu", "Prufugreiðsla tókst. Enginn reikningur stofnaður.", "Hætt við prufugreiðslu")
         else -> listOf("Test payment", "Simulated payment. No charge, Firebase account or cloud access.", "Confirm test payment", "Test payment successful. No account created.", "Test payment cancelled")
     }
     return labels[index]
