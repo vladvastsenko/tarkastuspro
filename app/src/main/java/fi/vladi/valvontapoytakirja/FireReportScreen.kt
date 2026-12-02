@@ -49,7 +49,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
         return
     }
     val initialLibrary = initial.getOrThrow()
-    var reports by remember { mutableStateOf(initialLibrary.documents.filter(::isFireDocument)) }
+    var reports by remember { mutableStateOf(initialLibrary.documents.filter(::isFireDocument).map { normalizeFireDocument(it,language) }) }
     var templates by remember { mutableStateOf(initialLibrary.templates.filter(::isFireTemplate)) }
     var templateName by rememberSaveable { mutableStateOf<String?>(null) }
     var deleteTemplateId by remember { mutableStateOf<String?>(null) }
@@ -65,7 +65,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
     val writer = remember { Mutex() }
     val latest by rememberUpdatedState(draft)
     fun update(transform: (CustomDocument) -> CustomDocument) {
-        draft?.let { draft = transform(it); message = "" }
+        draft?.let { if (!busy) { draft = reviseFireDocument(it,transform(it)); message = "" } }
     }
     suspend fun persist(value: CustomDocument) = writer.withLock {
         withContext(Dispatchers.IO) { store.saveDocument(value) }
@@ -281,17 +281,16 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                 ReportPlanAttachments(d.siteId,d.id,d.planPages,root = "custom_reports", pins = firePins(d)) { pages ->
                     update { withFirePages(it,pages) }
                 }
-                var number = 0
                 for (section in d.template.sections) key(section.id) {
                     val entry = isFireEntry(section)
-                    val index = if (entry) ++number else 0
+                    val index = if (entry) fireNumber(d,section.id) else 0
                     val title = if (entry) l.getValue("entry") + " #" + index else l.getValue("project")
                     val open = expanded == section.id
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             OutlinedButton(enabled = !busy && imports == 0, modifier = Modifier.fillMaxWidth(),
                                 onClick = { expanded = if (open) "" else section.id }) { Text(title + if (open) " ▴" else " ▾") }
-                            if (entry) Text(d.values[fireFieldId(section.id,"location")].orEmpty())
+                            if (entry) Text(listOf(d.values[fireFieldId(section.id,"drawingId")].orEmpty(),d.values[fireFieldId(section.id,"location")].orEmpty()).filter { it.isNotBlank() }.joinToString(" · "))
                             if (open) {
                                 if (entry) {
                                     PlanPinButton(d.id,index,firePin(d,section.id),d.planPages,firePins(d),root = "custom_reports") { pin ->
@@ -299,6 +298,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                     }
                                 }
                                 for (f in section.fields) key(f.id) {
+                                    if (fireFieldKey(f) == "rating" && d.values[f.id].isNullOrBlank()) return@key
                                     val field = fireFieldKey(f)
                                     val label = if (field == "signature") common[33] else l[field] ?: f.label
                                     val value = d.values[f.id].orEmpty()

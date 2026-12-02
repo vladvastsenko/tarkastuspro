@@ -10,9 +10,9 @@ import java.time.LocalDate
 internal const val FIRE_TEMPLATE_ID = "tarkastuspro-palokatko-v1"
 private const val FIRE_SAVED_TEMPLATE_PREFIX = "palokatko-template-"
 internal val fireManufacturers = linkedMapOf(
-    "Sewatek" to listOf("S-sarja", "H-sarja", "LVP", "D2-läpivienti", "Multiläpivienti", "Wrap", "Palokatkomansetti", "SWT-100"),
-    "Hilti" to listOf("CFS-C P", "CFS-C EL", "CFS-B", "CFS-W SG", "CFS-W EL", "CFS-CC", "CFS-M RG"),
-    "Soudal" to listOf("Firecryl FR", "Soudafoam FR 2K", "Fire Blanket", "Soudaseal FR"),
+    "Sewatek" to listOf("S-sarja", "S-sarja metalli- ja komposiittiputkille", "S-sarja muoviputkille ja kaapeleille", "H-sarja", "H-sarja metalli- ja komposiittiputkille", "H-sarjan välipohjamoduulit", "H2-läpivienti", "LVP", "D2-läpivienti", "Multiläpivienti", "Multiläpivienti ja metallilaippa", "Wrap", "Palokatkomansetti", "Muunnosmansetti", "SWT-100", "SWT-105"),
+    "Hilti" to listOf("CFS-C P", "CFS-C EL", "CFS-B", "CFS-W SG", "CFS-W EL", "CFS-W P", "CFS-CC", "CFS-M RG", "CFS-S ACR", "CFS-S SIL", "CFS-CT", "CFS-CT B", "CFS-BL", "CFS-FS", "CFS-D 25", "CFS-SL GA", "CFS-CID", "CFS-F FX"),
+    "Soudal" to listOf("Firecryl FR", "Soudafoam FR 2K", "Fire Blanket", "Soudacompound FR", "FIREBOARD 1-S", "FIREBOARD 2-S"),
     // No verified penetration-seal system from Bison: user may document a product and evidence manually.
     "Bison" to emptyList<String>()
 )
@@ -23,7 +23,7 @@ internal val fireSources = mapOf(
     "Bison" to "https://www.bison.net/en-en/"
 )
 internal val fireGeneralKeys = listOf("mode", "customer", "site", "contractor", "installer", "inspector", "date", "notes", "signature")
-internal val fireEntryKeys = listOf("location", "date", "installer", "inspector", "detail", "construction", "thickness", "service", "diameter", "opening", "depth", "manufacturer", "product", "additional", "batch", "eta", "dop", "rating", "conditions", "marking", "concealed", "result", "correction", "notes", "next", "before", "after")
+internal val fireEntryKeys = listOf("drawingId", "location", "date", "installer", "inspector", "detail", "construction", "thickness", "service", "diameter", "insulation", "opening", "gap", "spacing", "depth", "backing", "fixings", "manufacturer", "product", "additional", "batch", "eta", "dop", "revision", "requiredEi", "documentedEi", "rating", "conditions", "marking", "concealed", "result", "correction", "notes", "next", "before", "after")
 private val fireJson = Json { ignoreUnknownKeys = true }
 internal fun isFireDocument(d: CustomDocument) = d.template.id == FIRE_TEMPLATE_ID
 internal fun isFireEntry(section: CustomSection) = section.id != "project"
@@ -46,11 +46,37 @@ internal fun newFireDocument(language: String): CustomDocument {
     return addFireEntry(CustomDocument(template = CustomTemplate(FIRE_TEMPLATE_ID, fireText(language,"title"), listOf(section)),
         pdfLanguage = language, values = mapOf("project/date" to LocalDate.now().toString(), "project/mode" to "installation")), language)
 }
+internal fun fireNumber(d: CustomDocument, id: String): Int =
+    d.values[fireFieldId(id,"number")]?.toIntOrNull()?.takeIf { it > 0 }
+        ?: (d.template.sections.filter(::isFireEntry).indexOfFirst { it.id == id } + 1).coerceAtLeast(1)
+
+// Existing reports retain their original numbers on first migration. Never reuse deleted numbers.
+internal fun normalizeFireDocument(d: CustomDocument, language: String): CustomDocument {
+    require(isFireDocument(d))
+    val values = d.values.toMutableMap()
+    var next = maxOf(values["project/nextNumber"]?.toIntOrNull() ?: 1,
+        d.template.sections.filter(::isFireEntry).maxOfOrNull { fireNumber(d,it.id) + 1 } ?: 1)
+    val used = mutableSetOf<Int>()
+    val sections = d.template.sections.map { section ->
+        if (isFireEntry(section)) {
+            var number = fireNumber(d,section.id)
+            if (!used.add(number)) { number = next++; used.add(number) }
+            values[fireFieldId(section.id,"number")] = number.toString()
+        }
+        val fresh = fireSection(section.id,if (isFireEntry(section)) fireEntryKeys else fireGeneralKeys,language,section.title)
+        val old = section.fields.associateBy { it.id }
+        section.copy(fields = fresh.fields.map { old[it.id] ?: it } + section.fields.filter { f -> fresh.fields.none { it.id == f.id } })
+    }
+    values["project/nextNumber"] = next.toString()
+    return d.copy(template=d.template.copy(sections=sections),values=values)
+}
 internal fun addFireEntry(d: CustomDocument, language: String): CustomDocument {
+    val normalized = normalizeFireDocument(d,language)
+    val number = normalized.values.getValue("project/nextNumber").toInt()
     val id = customId()
     val section = fireSection(id, fireEntryKeys, language, fireText(language,"entry"))
-    return d.copy(template = d.template.copy(sections = d.template.sections + section),
-        values = d.values + (fireFieldId(id,"result") to "pending"))
+    return normalized.copy(template = normalized.template.copy(sections = normalized.template.sections + section),
+        values = normalized.values + mapOf(fireFieldId(id,"result") to "pending",fireFieldId(id,"number") to number.toString(),"project/nextNumber" to (number+1).toString()))
 }
 internal fun deleteFireEntry(d: CustomDocument, id: String): CustomDocument {
     require(id != "project")
@@ -66,8 +92,8 @@ internal fun withFirePin(d: CustomDocument, sectionId: String, pin: PlanPin?): C
     return d.copy(values = if (pin == null) d.values - id else d.values + (id to fireJson.encodeToString(pin)))
 }
 internal fun firePins(d: CustomDocument): List<NumberedPlanPin> =
-    d.template.sections.filter(::isFireEntry).mapIndexedNotNull { i, section ->
-        firePin(d,section.id)?.let { NumberedPlanPin(i+1,it,
+    d.template.sections.filter(::isFireEntry).mapNotNull { section ->
+        firePin(d,section.id)?.let { NumberedPlanPin(fireNumber(d,section.id),it,
             if (d.values[fireFieldId(section.id,"result")] == "accepted") "verified" else "",
             d.values[fireFieldId(section.id,"location")].orEmpty()) }
     }
@@ -84,7 +110,7 @@ internal fun missingFireEvidence(d: CustomDocument): Boolean =
         d.values[fireFieldId(s.id,"result")] == "accepted" &&
             (d.values["project/site"].isNullOrBlank() ||
                 (d.values["project/inspector"].isNullOrBlank() && d.values[fireFieldId(s.id,"inspector")].isNullOrBlank()) ||
-                listOf("location","detail","construction","service","manufacturer","product","eta","rating").any { d.values[fireFieldId(s.id,it)].isNullOrBlank() })
+                listOf("location","detail","construction","service","manufacturer","product","eta","requiredEi","documentedEi").any { d.values[fireFieldId(s.id,it)].isNullOrBlank() })
     }
 
 internal fun updateFireField(d: CustomDocument, sectionId: String, key: String, value: String): CustomDocument {
@@ -93,7 +119,11 @@ internal fun updateFireField(d: CustomDocument, sectionId: String, key: String, 
     var next = d.copy(values = d.values + (fieldId to value))
     if (sectionId != "project") {
         val resultId = fireFieldId(sectionId,"result")
-        if (key == "manufacturer") next = next.copy(values = next.values - fireFieldId(sectionId,"product"))
+        if (key == "manufacturer" || key == "product") {
+            val obsolete = (if (key == "manufacturer") listOf("product") else emptyList()) +
+                listOf("eta","dop","revision","documentedEi","rating","batch")
+            next = next.copy(values=next.values - obsolete.map { fireFieldId(sectionId,it) }.toSet())
+        }
         if (key != "result" && d.values[resultId] == "accepted") next = next.copy(values = next.values + (resultId to "pending"))
     } else when (key) {
         "customer" -> next = withFirePages(next.copy(customerId="",customerText=value,siteId="",siteText="",
@@ -134,10 +164,9 @@ internal fun newFireFromTemplate(t: CustomTemplate, language: String): CustomDoc
 }
 internal fun firePdfProjection(d: CustomDocument): CustomDocument {
     val l = fireLabels(d.pdfLanguage)
-    var index = 0
     val values = d.values.toMutableMap()
     val sections = d.template.sections.map { section ->
-        val title = if (isFireEntry(section)) l.getValue("entry")+" #"+(++index) else l.getValue("project")
+        val title = if (isFireEntry(section)) l.getValue("entry")+" #"+fireNumber(d,section.id) else l.getValue("project")
         section.copy(title = title, fields = section.fields.map { f ->
             val key = fireFieldKey(f)
             val v = values[f.id]
@@ -148,4 +177,32 @@ internal fun firePdfProjection(d: CustomDocument): CustomDocument {
     }
     val notice = CustomSection("notice", "", listOf(CustomField(id="notice/warning", label=l.getValue("warning"), kind=CustomKind.HEADING)))
     return d.copy(template=d.template.copy(title=l.getValue("title"), sections=sections+notice), values=values)
+}
+
+// A signed observation snapshot must not silently survive changes to its content.
+// Changing only the PDF language does not alter the underlying findings.
+internal fun reviseFireDocument(before: CustomDocument, after: CustomDocument): CustomDocument {
+    if (before == after) return before
+    val signatureKey = "project/signature"
+    val oldAttachments = before.attachments - signatureKey
+    val newAttachments = after.attachments - signatureKey
+    val materialChanged = before.values != after.values || before.template != after.template ||
+        before.planPages != after.planPages || oldAttachments != newAttachments ||
+        before.customerId != after.customerId || before.siteId != after.siteId || before.inspectorId != after.inspectorId
+    if (!materialChanged) return after
+    var next = after.copy(attachments=after.attachments - signatureKey)
+    val projectChanged = before.values.filterKeys { it.startsWith("project/") && it != "project/nextNumber" } !=
+        after.values.filterKeys { it.startsWith("project/") && it != "project/nextNumber" } ||
+        before.customerId != after.customerId || before.siteId != after.siteId || before.inspectorId != after.inspectorId
+    val changedPlans = before.planPages != after.planPages
+    after.template.sections.filter(::isFireEntry).forEach { section ->
+        val prefix = section.id + "/"
+        val result = fireFieldId(section.id,"result")
+        val evidenceChanged = before.values.filterKeys { it.startsWith(prefix) && it != result } !=
+            after.values.filterKeys { it.startsWith(prefix) && it != result } ||
+            oldAttachments.filterKeys { it.startsWith(prefix) } != newAttachments.filterKeys { it.startsWith(prefix) }
+        if ((projectChanged || changedPlans || evidenceChanged) && before.values[result] == "accepted" && next.values[result] == "accepted")
+            next = next.copy(values=next.values + (result to "pending"))
+    }
+    return next
 }

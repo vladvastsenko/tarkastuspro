@@ -198,7 +198,10 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
             line(attachment.title + " · " + (attachment.page + 1))
             val bitmap = fi.vladi.tarkastuspoytakirja.plans.PlanPinStore.loadDisplay(
                 context, report.id, attachment, root = "custom_reports")
-            if (bitmap == null) line(planLabels.error)
+            if (bitmap == null) {
+                if (isFireDocument(report)) error(fireText(planLanguage,"missingAttachment"))
+                line(planLabels.error)
+            }
             else try {
                 val scale = minOf(510f / bitmap.width, (745f - y).coerceAtLeast(100f) / bitmap.height)
                 val width = bitmap.width * scale
