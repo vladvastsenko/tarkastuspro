@@ -17,13 +17,13 @@ class EuropeanResourcesTest {
             setLocale(Locale.forLanguageTag(code))
         })
         val en=localized("en")
-        val ids=listOf(R.string.back,R.string.language,R.string.cloud_date_missing,SharedR.string.back,SharedR.string.language)
+        val ids=listOf(R.string.back,R.string.language,R.string.cloud_date_missing,SharedR.string.ui_back_plain,SharedR.string.loc_site_parties)
         for(code in pendingEuropeanLanguageNames.keys){
             val resources=localized(code)
             assertEquals(code,resources.resources.configuration.locales[0].language)
             for(id in ids)assertTrue(code+" "+id,resources.getString(id).isNotBlank())
             assertNotEquals(code,en.getString(R.string.back),resources.getString(R.string.back))
-            assertNotEquals(code,en.getString(SharedR.string.back),resources.getString(SharedR.string.back))
+            assertNotEquals(code,en.getString(SharedR.string.ui_back_plain),resources.getString(SharedR.string.ui_back_plain))
         }
     }
 
