@@ -12,7 +12,7 @@ data class CountryProfileSnapshot(
     val references:List<CountryReference> = emptyList()
 )
 
-internal const val COUNTRY_PROFILE_VERSION="2026-12-02.5"
+internal const val COUNTRY_PROFILE_VERSION="2026-12-02.6"
 internal const val MANUAL_COUNTRY="ZZ"
 internal val europeanCountries="AL AD AM AT AZ BY BE BA BG HR CY CZ DK EE FI FR GE DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH TR UA GB VA".split(" ")
 private fun reference(title:String,url:String,vararg domains:String,kind:String="regulation",note:String="")=CountryReference(title,url,domains.toList(),kind,countryReferenceNotes[note].orEmpty())
@@ -28,6 +28,8 @@ private val referenceCatalog=mapOf(
         reference("Ehitisele esitatavad tuleohutusnõuded · määrus nr 17","https://www.riigiteataja.ee/akt/123022021013","fire")),
     "SE" to listOf(
         reference("Boverket · BFS 2024:8","https://www.boverket.se/en/start/laws-and-regulations/national-regulations/building-regulations/",*moistureAndWet),
+        reference("Kiilto SE · KeraSafe+ · local membrane instructions","https://www.kiilto.se/produkt/kiilto-kerasafe-vatrumsfolie/","waterproofing",kind="manufacturer"),
+        reference("Kiilto SE · Pro KeraSafe Project · local membrane instructions","https://www.kiilto.se/produkt/kiilto-pro-kerasafe-project/","waterproofing",kind="manufacturer"),
         reference("Boverket · BFS 2024:7","https://www.boverket.se/en/start/laws-and-regulations/national-regulations/building-regulations/","fire"),
         reference("RBK · Fuktmätningsmanual · Betong & Golvavjämning · version 7 / 7:2","https://www.rbk.nu/ladda-ned/fuktmatningsmanual__36","moisture",kind="guidance"),
         reference("RBK · Flik 28 · 7:2 · 2026-09-01 · correction, uncertainty and final value","https://www.rbk.nu/UserFiles/Fuktmatningsmanualen/Ver-72/Flik_28_ver_72.pdf","moisture",kind="guidance")),
@@ -43,6 +45,7 @@ private val referenceCatalog=mapOf(
         reference("Musterbauordnung · Länderrecht prüfen","https://www.bauministerkonferenz.de/suchen.aspx?id=1623&o=1623&s=musterbauordnung","waterproofing","moisture",kind="model"),
         reference("MLAR · Landesfassung prüfen","https://www.bauministerkonferenz.de/suchen.aspx?id=1623&o=1623&s=MLAR","fire",kind="model"),
         reference("DIN EN 13892-10:2025-11 · bibliografischer Nachweis","https://www.dinmedia.de/de/norm/din-en-13892-10/394474679","moisture",kind="standard-index"),
+        reference("ARDEX DE · S 1-K PLUS / S 1-K C PLUS · product scope and restrictions","https://www.ardex.de/produkte/abdichtungen/ardex-s-1-k-plus-s-1-k-c-plus/","waterproofing",kind="manufacturer"),
         reference("ARDEX · CM-Messprotokoll / technische Downloads","https://www.ardex.de/service/downloads","moisture","waterproofing",kind="manufacturer")),
     "AT" to listOf(
         reference("OIB-Richtlinie 3 · 2023 · Landesrecht / Ausgabe prüfen","https://www.oib.or.at/kernaufgaben/oib-richtlinien1/richtlinien/oib-richtlinien-2023/","waterproofing","moisture",kind="model"),
@@ -79,6 +82,22 @@ private val referenceCatalog=mapOf(
         reference("MMR · vyhláška 146/2024 Sb. · general building requirements; local rules may differ","https://mmr.gov.cz/cs/ministerstvo/stavebni-pravo/pravo-a-legislativa/novy-stavebni-zakon/vyhlasky/navrh-vyhlasky-o-pozadavcich-na-vystavbu","waterproofing","moisture",kind="guidance"),
         reference("MMR · amendment to 146/2024 Sb. effective 2026-07-01","https://mmr.gov.cz/cs/ministerstvo/stavebni-pravo/pravo-a-legislativa/novy-stavebni-zakon/vyhlasky/novela-vyhlasky-c-146-2024-sb-%2C-o-pozadavcich-na-v","waterproofing","moisture",kind="guidance"),
         reference("HZS · legislation list · vyhláška 23/2008 Sb. · check applicable edition","https://hzscr.gov.cz/olomoucky-kraj/legislativa","fire",kind="guidance")),
+    "HU" to listOf(
+        reference("280/2024. (IX. 30.) Korm. rendelet · TÉKA · general moisture protection; verify transitional and local rules","https://njt.jog.gov.hu/jogszabaly/2024-280-20-22","waterproofing","moisture"),
+        reference("54/2014. (XII. 5.) BM rendelet · OTSZ · applicable fire requirements","https://njt.jog.gov.hu/jogszabaly/2014-54-20-0A","fire")),
+    "SK" to listOf(
+        reference("532/2002 Z. z. · general technical requirements · check transitional applicability under 25/2025","https://www.slov-lex.sk/ezbierky/pravne-predpisy/SK/ZZ/2002/532/","waterproofing","moisture"),
+        reference("25/2025 Z. z. · Stavebný zákon · applicable building law and transition","https://www.slov-lex.sk/ezbierky/pravne-predpisy/SK/ZZ/2025/25/","waterproofing","moisture"),
+        reference("94/2004 Z. z. · technical fire protection requirements · applicable edition","https://www.slov-lex.sk/ezbierky/pravne-predpisy/SK/ZZ/2004/94/","fire")),
+    "SI" to listOf(
+        reference("Pravilnik o zaščiti stavb pred vlago · scope excludes vapour condensation and flooding","https://pisrs.si/pregledPredpisa?id=PRAV5407&tab=analiticni","waterproofing","moisture"),
+        reference("Pravilnik o požarni varnosti v stavbah · applicable consolidated regulation","https://pisrs.si/pregledPredpisa?id=PRAV5628&tab=analiticni","fire"),
+        reference("GOV.SI · TSG-1-001:2019 · official technical guidance announcement","https://www.gov.si/novice/2019-07-18-prenova-tehnicne-smernice-za-graditev-pozarna-varnost-v-stavbah/","fire",kind="guidance")),
+    "CH" to listOf(
+        reference("VKF · FAQ 15-15 · fire compartments and interpretation · verify cantonal applicability","https://www.bsvonline.ch/de/brandschutzvorschriften/faq","fire",kind="guidance")),
+    "HR" to listOf(
+        reference("NN 29/2013 · Pravilnik o otpornosti na požar · check amendments and applicability","https://narodne-novine.nn.hr/clanci/sluzbeni/2013_03_29_505.html","fire"),
+        reference("NN 87/2015 · amendments to fire resistance regulation","https://narodne-novine.nn.hr/clanci/sluzbeni/2015_08_87_1720.html","fire")),
     "IT" to listOf(
         reference("Vigili del Fuoco · DM 3 agosto 2015 · Codice di prevenzione incendi · applicability / chapter S.3","https://www.vigilfuoco.it/servizi-le-aziende-e-i-professionisti/prevenzione-incendi/testi-coordinati-di-prevenzione/codice-prevenzione-incendi","fire",kind="guidance")),
     "FR" to listOf(
