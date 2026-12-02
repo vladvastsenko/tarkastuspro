@@ -49,7 +49,7 @@ class EuropeanLanguageDraftsTest {
         assertEquals(locales,pendingInspectionDictionaries.keys)
         val expected=mapOf(
             "ReportTypes" to setOf("waterproofing","inspection","defects","handover","warranty","visit","supervision","freeform","custom"),
-            "PhotoCategories" to setOf("category","before","after"),
+            "PhotoCategories" to setOf("category","","before","after"),
             "MeasurementLabels" to setOf("heading","parameter","value","unit","limit","add"),
             "ChecklistLabels" to setOf("heading","item","add","result","none","pass","fail","na"),
             "FollowUpLabels" to setOf("details","status","priority","responsible","due","recheck","open","progress","resolved","verified","low","normal","high","urgent","none","clear")
@@ -65,6 +65,16 @@ class EuropeanLanguageDraftsTest {
                 assertEquals(locale+" "+name,keys,groups.getValue(name).keys)
                 assertTrue(groups.getValue(name).values.all{it.isNotBlank()})
             }
+        }
+        assertEquals(locales,pendingPdfCaptionsByLanguage.keys)
+        assertEquals(locales,pendingUserGuidesByLanguage.keys)
+        for(locale in locales){
+            val captions=pendingPdfCaptionsByLanguage.getValue(locale)
+            assertEquals(locale,pendingPortuguesePdfCaptions.keys,captions.keys)
+            assertTrue(locale,captions.values.all{it.isNotBlank()})
+            val sections=pendingUserGuidesByLanguage.getValue(locale).lines().filter{it.isNotBlank()}
+            assertEquals(locale,21,sections.size)
+            assertTrue(locale,sections.all{it.split("|").let{parts->parts.size==2 && parts.all{part->part.isNotBlank()}}})
         }
         assertEquals(89,pendingPortuguesePdfCaptions.size)
         assertTrue(pendingPortuguesePdfCaptions.values.all{it.isNotBlank()})
