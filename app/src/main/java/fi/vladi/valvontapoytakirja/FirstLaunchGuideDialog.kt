@@ -71,7 +71,8 @@ internal val guideReminderTranslations = mapOf(
 internal fun FirstLaunchGuideDialog(onContinue: () -> Unit) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
-    val labels = guideReminderTranslations.getValue(AppLanguage.selected(context))
+    val language = AppLanguage.selected(context)
+    val labels = guideReminderTranslations[language] ?: pendingGuideAndCatalogLabels[language]?.reminder ?: guideReminderTranslations.getValue("en")
     var dontShowAgain by rememberSaveable { mutableStateOf(false) }
     var linkFailed by rememberSaveable { mutableStateOf(false) }
 
