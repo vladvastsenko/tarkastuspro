@@ -42,4 +42,34 @@ class EuropeanLanguageDraftsTest {
             assertNotEquals(moisture.getValue("dryMassPct"),moisture.getValue("cmPct"))
         }
     }
+
+    @Test fun supplementaryDraftsCoverStableKeysAndGuideFields(){
+        val locales=pendingEuropeanLanguageNames.keys
+        assertEquals(locales,pendingGuideAndCatalogLabels.keys)
+        assertEquals(locales,pendingInspectionDictionaries.keys)
+        val expected=mapOf(
+            "ReportTypes" to setOf("waterproofing","inspection","defects","handover","warranty","visit","supervision","freeform","custom"),
+            "PhotoCategories" to setOf("category","before","after"),
+            "MeasurementLabels" to setOf("heading","parameter","value","unit","limit","add"),
+            "ChecklistLabels" to setOf("heading","item","add","result","none","pass","fail","na"),
+            "FollowUpLabels" to setOf("details","status","priority","responsible","due","recheck","open","progress","resolved","verified","low","normal","high","urgent","none","clear")
+        )
+        for(locale in locales){
+            val labels=pendingGuideAndCatalogLabels.getValue(locale)
+            val reminder=labels.reminder
+            assertTrue(locale,listOf(reminder.title,reminder.message,reminder.open,reminder.dontShowAgain,
+                reminder.proceed,reminder.linkError,labels.fullGuide,labels.quickGuide,labels.foilAdhesive,labels.materialReview).all{it.isNotBlank()})
+            val groups=pendingInspectionDictionaries.getValue(locale)
+            assertEquals(expected.keys,groups.keys)
+            for((name,keys) in expected){
+                assertEquals(locale+" "+name,keys,groups.getValue(name).keys)
+                assertTrue(groups.getValue(name).values.all{it.isNotBlank()})
+            }
+        }
+        assertEquals(89,pendingPortuguesePdfCaptions.size)
+        assertTrue(pendingPortuguesePdfCaptions.values.all{it.isNotBlank()})
+        assertTrue(pendingPortuguesePdfCaptions.getValue("Kuivakalvo").contains("seca"))
+        assertEquals(21,pendingPortugueseUserGuide.lines().filter{it.isNotBlank()}.size)
+        assertTrue(pendingPortugueseUserGuide.lines().filter{it.isNotBlank()}.all{it.split("|").size==2})
+    }
 }
