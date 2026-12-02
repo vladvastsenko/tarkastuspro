@@ -22,7 +22,7 @@ class CountryProfileTest {
         assertEquals(AppLanguage.supported,countryTranslations.keys)
         countryTranslations.keys.forEach{lang->assertEquals(10,countryWords(lang).size)}
         assertEquals(europeanCountries.size,europeanCountries.distinct().size)
-        for(code in listOf("FI","EE","SE","NO","DK","DE","AT","ES","PL","NL","GB"))for(domain in listOf("fire","waterproofing","moisture")){
+        for(code in listOf("FI","EE","SE","NO","DK","DE","AT","ES","PL","NL","GB","LT","IE"))for(domain in listOf("fire","waterproofing","moisture")){
             val p=newCountrySnapshot(code,domain)
             assertTrue(p.references.isNotEmpty())
             validateCountryProfile(p,domain)
@@ -31,7 +31,18 @@ class CountryProfileTest {
         val norway=newCountrySnapshot("NO","waterproofing")
         assertTrue(countrySummary(norway,"ru").any{it.contains("1:50")})
         assertTrue(norway.references.single().notes.keys.containsAll(AppLanguage.supported))
-        assertTrue(newCountrySnapshot("LT","moisture").references.isEmpty())
+        assertTrue(newCountrySnapshot("LV","waterproofing").references.isEmpty())
+        assertTrue(newCountrySnapshot("LV","moisture").references.single().title.contains("envelope"))
+        assertTrue(newCountrySnapshot("LV","fire").references.isNotEmpty())
+        assertEquals(2,newCountrySnapshot("IE","fire").references.size)
+        assertTrue(newCountrySnapshot("LT","waterproofing").references.single().title.contains("floor waterproofing only"))
+        assertTrue(newCountrySnapshot("IS","moisture").references.isEmpty())
+        for(code in europeanCountries)for(domain in listOf("fire","waterproofing","moisture")){
+            val snapshot=newCountrySnapshot(code,domain)
+            validateCountryProfile(snapshot,domain)
+            assertFalse(permitsFinnishProductCatalog(snapshot) && code!="FI")
+            for(lang in AppLanguage.supported)assertTrue(countrySummary(snapshot,lang).isNotEmpty())
+        }
         assertTrue(newCountrySnapshot("FR","fire").references.isNotEmpty())
         assertTrue(newCountrySnapshot("FR","waterproofing").references.isEmpty())
         assertTrue(newCountrySnapshot("BE","moisture").references.isNotEmpty())
