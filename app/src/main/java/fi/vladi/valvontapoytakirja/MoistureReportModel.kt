@@ -164,6 +164,11 @@ internal fun rbkScreedTemperatureCorrection(temperature:String):String? {
     return (java.math.BigDecimal("20")-t).multiply(java.math.BigDecimal("0.2"))
         .setScale(1,java.math.RoundingMode.HALF_UP).toPlainString()
 }
+/** Flik 28, fig. 28.2; only exact known catalog sensors, not unrelated Testo instruments. */
+internal fun rbkKnownCapacityCorrection(device:String):String? = when(device.trim().lowercase(java.util.Locale.ROOT)){
+    "vaisala hmp40s (rbk)", "testo 605-h1 (rbk)" -> "0.5"
+    else -> null
+}
 /** Sums documented RBK components. Does not determine calibration or uncertainty. */
 internal fun rbkFinalReading(d:CustomDocument,id:String):String? {
     val method=moistureValue(d,id,"method")
@@ -177,6 +182,8 @@ internal fun rbkFinalReading(d:CustomDocument,id:String):String? {
         if(temp.compareTo(java.math.BigDecimal(expected))!=0)return null
     }
     val capacity=amount("rbkCapacityCorrection")?.takeIf{it>=zero && it<=hundred}?:return null
+    val knownCapacity=rbkKnownCapacityCorrection(moistureValue(d,id,"instrument"))
+    if(knownCapacity!=null && capacity.compareTo(java.math.BigDecimal(knownCapacity))!=0)return null
     val uncertainty=amount("uncertainty")?.takeIf{it>=zero && it<=hundred}?:return null
     val corrected=calibrated+temp+capacity
     if(corrected<zero || corrected>hundred)return null
@@ -415,9 +422,12 @@ internal fun moistureExtraEvidenceValid(d:CustomDocument,id:String):Boolean {
             if(v("method")=="rbkConcrete"){
                 val inserted=runCatching{LocalDateTime.parse(v("probeTime"))}.getOrNull()?:return false
                 if(!positive("depth") || inserted<prep || inserted>stable)return false
-                if(v("instrument").contains("HMP40S",true)){
-                    // Flik 11, p. 4: nominal supported measuring-depth range.
-                    if(moistureDecimal(v("depth"))?.let{it in 35.0..170.0}!=true)return false
+                val hmp=v("instrument").contains("HMP40S",true)
+                val testo=v("instrument").equals("Testo 605-H1 (RBK)",true)
+                if(hmp || testo){
+                    // Flik 11 p. 4 / Flik 10 p. 2: distinct instrument depth ranges.
+                    val maxDepth=if(testo)90.0 else 170.0
+                    if(moistureDecimal(v("depth"))?.let{it in 35.0..maxDepth}!=true)return false
                     val install=java.time.Duration.between(prep,inserted)
                     if(install<java.time.Duration.ofDays(3) || install>java.time.Duration.ofDays(5) ||
                         java.time.Duration.between(inserted,read)<java.time.Duration.ofDays(3) ||
