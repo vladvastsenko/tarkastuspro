@@ -44,3 +44,91 @@ Eliminação de relatórios|Utilize a opção de eliminar apenas depois de confi
 Perguntas frequentes|O registo é opcional para trabalho local. Consulte as opções da subscrição na aplicação para as funcionalidades Premium. O idioma do PDF pode ser diferente do idioma da interface. O texto introduzido não é traduzido. Os PDFs abrem sem a aplicação. A assinatura incluída num PDF partilhado é visível aos destinatários. Terminar sessão mantém os dados locais. Ao mudar de telefone, restaure uma cópia privada e selecione novamente a pasta partilhada. Se houver problemas de sincronização, verifique a Internet e as permissões. Revogue o acesso ao Drive de colaboradores que saiam da equipa.
 Responsabilidade|A aplicação documenta o trabalho, mas não substitui o juízo profissional, as normas de construção nem as instruções dos fabricantes. O utilizador é responsável pela exatidão das informações e conclusões registadas.
 Recomendações|Verifique o idioma e os dados do PDF; bloqueie o telefone; não partilhe palavras-passe; sincronize regularmente e crie cópias de segurança privadas; mantenha as cópias fora da pasta partilhada; guarde os dados necessários antes de desinstalar a aplicação."""
+
+internal val pendingCzechUserGuide="""Kontrola hydroizolace|Zvolte protokol kontroly hydroizolace. Zaznamenejte podklady, podmínky, materiály, spotřebu, tloušťku suché vrstvy, výsledek a fotografie. Ověřte aktuální pokyny výrobce.
+Účel|Tarkastus Pro slouží k vytváření, ukládání a sdílení stavebních kontrolních protokolů.
+První spuštění a jazyky|Vyberte jazyk rozhraní. Výchozí je angličtina. Jazyk PDF lze změnit nezávisle na rozhraní. Vlastní text se nepřekládá. Země stavby určuje referenční profil a katalogy nezávisle na jazyku.
+Přihlášení|Pro místní práci pokračujte jako host nebo se přihlaste e-mailem či přes Google. Postupujte podle výzev k ověření e-mailu. Cloudová synchronizace vyžaduje účet a příslušná oprávnění.
+Heslo a zabezpečení|Ikonou oka zobrazíte heslo. Zapomenuté heslo obnovíte e-mailem. Podporovaná zařízení umožňují biometrickou ochranu. Odhlášení nemaže místní data.
+Úvodní obrazovka|Vyberte typ protokolu. Ozubené kolo otevře nastavení a synchronizaci.
+Požární ucpávky|Zvolte montáž nebo kontrolu a údržbu. Pro každý prostup zaznamenejte projekt, doklady, skutečné údaje, fotografie před a po a očíslovaný plán. Výsledek určuje kontrolující osoba; katalog nenahrazuje doklad o požární odolnosti. Šablony nepřenášejí měření a schválení.
+Vlhkost|Vyberte účel a metodu. U bodů a opakovaných měření zaznamenejte stupnici, hloubku, přístroj a podmínky. Před porovnáním RH ověřte zdroj a nejistotu. Grafy porovnávají jen srovnatelné série; barva v plánu neznamená schválení.
+Počáteční nastavení|Vyplňte údaje firmy a kontrolující osoby, kontakty, logo, podpis, záhlaví, zápatí, zákazníky a stavby. Logo a podpis lze načíst ze souboru. Prázdná volitelná pole se v PDF nezobrazují.
+Objednatelé a stavby|Uložte pravidelné objednatele a stavby. Při tvorbě protokolu vyberte stavbu a upravte například číslo bytu.
+Fotografie|Použijte fotoaparát nebo galerii. Ověřte vztah snímků ke stavbě a zjištěním. Nepotřebné fotografie odeberte z protokolu.
+PDF a ukládání|Před exportem ověřte jazyk, údaje a fotografie. Název souboru obsahuje typ protokolu a upřesnění stavby. PDF lze otevřít a sdílet běžnými prostředky Androidu; synchronizované pracovní PDF vidí členové sdílené složky.
+Šablony|Znovu použijte připravené údaje. Před uložením ověřte stavbu, data, materiály, jazyk a výsledek. Osobní šablony se automaticky nesdílejí.
+Sdílená složka Google Drive|Vlastník vytvoří složku a udělí kolegům právo čtení a úprav. Každý se přihlásí a vybere složku v nastavení synchronizace. Přístup spravujte v Google Drive.
+Synchronizace|Sdílená složka slouží k synchronizaci objednatelů, staveb, pracovních protokolů, fotografií a PDF. Osobní nastavení a podpisy se samostatně nesynchronizují. Ověřte připojení a složku. Konfliktní verze se uchovávají. Synchronizace nenahrazuje zálohu.
+Soukromé zálohy|Zvolte soukromou složku oddělenou od firemní. Vytvořte ZIP. Obnova může nahradit místní data; nejprve vytvořte čerstvou zálohu.
+Práce offline|Místní protokoly lze vytvářet bez trvalého připojení. Registrace, přihlášení, obnova hesla a synchronizace vyžadují internet.
+Mazání protokolů|Před smazáním ověřte, že dokument již nepotřebujete. Smazání místního souboru nemusí smazat cloudovou kopii. Přístup kolegů spravujte v Google Drive.
+Časté dotazy|Pro místní práci není účet povinný. Funkce Premium ověřte v aplikaci. PDF lze otevřít bez aplikace; sdílený podpis je viditelný příjemcům. Při výměně telefonu obnovte soukromou zálohu a znovu vyberte sdílenou složku.
+Odpovědnost|Aplikace dokumentuje práci, nenahrazuje odborný úsudek, předpisy ani pokyny výrobců. Za správnost údajů odpovídá uživatel.
+Doporučení|Kontrolujte PDF, zamykejte telefon, nesdílejte hesla, pravidelně zálohujte mimo sdílenou složku a před odinstalací uložte potřebná data."""
+
+internal val pendingRomanianUserGuide="""Inspecția hidroizolației|Alegeți raportul dedicat. Înregistrați suporturile, condițiile, materialele, consumul, grosimea peliculei uscate, rezultatul și fotografiile. Verificați instrucțiunile actuale ale producătorului.
+Scop|Tarkastus Pro creează, stochează și distribuie rapoarte de inspecție în construcții.
+Prima utilizare și limbile|Alegeți limba interfeței; implicit este engleza. Limba PDF poate fi schimbată separat. Textul introdus nu este tradus automat. Țara șantierului determină profilul de referință și cataloagele, independent de limbă.
+Autentificare|Lucrați local ca vizitator sau autentificați-vă prin e-mail ori Google. Urmați solicitările de verificare a adresei. Sincronizarea în cloud necesită cont și permisiuni aplicabile.
+Parolă și securitate|Folosiți pictograma ochiului pentru afișarea parolei. Resetați parola prin e-mail. Dispozitivele compatibile permit protecție biometrică. Deconectarea nu șterge datele locale.
+Ecran principal|Selectați tipul raportului. Pictograma roată dințată deschide setările și sincronizarea.
+Etanșări antifoc|Alegeți montajul sau inspecția și întreținerea. Documentați fiecare străpungere, proiectul, dovezile, măsurătorile, fotografiile înainte și după și planurile numerotate. Inspectorul stabilește rezultatul; catalogul nu dovedește aprobarea. Șabloanele nu copiază măsurători efective ori aprobări.
+Umiditate|Alegeți scopul și metoda. Adăugați puncte și măsurători repetate cu scara, adâncimea, aparatul și condițiile reale. Verificați sursa și incertitudinea înainte de compararea UR. Graficele compară doar serii comparabile; culoarea în plan nu reprezintă aprobare.
+Configurare inițială|Introduceți datele firmei și inspectorului, contactele, sigla, semnătura, antetul, subsolul, clienții și șantierele. Încărcați sigla și semnătura din fișiere. Câmpurile opționale goale sunt omise din PDF.
+Clienți și șantiere|Salvați clienții și șantierele obișnuite. Selectați șantierul și modificați detalii precum numărul apartamentului.
+Fotografii|Utilizați camera sau galeria. Verificați legătura imaginilor cu șantierul și constatările. Eliminați imaginile nedorite din raport.
+PDF și stocare|Verificați limba, datele și fotografiile înainte de export. Numele fișierului include tipul raportului și identificarea șantierului. PDF-urile pot fi deschise și distribuite prin Android; membrii dosarului partajat au acces la PDF-urile de lucru sincronizate.
+Șabloane|Reutilizați datele pregătite. Verificați șantierul, datele, materialele, limba și rezultatul. Șabloanele personale nu se distribuie automat.
+Dosar partajat Google Drive|Proprietarul creează dosarul și acordă colegilor drept de citire și editare. Fiecare se autentifică și selectează dosarul din setările sincronizării. Gestionați accesul în Google Drive.
+Sincronizare|Dosarul partajat sincronizează clienți, șantiere, rapoarte de lucru, fotografii și PDF-uri. Setările personale și semnăturile nu se sincronizează separat. Verificați conexiunea și dosarul. Versiunile în conflict sunt păstrate. Sincronizarea nu înlocuiește copiile de siguranță.
+Copii de siguranță private|Alegeți un dosar privat separat. Creați o copie ZIP. Restaurarea poate înlocui datele locale; creați mai întâi o copie nouă.
+Lucru offline|Rapoartele locale pot fi create fără conexiune permanentă. Înregistrarea, autentificarea, resetarea parolei și sincronizarea necesită internet.
+Ștergerea rapoartelor|Verificați că documentul nu mai este necesar înainte de ștergere. Ștergerea locală nu elimină neapărat copia din cloud. Gestionați accesul colegilor în Google Drive.
+Întrebări frecvente|Contul este opțional pentru lucrul local. Consultați funcțiile Premium în aplicație. PDF-urile se deschid fără aplicație; semnătura partajată este vizibilă destinatarilor. La schimbarea telefonului restaurați copia privată și selectați din nou dosarul partajat.
+Responsabilitate|Aplicația documentează lucrările, nu înlocuiește judecata profesională, reglementările sau instrucțiunile producătorilor. Utilizatorul răspunde de corectitudinea datelor.
+Recomandări|Verificați PDF-ul, blocați telefonul, nu partajați parolele, efectuați copii regulate în afara dosarului partajat și salvați datele înainte de dezinstalare."""
+
+internal val pendingHungarianUserGuide="""Vízszigetelési ellenőrzés|Válassza a vízszigetelési jegyzőkönyvet. Rögzítse az aljzatot, körülményeket, anyagokat, fogyást, száraz rétegvastagságot, eredményt és fényképeket. Ellenőrizze a gyártó aktuális utasításait.
+Cél|A Tarkastus Pro építési ellenőrzési jegyzőkönyvek létrehozására, tárolására és megosztására szolgál.
+Első indítás és nyelvek|Válassza ki a felület nyelvét. Az alapértelmezés angol. A PDF nyelve külön módosítható. A beírt szöveg nem fordul le automatikusan. Az építkezés országa a nyelvtől függetlenül határozza meg a referenciaprofilt és katalógusokat.
+Bejelentkezés|Helyi munkához használja a vendég módot, vagy jelentkezzen be e-maillel vagy Google-fiókkal. Kövesse az e-mail megerősítésére vonatkozó kéréseket. A felhőszinkronizáláshoz fiók és megfelelő jogosultság kell.
+Jelszó és biztonság|A szem ikon megjeleníti a jelszót. Elfelejtett jelszó e-mailben állítható vissza. Támogatott eszközökön biometrikus védelem használható. A kijelentkezés nem törli a helyi adatokat.
+Kezdőképernyő|Válassza ki a jegyzőkönyv típusát. A fogaskerék megnyitja a beállításokat és szinkronizálást.
+Tűzgátló lezárások|Válassza a szerelést vagy az ellenőrzést és karbantartást. Minden átvezetéshez rögzítse a tervet, igazolásokat, tényleges adatokat, előtte-utána képeket és számozott rajzokat. Az ellenőr határozza meg az eredményt. A katalógus nem igazolja a rendszer megfelelőségét. A sablon nem másolja a tényleges méréseket és jóváhagyásokat.
+Nedvesség|Válassza ki a célt és módszert. Adja meg a mérési pontokat, ismételt méréseket, skálát, mélységet, műszert és körülményeket. RH-határérték összehasonlítása előtt ellenőrizze a forrást és bizonytalanságot. A grafikon csak összehasonlítható sorozatokat mutat; a terv színe nem jóváhagyás.
+Kezdeti beállítás|Adja meg a cég és ellenőr adatait, elérhetőségeket, logót, aláírást, fejlécet, láblécet, megrendelőket és helyszíneket. Logó és aláírás fájlból tölthető be. Az üres opcionális mezők kimaradnak a PDF-ből.
+Megrendelők és helyszínek|Mentse el a rendszeres megrendelőket és helyszíneket. Új jegyzőkönyvnél válassza ki a helyszínt, és szükség esetén módosítsa például a lakásszámot.
+Fényképek|Használja a kamerát vagy galériát. Ellenőrizze, hogy a képek a helyszínhez és megfigyelésekhez tartoznak. Távolítsa el a felesleges képeket a jegyzőkönyvből.
+PDF és tárolás|Exportálás előtt ellenőrizze a nyelvet, adatokat és képeket. A fájlnév tartalmazza a jegyzőkönyv típusát és a helyszín részletét. A PDF Androidon megnyitható és megosztható; a szinkronizált munkadokumentumok a megosztott mappa tagjai számára láthatók.
+Sablonok|Használja újra az előkészített adatokat. Ellenőrizze a helyszínt, dátumokat, anyagokat, nyelvet és eredményt. A személyes sablonok nem osztódnak meg automatikusan.
+Megosztott Google Drive-mappa|A tulajdonos létrehozza a mappát, olvasási és szerkesztési jogot ad a kollégáknak. Mindenki bejelentkezik és kiválasztja a mappát a szinkronizálási beállításokban. A hozzáférést a Google Drive-ban kezelje.
+Szinkronizálás|A közös mappa megrendelőket, helyszíneket, munkajegyzőkönyveket, fényképeket és PDF-eket szinkronizál. A személyes beállítások és aláírások nem szinkronizálódnak külön. Ellenőrizze a kapcsolatot és mappát. Az ütköző verziók megmaradnak. A szinkronizálás nem biztonsági mentés.
+Személyes mentések|Válasszon külön privát mappát. Készítsen ZIP-mentést. A visszaállítás felülírhatja a helyi adatokat; először készítsen friss mentést.
+Offline használat|Helyi jegyzőkönyvek folyamatos internet nélkül készíthetők. Regisztrációhoz, bejelentkezéshez, jelszó-visszaállításhoz és szinkronizáláshoz internet szükséges.
+Törlés|Törlés előtt győződjön meg arról, hogy a dokumentum nem szükséges. A helyi törlés nem feltétlenül törli a felhőmásolatot. A kollégák hozzáférését a Google Drive-ban kezelje.
+Gyakori kérdések|Helyi munkához a regisztráció opcionális. A Premium funkcióit ellenőrizze az alkalmazásban. A PDF alkalmazás nélkül megnyitható, a megosztott aláírás látható. Telefoncsere esetén állítsa vissza a privát mentést és válassza ki újra a megosztott mappát.
+Felelősség|Az alkalmazás dokumentálja a munkát, nem helyettesíti a szakmai döntést, előírásokat vagy gyártói utasításokat. Az adatok pontosságáért a felhasználó felel.
+Ajánlások|Ellenőrizze a PDF-et, zárolja a telefont, ne ossza meg a jelszavakat, rendszeresen mentsen a közös mappán kívül, és eltávolítás előtt mentse az adatokat."""
+
+internal val pendingSlovakUserGuide="""Kontrola hydroizolácie|Zvoľte protokol kontroly hydroizolácie. Zaznamenajte podklady, podmienky, materiály, spotrebu, hrúbku suchej vrstvy, výsledok a fotografie. Overte aktuálne pokyny výrobcu.
+Účel|Tarkastus Pro slúži na vytváranie, ukladanie a zdieľanie stavebných kontrolných protokolov.
+Prvé spustenie a jazyky|Vyberte jazyk rozhrania. Predvolená je angličtina. Jazyk PDF možno meniť nezávisle. Vlastný text sa neprekladá. Krajina stavby určuje referenčný profil a katalógy nezávisle od jazyka.
+Prihlásenie|Na miestnu prácu pokračujte ako hosť alebo sa prihláste e-mailom či cez Google. Postupujte podľa výziev na overenie e-mailu. Synchronizácia v cloude vyžaduje účet a príslušné oprávnenia.
+Heslo a zabezpečenie|Ikona oka zobrazí heslo. Zabudnuté heslo obnovíte e-mailom. Podporované zariadenia umožňujú biometrickú ochranu. Odhlásenie nemaže miestne údaje.
+Úvodná obrazovka|Vyberte typ protokolu. Ozubené koliesko otvorí nastavenia a synchronizáciu.
+Požiarne upchávky|Vyberte montáž alebo kontrolu a údržbu. Pri každom prestupe zaznamenajte projekt, doklady, skutočné merania, fotografie pred a po a očíslovaný plán. Výsledok určí kontrolujúca osoba. Katalóg nenahrádza dôkaz o požiarnej odolnosti. Šablóny neprenášajú merania a schválenia.
+Vlhkosť|Vyberte účel a metódu. Zaznamenajte body, opakované merania, stupnicu, hĺbku, prístroj a podmienky. Pred porovnaním RH overte zdroj a neistotu. Grafy porovnávajú len porovnateľné série; farba v pláne neznamená schválenie.
+Úvodné nastavenie|Zadajte údaje firmy a kontrolujúcej osoby, kontakty, logo, podpis, záhlavie, pätu, objednávateľov a stavby. Logo a podpis načítajte zo súboru. Prázdne voliteľné polia sa v PDF nezobrazujú.
+Objednávatelia a stavby|Uložte pravidelných objednávateľov a stavby. Pri vytváraní protokolu vyberte stavbu a upravte napríklad číslo bytu.
+Fotografie|Použite fotoaparát alebo galériu. Overte, že snímky patria k stavbe a zisteniam. Nepotrebné fotografie odstráňte z protokolu.
+PDF a ukladanie|Pred exportom overte jazyk, údaje a fotografie. Názov súboru obsahuje typ protokolu a spresnenie stavby. PDF možno otvoriť a zdieľať v Androide; synchronizované pracovné PDF vidia členovia zdieľaného priečinka.
+Šablóny|Opakovane použite pripravené údaje. Overte stavbu, dátumy, materiály, jazyk a výsledok. Osobné šablóny sa automaticky nezdieľajú.
+Zdieľaný priečinok Google Drive|Vlastník vytvorí priečinok a udelí kolegom právo čítať a upravovať. Každý sa prihlási a vyberie priečinok v nastaveniach synchronizácie. Prístup spravujte v Google Drive.
+Synchronizácia|Zdieľaný priečinok synchronizuje objednávateľov, stavby, pracovné protokoly, fotografie a PDF. Osobné nastavenia a podpisy sa samostatne nesynchronizujú. Overte pripojenie a priečinok. Konfliktné verzie sa uchovávajú. Synchronizácia nenahrádza zálohu.
+Súkromné zálohy|Vyberte samostatný súkromný priečinok. Vytvorte ZIP. Obnovenie môže nahradiť miestne údaje; najprv vytvorte novú zálohu.
+Práca offline|Miestne protokoly možno vytvárať bez trvalého pripojenia. Registrácia, prihlásenie, obnovenie hesla a synchronizácia vyžadujú internet.
+Odstraňovanie|Pred odstránením overte, že dokument už nepotrebujete. Odstránenie miestneho súboru nemusí odstrániť cloudovú kópiu. Prístup kolegov spravujte v Google Drive.
+Časté otázky|Na miestnu prácu účet nie je povinný. Funkcie Premium overte v aplikácii. PDF možno otvoriť bez aplikácie; zdieľaný podpis je viditeľný príjemcom. Pri výmene telefónu obnovte súkromnú zálohu a znovu vyberte zdieľaný priečinok.
+Zodpovednosť|Aplikácia dokumentuje prácu, nenahrádza odborný úsudok, predpisy ani pokyny výrobcov. Za správnosť údajov zodpovedá používateľ.
+Odporúčania|Kontrolujte PDF, zamykajte telefón, nezdieľajte heslá, pravidelne zálohujte mimo zdieľaného priečinka a pred odinštalovaním uložte údaje."""
