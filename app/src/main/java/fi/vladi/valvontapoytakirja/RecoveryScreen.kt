@@ -22,6 +22,17 @@ internal fun recoveryLabels(lang: String): List<String> = (when(lang) {
     "it" -> "Ripristino dati|Entrambe le copie saranno conservate. Scegliere i dati da aprire.|Apri copia ripristinata|Apri copia originale|Conferma scelta|Operazione non riuscita. Copie conservate."
     "de" -> "Datenwiederherstellung|Beide Kopien bleiben erhalten. Daten zum Öffnen auswählen.|Wiederhergestellte Kopie öffnen|Originalkopie öffnen|Auswahl bestätigen|Vorgang fehlgeschlagen. Kopien erhalten."
     "pl" -> "Odzyskiwanie danych|Obie kopie zostaną zachowane. Wybierz dane do otwarcia.|Otwórz przywróconą kopię|Otwórz oryginalną kopię|Potwierdź wybór|Operacja nieudana. Kopie zachowane."
+    "pt" -> "Recuperação de dados|Ambas as cópias serão mantidas. Escolha os dados a abrir.|Abrir cópia restaurada|Abrir cópia original|Confirmar escolha|Falha da operação. Cópias mantidas."
+    "cs" -> "Obnova dat|Obě kopie budou zachovány. Vyberte data k otevření.|Otevřít obnovenou kopii|Otevřít původní kopii|Potvrdit výběr|Operace se nezdařila. Kopie zachovány."
+    "ro" -> "Recuperarea datelor|Ambele copii vor fi păstrate. Alegeți datele de deschis.|Deschideți copia restaurată|Deschideți copia originală|Confirmați alegerea|Operațiune eșuată. Copiile sunt păstrate."
+    "hu" -> "Adatok helyreállítása|Mindkét példány megmarad. Válassza ki a megnyitandó adatokat.|Visszaállított példány megnyitása|Eredeti példány megnyitása|Választás megerősítése|Sikertelen művelet. A példányok megmaradtak."
+    "el" -> "Ανάκτηση δεδομένων|Θα διατηρηθούν και τα δύο αντίγραφα. Επιλέξτε τα δεδομένα που θα ανοίξετε.|Άνοιγμα επαναφερμένου αντιγράφου|Άνοιγμα αρχικού αντιγράφου|Επιβεβαίωση επιλογής|Η ενέργεια απέτυχε. Τα αντίγραφα διατηρήθηκαν."
+    "sk" -> "Obnova údajov|Obe kópie zostanú zachované. Vyberte údaje na otvorenie.|Otvoriť obnovenú kópiu|Otvoriť pôvodnú kópiu|Potvrdiť výber|Operácia zlyhala. Kópie zachované."
+    "bg" -> "Възстановяване на данни|И двете копия ще бъдат запазени. Изберете данните за отваряне.|Отваряне на възстановеното копие|Отваряне на оригиналното копие|Потвърждаване на избора|Неуспешна операция. Копията са запазени."
+    "hr" -> "Oporavak podataka|Obje kopije bit će sačuvane. Odaberite podatke za otvaranje.|Otvori vraćenu kopiju|Otvori izvornu kopiju|Potvrdi odabir|Radnja nije uspjela. Kopije su sačuvane."
+    "sl" -> "Obnovitev podatkov|Obe kopiji bosta ohranjeni. Izberite podatke za odpiranje.|Odpri obnovljeno kopijo|Odpri izvirno kopijo|Potrdi izbiro|Postopek ni uspel. Kopiji sta ohranjeni."
+    "uk" -> "Відновлення даних|Обидві копії буде збережено. Виберіть дані для відкриття.|Відкрити відновлену копію|Відкрити початкову копію|Підтвердити вибір|Помилка операції. Копії збережено."
+    "is" -> "Endurheimt gagna|Bæði afrit verða varðveitt. Veldu gögn til að opna.|Opna endurheimt afrit|Opna upprunalegt afrit|Staðfesta val|Aðgerð mistókst. Afrit varðveitt."
     else -> "Data recovery|Both copies will be retained. Choose the data to open.|Open restored copy|Open original copy|Confirm choice|Operation failed. Copies retained."
 }).split('|')
 @Composable internal fun RecoveryScreen(current: File, onDone: () -> Unit) {
