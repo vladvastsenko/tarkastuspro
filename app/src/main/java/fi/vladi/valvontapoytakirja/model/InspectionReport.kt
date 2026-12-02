@@ -97,7 +97,8 @@ data class MaterialEntry(
     val notes: String = "",
     val surface: String = "",
     val consumptionPerM2: String = "",
-    val dryFilmThicknessMm: String = ""
+    val dryFilmThicknessMm: String = "",
+    val localCatalogSource: String = ""
 )
 
 @Serializable
