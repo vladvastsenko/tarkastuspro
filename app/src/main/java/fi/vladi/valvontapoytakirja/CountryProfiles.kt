@@ -12,7 +12,7 @@ data class CountryProfileSnapshot(
     val references:List<CountryReference> = emptyList()
 )
 
-internal const val COUNTRY_PROFILE_VERSION="2026-12-02.3"
+internal const val COUNTRY_PROFILE_VERSION="2026-12-02.4"
 internal const val MANUAL_COUNTRY="ZZ"
 internal val europeanCountries="AL AD AM AT AZ BY BE BA BG HR CY CZ DK EE FI FR GE DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH TR UA GB VA".split(" ")
 private fun reference(title:String,url:String,vararg domains:String,kind:String="regulation",note:String="")=CountryReference(title,url,domains.toList(),kind,countryReferenceNotes[note].orEmpty())
@@ -58,6 +58,17 @@ private val referenceCatalog=mapOf(
         reference("England ONLY · Approved Document C · check jurisdiction and applicable edition","https://www.gov.uk/government/publications/site-preparation-and-resistance-to-contaminates-and-moisture-approved-document-c","waterproofing","moisture",kind="guidance"),
         reference("England ONLY · Approved Document B · check jurisdiction and applicable edition","https://www.gov.uk/government/publications/fire-safety-approved-document-b","fire",kind="guidance"),
         reference("Tramex MRH III · RH Hood Method · instrument guidance","https://tramexmeters.com/perch/resources/downloads/user-guides/mrh3-online-user-guide.pdf","moisture",kind="manufacturer")),
+    "LT" to listOf(
+        reference("STR 2.05.13:2004 · Statinių konstrukcijos. Grindys · VII skyrius (floor waterproofing only)","https://e-seimas.lrs.lt/portal/legalAct/lt/TAD/TAIS.230957","waterproofing"),
+        reference("STR 2.05.13:2004 · Grindys · floor construction, not a measurement protocol","https://e-seimas.lrs.lt/portal/legalAct/lt/TAD/TAIS.230957","moisture"),
+        reference("Gaisrinės saugos pagrindiniai reikalavimai · Nr. 1-338 · applicable edition","https://www.e-tar.lt/portal/lt/legalAct/TAR.61BD22D4FB5B/asr","fire")),
+    "LV" to listOf(
+        reference("LBN 201-15 · Būvju ugunsdrošība · applicable edition","https://likumi.lv/ta/id/275006","fire"),
+        reference("LBN 002-19 · Ēku norobežojošo konstrukciju siltumtehnika · envelope moisture and condensation only","https://likumi.lv/ta/id/307966","moisture")),
+    "IE" to listOf(
+        reference("Technical Guidance Document C · 2023 amendment · site preparation and resistance to moisture (scope, not wet-room installation specification)","https://www.gov.ie/en/department-of-housing-local-government-and-heritage/publications/technical-guidance-document-c-site-preparation-and-resistance-to-moisture-2023-amendment/","waterproofing","moisture",kind="guidance"),
+        reference("Technical Guidance Document B · Volume 1 · buildings other than dwelling houses","https://www.gov.ie/en/department-of-housing-local-government-and-heritage/publications/technical-guidance-document-b-fire-safety-volume-1-buildings-other-than-dwelling-houses/","fire",kind="guidance"),
+        reference("Technical Guidance Document B · Volume 2 · dwelling houses","https://www.gov.ie/en/department-of-housing-local-government-and-heritage/publications/technical-guidance-document-b-fire-safety-volume-2-dwelling-houses/","fire",kind="guidance")),
     "FR" to listOf(
         reference("Arrêté du 31 janvier 1986 · bâtiments d'habitation · art. 45","https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000006828479","fire")),
     "BE" to listOf(
