@@ -9,6 +9,7 @@ on:
       - 'app/src/test/java/fi/vladi/valvontapoytakirja/FireReportTest.kt'
       - 'app/src/androidTest/java/fi/vladi/valvontapoytakirja/FireReportAndroidTest.kt'
       - 'app/src/main/java/fi/vladi/valvontapoytakirja/CustomReportPdf.kt'
+      - 'app/src/main/java/fi/vladi/valvontapoytakirja/cloud/CloudSyncManager.kt'
       - 'app/src/main/AndroidManifest.xml'
       - 'app/src/main/java/fi/vladi/valvontapoytakirja/UserGuideScreen.kt'
       - '**/build.gradle.kts'

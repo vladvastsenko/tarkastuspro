@@ -89,6 +89,7 @@ internal fun firePin(d: CustomDocument, sectionId: String): PlanPin? =
         ?.takeIf { pin -> pin.valid() && d.planPages.any { it.valid() && it.snapshotName == pin.snapshotName } }
 internal fun withFirePin(d: CustomDocument, sectionId: String, pin: PlanPin?): CustomDocument {
     val id = fireFieldId(sectionId,"pin")
+    require(pin == null || (pin.valid() && d.planPages.any { it.valid() && it.snapshotName == pin.snapshotName }))
     return d.copy(values = if (pin == null) d.values - id else d.values + (id to fireJson.encodeToString(pin)))
 }
 internal fun firePins(d: CustomDocument): List<NumberedPlanPin> =
@@ -135,7 +136,7 @@ internal fun updateFireField(d: CustomDocument, sectionId: String, key: String, 
 }
 
 internal fun isFireTemplate(t: CustomTemplate) = t.id.startsWith(FIRE_SAVED_TEMPLATE_PREFIX)
-private val fireReusableKeys = setOf("mode","detail","construction","service","manufacturer","product","additional","eta","dop")
+private val fireReusableKeys = setOf("mode","detail","construction","service","manufacturer","product","additional","eta","dop","revision","requiredEi")
 /** Templates carry design/product hints, never observations, measurements, signatures, evidence photos or approvals. */
 internal fun makeFireTemplate(d: CustomDocument, name: String): CustomTemplate {
     require(isFireDocument(d) && name.isNotBlank())
@@ -149,7 +150,7 @@ internal fun makeFireTemplate(d: CustomDocument, name: String): CustomTemplate {
 internal fun newFireFromTemplate(t: CustomTemplate, language: String): CustomDocument {
     require(isFireTemplate(t))
     var d = newFireDocument(language)
-    d = deleteFireEntry(d,d.template.sections.last().id)
+    d = deleteFireEntry(d,d.template.sections.last().id).let { it.copy(values=it.values + ("project/nextNumber" to "1")) }
     for (old in t.sections) {
         val section = if (old.id == "project") d.template.sections.first() else {
             d = addFireEntry(d,language)
@@ -205,4 +206,28 @@ internal fun reviseFireDocument(before: CustomDocument, after: CustomDocument): 
             next = next.copy(values=next.values + (result to "pending"))
     }
     return next
+}
+
+// Validation at the existing custom-record sync boundary. Legacy documents without
+// stored numbering remain readable; malformed references must not be published.
+internal fun validateFireReferences(d: CustomDocument) {
+    if (!isFireDocument(d)) return
+    require(d.template.sections.count { it.id == "project" } == 1)
+    require(d.template.sections.map { it.id }.distinct().size == d.template.sections.size)
+    val ids = d.template.sections.flatMap { it.fields }.map { it.id }
+    require(ids.distinct().size == ids.size)
+    require(d.attachments.keys.all { key ->
+        d.template.sections.any { section -> section.fields.any { it.id == key && it.kind in setOf(CustomKind.PHOTOS,CustomKind.SIGNATURE) } }
+    })
+    require(d.planPages.map { it.snapshotName }.distinct().size == d.planPages.size)
+    val entries = d.template.sections.filter(::isFireEntry)
+    val numbers = entries.mapNotNull { d.values[fireFieldId(it.id,"number")] }
+    require(numbers.all { it.toIntOrNull()?.let { n -> n in 1 until Int.MAX_VALUE } == true })
+    require(numbers.map { it.toInt() }.distinct().size == numbers.size)
+    for (entry in entries) {
+        val raw = d.values[fireFieldId(entry.id,"pin")]
+        if (raw != null) require(firePin(d,entry.id) != null) { "Invalid firestop plan marker" }
+        val result = d.values[fireFieldId(entry.id,"result")]
+        require(result == null || result in setOf("accepted","rejected","pending"))
+    }
 }

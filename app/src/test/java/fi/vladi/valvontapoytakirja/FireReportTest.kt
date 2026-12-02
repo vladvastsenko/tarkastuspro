@@ -104,4 +104,58 @@ class FireReportTest {
             assertArrayEquals(store.image(photo).readBytes(),File(restored,"custom_reports/$photo").readBytes())
         } finally { temp.deleteRecursively() }
     }
+    @Test fun stableNumbersAndLegacyMigration() {
+        var d=addFireEntry(newFireDocument("fi"),"fi")
+        val first=d.template.sections[1].id
+        val second=d.template.sections[2].id
+        assertEquals(1,fireNumber(d,first))
+        assertEquals(2,fireNumber(d,second))
+        val legacy=d.copy(values=d.values.filterKeys { !it.endsWith("/number") && it != "project/nextNumber" },
+            template=d.template.copy(sections=d.template.sections.map { section ->
+                section.copy(fields=section.fields.filter { fireFieldKey(it) != "requiredEi" })
+            }))
+        val migrated=normalizeFireDocument(legacy,"fi")
+        assertTrue(migrated.template.sections.last().fields.any { fireFieldKey(it) == "requiredEi" })
+        assertEquals(2,fireNumber(migrated,second))
+        d=addFireEntry(deleteFireEntry(migrated,first),"fi")
+        assertEquals(2,fireNumber(d,second))
+        assertEquals(3,fireNumber(d,d.template.sections.last().id))
+        assertEquals(2,firePdfProjection(d).template.sections[1].title.substringAfter("#").toInt())
+    }
+    @Test fun changedEvidenceCannotRetainApprovalOrSignature() {
+        val d=newFireDocument("en")
+        val id=d.template.sections.last().id
+        val signature="${UUID.randomUUID()}.png"
+        val signed=d.copy(values=d.values+mapOf(fireFieldId(id,"result") to "accepted",
+            fireFieldId(id,"manufacturer") to "Hilti",fireFieldId(id,"product") to "CFS-C P",
+            fireFieldId(id,"eta") to "old reference",fireFieldId(id,"documentedEi") to "EI 60"),
+            attachments=mapOf("project/signature" to listOf(signature)))
+        val changed=reviseFireDocument(signed,updateFireField(signed,id,"product","CFS-C EL"))
+        assertNull(changed.values[fireFieldId(id,"eta")])
+        assertNull(changed.values[fireFieldId(id,"documentedEi")])
+        assertEquals("pending",changed.values[fireFieldId(id,"result")])
+        assertFalse(changed.attachments.containsKey("project/signature"))
+        val photoChange=reviseFireDocument(signed,signed.copy(attachments=signed.attachments+
+            (fireFieldId(id,"after") to listOf("${UUID.randomUUID()}.png"))))
+        assertEquals("pending",photoChange.values[fireFieldId(id,"result")])
+        assertFalse(photoChange.attachments.containsKey("project/signature"))
+        val siteChange=reviseFireDocument(signed,updateFireField(signed,"project","site","New site"))
+        assertEquals("pending",siteChange.values[fireFieldId(id,"result")])
+        val translated=reviseFireDocument(signed,signed.copy(pdfLanguage="fi"))
+        assertEquals(signed.attachments,translated.attachments)
+    }
+    @Test fun syncRejectsInvalidFirestopReferences() {
+        val d=newFireDocument("en")
+        val id=d.template.sections.last().id
+        validateFireReferences(d)
+        val invalid=d.copy(values=d.values+(fireFieldId(id,"pin") to "not a pin"))
+        assertThrows(IllegalArgumentException::class.java) { validateFireReferences(invalid) }
+        val invalidPhoto=d.copy(attachments=mapOf("unrelated" to listOf("${UUID.randomUUID()}.png")))
+        assertThrows(IllegalArgumentException::class.java) { validateFireReferences(invalidPhoto) }
+        val duplicate=addFireEntry(d,"en")
+        val last=duplicate.template.sections.last().id
+        assertThrows(IllegalArgumentException::class.java) {
+            validateFireReferences(duplicate.copy(values=duplicate.values+(fireFieldId(last,"number") to "1")))
+        }
+    }
 }

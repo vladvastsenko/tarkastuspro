@@ -40,6 +40,7 @@ object CloudSyncManager {
             fi.vladi.tarkastuspoytakirja.plans.PlanPinStore.sharedPath(path))
 
     private fun customAttachmentReferences(document: fi.vladi.valvontapoytakirja.CustomDocument): Set<String> = buildSet {
+        fi.vladi.valvontapoytakirja.validateFireReferences(document)
         document.attachments.values.flatten().forEach { name ->
             val path = "custom_reports/$name"
             require(customPhotoPath(path)) { "Invalid custom photo attachment" }

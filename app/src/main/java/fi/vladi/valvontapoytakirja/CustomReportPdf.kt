@@ -196,6 +196,16 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
             val planLabels = fi.vladi.tarkastuspoytakirja.plans.planLabels(planLanguage)
             line(planLabels.plans, true)
             line(attachment.title + " · " + (attachment.page + 1))
+            if (isFireDocument(report)) {
+                val annotation = attachment.annotationName()
+                check(attachment.annotatedSnapshotName.isBlank() || annotation != null) { fireText(planLanguage,"missingAttachment") }
+                for (name in listOfNotNull(attachment.snapshotName,annotation)) {
+                    val source = fi.vladi.tarkastuspoytakirja.plans.PlanPinStore.file(context,report.id,name,root="custom_reports")
+                    val verified = source?.let { decodeCustomImage(it,1200) }
+                    check(verified != null) { fireText(planLanguage,"missingAttachment") }
+                    verified.recycle()
+                }
+            }
             val bitmap = fi.vladi.tarkastuspoytakirja.plans.PlanPinStore.loadDisplay(
                 context, report.id, attachment, root = "custom_reports")
             if (bitmap == null) {
