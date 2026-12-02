@@ -104,6 +104,17 @@ internal fun CustomReportScreen(onBack: () -> Unit) {
         "it" -> listOf("Usa impostazioni comuni", "Eliminare questo elemento?")
         "de" -> listOf("Gemeinsame Einstellungen verwenden", "Element löschen?")
         "pl" -> listOf("Użyj wspólnych ustawień", "Usunąć element?")
+        "pt" -> listOf("Usar definições partilhadas", "Eliminar este item?")
+        "cs" -> listOf("Použít sdílená nastavení", "Odstranit tuto položku?")
+        "ro" -> listOf("Utilizați setările partajate", "Ștergeți acest element?")
+        "hu" -> listOf("Megosztott beállítások használata", "Törli ezt a tételt?")
+        "el" -> listOf("Χρήση κοινών ρυθμίσεων", "Διαγραφή αυτού του στοιχείου;")
+        "sk" -> listOf("Použiť zdieľané nastavenia", "Odstrániť túto položku?")
+        "bg" -> listOf("Използване на споделени настройки", "Изтриване на този елемент?")
+        "hr" -> listOf("Koristi zajedničke postavke", "Izbrisati ovu stavku?")
+        "sl" -> listOf("Uporabi skupne nastavitve", "Izbrisati to postavko?")
+        "uk" -> listOf("Використати спільні налаштування", "Видалити цей пункт?")
+        "is" -> listOf("Nota sameiginlegar stillingar", "Eyða þessu atriði?")
         else -> listOf("Use shared settings", "Delete this item?")
     }
     deletion?.let { (isTemplate, id) ->
@@ -161,6 +172,17 @@ internal fun CustomReportScreen(onBack: () -> Unit) {
                     "it" -> listOf("Cliente", "Sito", "Ispettore")
                     "de" -> listOf("Auftraggeber", "Objekt", "Prüfer")
                     "pl" -> listOf("Klient", "Obiekt", "Inspektor")
+                    "pt" -> listOf("Cliente", "Obra", "Inspetor")
+                    "cs" -> listOf("Objednatel", "Stavba", "Kontrolující osoba")
+                    "ro" -> listOf("Client", "Șantier", "Inspector")
+                    "hu" -> listOf("Megrendelő", "Helyszín", "Ellenőr")
+                    "el" -> listOf("Πελάτης", "Έργο", "Επιθεωρητής")
+                    "sk" -> listOf("Objednávateľ", "Stavba", "Kontrolujúca osoba")
+                    "bg" -> listOf("Възложител", "Обект", "Инспектор")
+                    "hr" -> listOf("Naručitelj", "Gradilište", "Nadzorna osoba")
+                    "sl" -> listOf("Naročnik", "Gradbišče", "Nadzornik")
+                    "uk" -> listOf("Замовник", "Об’єкт", "Інспектор")
+                    "is" -> listOf("Verkkaupi", "Verkstaður", "Eftirlitsmaður")
                     else -> listOf("Customer", "Site", "Inspector")
                 }
                 val repository = remember(context) { fi.vladi.valvontapoytakirja.data.ReportRepository(context) }
@@ -249,7 +271,7 @@ internal fun CustomReportScreen(onBack: () -> Unit) {
             CustomTemplateTransfer(library.templates, { imported -> persist(library.copy(templates = library.templates + imported.map { it.copy(id = customId()) })) }, { message = l[24] }, { message = l[23] })
             Text(l[2], style = MaterialTheme.typography.titleMedium)
             val editLabel = when (language.substringBefore("-")) {
-                "ru" -> "Редактировать"; "fi" -> "Muokkaa"; "sv" -> "Redigera"; "nb" -> "Rediger"; "da" -> "Rediger"; "et" -> "Muuda"; "lv" -> "Rediģēt"; "lt" -> "Redaguoti"; "fr" -> "Modifier"; "es" -> "Editar"; "it" -> "Modifica"; "de" -> "Bearbeiten"; "pl" -> "Edytuj"; else -> "Edit"
+                "ru" -> "Редактировать"; "fi" -> "Muokkaa"; "sv" -> "Redigera"; "nb" -> "Rediger"; "da" -> "Rediger"; "et" -> "Muuda"; "lv" -> "Rediģēt"; "lt" -> "Redaguoti"; "fr" -> "Modifier"; "es" -> "Editar"; "it" -> "Modifica"; "de" -> "Bearbeiten"; "pl" -> "Edytuj"; "pt" -> "Editar"; "cs" -> "Upravit"; "ro" -> "Editați"; "hu" -> "Szerkesztés"; "el" -> "Επεξεργασία"; "sk" -> "Upraviť"; "bg" -> "Редактиране"; "hr" -> "Uredi"; "sl" -> "Uredi"; "uk" -> "Редагувати"; "is" -> "Breyta"; else -> "Edit"
             }
             val ready = pendingWrites == 0 && !busy && loaded.isSuccess
             for (item in library.templates) key(item.id) {
