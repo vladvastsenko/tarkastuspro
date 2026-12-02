@@ -90,3 +90,12 @@ internal fun localCmProtocols(profile:CountryProfileSnapshot?,method:String,unit
     if(profile?.countryCode=="DE" && method=="carbide" && unit=="cmPct")
         profile.references.filter{it.kind=="manufacturer" && "moisture" in it.domains && it.title.startsWith("ARDEX DE · CM protocol")}
     else emptyList()
+
+/** Selecting a different manufacturer protocol invalidates previous readiness criteria, not measured evidence. */
+internal fun applyLocalCmProtocol(d:CustomDocument,id:String,ref:CountryReference):CustomDocument {
+    require(ref in localCmProtocols(d.countryProfile,moistureValue(d,id,"method"),moistureValue(d,id,"unit")))
+    val protocol=listOf(ref.title,ref.url).joinToString("\n")
+    if(moistureValue(d,id,"protocol")==protocol)return d
+    val revised=moistureUpdate(d,id,"protocol",protocol)
+    return revised.copy(values=revised.values-listOf("limit","source","scope","reference","reviewed","assessmentDepth").map{moistureId(id,it)}.toSet())
+}
