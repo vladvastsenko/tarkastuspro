@@ -68,6 +68,17 @@ private fun browserLabels(language: String): List<String> = when (language.subst
     "it" -> listOf("Non ci sono ancora PDF nella cartella. Crea ed esporta un rapporto, poi sincronizza.", "Aggiorna", "Impossibile aprire la cartella o il PDF. Controlla la connessione e i permessi.")
     "de" -> listOf("Dieser Ordner enthält noch keine PDFs. Erstellen und exportieren Sie einen Bericht und synchronisieren Sie anschließend.", "Aktualisieren", "Ordner oder PDF konnte nicht geöffnet werden. Prüfen Sie Verbindung und Zugriff.")
     "pl" -> listOf("W folderze nie ma jeszcze PDF-ów. Utwórz i wyeksportuj raport, a następnie zsynchronizuj.", "Odśwież", "Nie można otworzyć folderu lub PDF. Sprawdź połączenie i uprawnienia.")
+    "pt" -> listOf("Ainda não há PDF nesta pasta. Crie e exporte um relatório e depois sincronize.", "Atualizar", "Não foi possível abrir a pasta ou o PDF. Verifique a ligação e as permissões.")
+    "cs" -> listOf("V této složce zatím nejsou žádná PDF. Vytvořte a exportujte protokol a poté synchronizujte.", "Obnovit", "Složku nebo PDF nelze otevřít. Zkontrolujte připojení a oprávnění.")
+    "ro" -> listOf("Nu există încă PDF-uri în acest dosar. Creați și exportați un raport, apoi sincronizați.", "Reîmprospătați", "Dosarul sau PDF-ul nu a putut fi deschis. Verificați conexiunea și permisiunile.")
+    "hu" -> listOf("A mappában még nincs PDF. Hozzon létre és exportáljon jegyzőkönyvet, majd szinkronizáljon.", "Frissítés", "A mappa vagy PDF nem nyitható meg. Ellenőrizze a kapcsolatot és a jogosultságokat.")
+    "el" -> listOf("Δεν υπάρχουν ακόμη PDF στον φάκελο. Δημιουργήστε και εξαγάγετε έκθεση και μετά συγχρονίστε.", "Ανανέωση", "Δεν ήταν δυνατό το άνοιγμα του φακέλου ή του PDF. Ελέγξτε σύνδεση και δικαιώματα.")
+    "sk" -> listOf("V tomto priečinku ešte nie sú PDF. Vytvorte a exportujte protokol a potom synchronizujte.", "Obnoviť", "Priečinok alebo PDF nemožno otvoriť. Skontrolujte pripojenie a oprávnenia.")
+    "bg" -> listOf("В папката още няма PDF файлове. Създайте и експортирайте протокол, след което синхронизирайте.", "Обновяване", "Папката или PDF файлът не могат да бъдат отворени. Проверете връзката и разрешенията.")
+    "hr" -> listOf("U ovoj mapi još nema PDF-ova. Izradite i izvezite izvještaj pa sinkronizirajte.", "Osvježi", "Nije moguće otvoriti mapu ili PDF. Provjerite vezu i dopuštenja.")
+    "sl" -> listOf("V tej mapi še ni PDF-jev. Ustvarite in izvozite poročilo ter nato sinhronizirajte.", "Osveži", "Mape ali PDF-ja ni mogoče odpreti. Preverite povezavo in dovoljenja.")
+    "uk" -> listOf("У папці ще немає PDF. Створіть і експортуйте звіт, а потім синхронізуйте.", "Оновити", "Не вдалося відкрити папку або PDF. Перевірте з’єднання й дозволи.")
+    "is" -> listOf("Engin PDF eru enn í möppunni. Búðu til og flyttu út skýrslu og samstilltu síðan.", "Endurnýja", "Ekki tókst að opna möppuna eða PDF. Athugaðu tengingu og aðgangsheimildir.")
     else -> listOf("There are no PDFs in this folder yet. Create and export a report, then synchronize.", "Refresh", "Unable to open the folder or PDF. Check your connection and access.")
 }
 
