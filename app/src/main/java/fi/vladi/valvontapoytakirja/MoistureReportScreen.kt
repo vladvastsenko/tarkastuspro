@@ -336,6 +336,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                                 }
                                             MoistureText(fieldLabel,v,enabled,k,set)
                                         }
+                                        "rbkTempCorrection"->MoistureText(fieldLabel,v,enabled&&method!="rbkScreed",k,set)
                                         "value"->{
                                             MoistureText(fieldLabel,v,enabled&&method!="gravimetric"&&method !in rbkMethods,k,set)
                                         }
