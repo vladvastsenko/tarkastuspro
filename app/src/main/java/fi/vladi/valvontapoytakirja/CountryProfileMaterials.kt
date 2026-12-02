@@ -69,6 +69,56 @@ private fun norwegianMapeiOptions(materials:List<MaterialEntry>,entry:MaterialEn
         else->emptyList()
     }
 }
+// SINTEF TG 20671, 20958 and 2101: tables 1 and 3, conditions in section 6.
+// Restrict primers to the documented higher vapour resistance alternatives; other choices remain manual.
+internal const val NORWEGIAN_KIILTO_PDF="https://www.sintefcertification.no/Product/Download/10734"
+internal const val NORWEGIAN_SCHOENOX_PDF="https://www.sintefcertification.no/Product/Download/11695"
+internal const val NORWEGIAN_ARDEX_PDF="https://www.sintefcertification.no/Product/Download/10605"
+private data class NorwegianWetSystem(val maker:String,val source:String,val tg:String,val membranes:List<String>,val options:Map<String,List<String>>)
+private val norwegianWetSystems=listOf(
+    NorwegianWetSystem("Kiilto",NORWEGIAN_KIILTO_PDF,"20671",listOf("Kiilto KeraPro"),mapOf(
+        "pohjuste (primer)" to listOf("Kiilto K1"),
+        "nurkkavahvike / vahvikenauha" to listOf("Kiilto Sisänurkkavahvike","Kiilto Ulkonurkkavahvike","Kiilto KeraSafe saumanauha"),
+        "läpivientivahvike" to listOf("10-16","18-34","34-55","55-75","100-140").map{"Kiilto Läpivientikappale $it mm"},
+        "kaivolaippa / lattiakaivovahvike" to listOf("Kiilto Easy Kaivolaippa","Kiilto Lattiakaivovahvike"),
+        "kiinnityslaasti" to listOf("Kiilto Lightfix"),
+        "elastinen saumausmassa" to listOf("Kiilto Pro Sanitary Silicone")
+    )),
+    NorwegianWetSystem("Schönox",NORWEGIAN_SCHOENOX_PDF,"20958",listOf("Schönox HA PRO"),mapOf(
+        "pohjuste (primer)" to listOf("Schönox SPR"),
+        "nurkkavahvike / vahvikenauha" to listOf("Schönox ST IC","Schönox ST EA","Schönox ST","Schönox ST BT"),
+        "läpivientivahvike" to listOf("Schönox CM","Wetstop C"),
+        "kaivolaippa / lattiakaivovahvike" to listOf("Schönox ST BC1")
+        // TG names the Q series, not individual adhesive products; keep those manual until verified.
+    )),
+    NorwegianWetSystem("ARDEX",NORWEGIAN_ARDEX_PDF,"2101",listOf("Ardex 7+8","Ardex 8+9","Ardex 8+9 LW"),mapOf(
+        "pohjuste (primer)" to listOf("Ardex P2D"),
+        "nurkkavahvike / vahvikenauha" to listOf("Ardex SK 12","Ardex SK 90","Ardex SK 270"),
+        "läpivientivahvike" to listOf("12-22","25-35","40-60","50-80","80-110").map{"Ardex SRM $it mm"},
+        "kaivolaippa / lattiakaivovahvike" to listOf("Ardex STA slukmansjetter"),
+        "kiinnityslaasti" to listOf("Ardex X 7 G Plus","Ardex X 77","Ardex X 77W","Ardex X 77 S","Ardex X 78","Ardex X 32","Ardex S 48","Ardex X 701 F","Ardex X 78 S","Ardex X 90 Outdoor")
+    ))
+)
+private fun norwegianSystems(profile:CountryProfileSnapshot?)=norwegianWetSystems.filter{system->
+    profile?.countryCode=="NO" && profile.references.any{it.url==system.source}
+}
+private fun norwegianSystemForProduct(profile:CountryProfileSnapshot?,name:String)=
+    norwegianSystems(profile).singleOrNull{system->name in system.membranes || system.options.values.any{name in it}}
+private fun norwegianMultiSystemOptions(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
+    val category=entry.category.trim().lowercase(java.util.Locale.ROOT)
+    val systems=norwegianSystems(profile)
+    if(category=="vedeneriste")return if(entry.surface in listOf("Seinä","Lattia"))
+        (if(hasNorwegianMapei(profile))listOf(NORWEGIAN_MAPEI_MEMBRANE)else emptyList())+systems.flatMap{it.membranes}
+        else emptyList()
+    val selected=materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}
+    if(selected.isEmpty() || selected.any{it.surface !in listOf("Seinä","Lattia")})return emptyList()
+    if(selected.all{it.manufacturer=="Mapei" && it.productName==NORWEGIAN_MAPEI_MEMBRANE} && hasNorwegianMapei(profile))return norwegianMapeiOptions(materials,entry)
+    val system=systems.singleOrNull{s->selected.all{it.manufacturer==s.maker && it.productName in s.membranes}}?:return emptyList()
+    // The certificate lists several membranes; a transition between different membranes still needs separate evidence.
+    if(selected.map{it.productName}.distinct().size!=1)return emptyList()
+    if(category=="kaivolaippa / lattiakaivovahvike" && selected.none{it.surface=="Lattia"})return emptyList()
+    return system.options[category].orEmpty()
+}
 internal const val GERMAN_WEBER_822="https://www.de.weber/files/de/2025-05/TM_weber_tec_822_1886_de.pdf?cb=35bffd4a"
 internal const val GERMAN_WEBER_SYSTEM="https://www.de.weber/baustoffe-zur-fliesenverlegung/ausfuehrung-einer-abdichtung-im-verbund-fuer-privat-genutzte-feuchtraeume-im-innenbereich"
 internal const val GERMAN_WEBER_SCOPE="https://www.de.weber/en/tile-fixing-products/waterproofing-coats/webertec-822"
@@ -108,10 +158,12 @@ internal fun localWetManufacturer(profile:CountryProfileSnapshot?):String=when{
     hasGermanWetCatalog(profile)->"ARDEX"
     hasEstonianWetCatalog(profile)->"Kiilto"
     hasNorwegianMapei(profile)->"Mapei"
+    norwegianSystems(profile).isNotEmpty()->norwegianSystems(profile).first().maker
     else->""
 }
 internal fun hasLocalWetCatalog(profile:CountryProfileSnapshot?)=localWetManufacturer(profile).isNotBlank() || hasGermanWeber(profile) || hasGermanSchoenox(profile)
 internal fun localWetProductManufacturer(profile:CountryProfileSnapshot?,name:String):String=when{
+    norwegianSystemForProduct(profile,name)!=null->norwegianSystemForProduct(profile,name)!!.maker
     hasGermanWeber(profile) && name.startsWith("weber.") -> "Weber"
     hasGermanSchoenox(profile) && name.startsWith("SCHÖNOX ") -> "Schönox"
     else -> localWetManufacturer(profile)
@@ -160,7 +212,7 @@ private fun germanWetOptions(materials:List<MaterialEntry>,entry:MaterialEntry):
 internal fun localWetOptions(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
     if(profile?.countryCode=="DE" && hasLocalWetCatalog(profile))return germanMultiSystemOptions(profile,materials,entry)
     if(hasEstonianWetCatalog(profile))return estonianWetOptions(materials,entry)
-    if(hasNorwegianMapei(profile))return norwegianMapeiOptions(materials,entry)
+    if(profile?.countryCode=="NO" && hasLocalWetCatalog(profile))return norwegianMultiSystemOptions(profile,materials,entry)
     // Require explicit Swedish profile. No automatic changes to old records or Finnish catalog.
     if(profile?.countryCode!="SE" || profile.references.none{it.url==SWEDISH_FOIL_GUIDE})return emptyList()
     val category=entry.category.trim().lowercase(java.util.Locale.ROOT)
@@ -195,6 +247,7 @@ internal fun localWetSource(profile:CountryProfileSnapshot?,name:String):String 
     else if(hasGermanSchoenox(profile) && name.startsWith("SCHÖNOX ")) "SCHÖNOX DE · $name · TDB 2023-04-21 · $GERMAN_SCHOENOX_HA · $GERMAN_SCHOENOX_MATRIX"
     else if(hasGermanWetCatalog(profile)) "ARDEX DE · $name · TDB 2026-07-17 · $GERMAN_ARDEX_S1 · $GERMAN_ARDEX_S7 · $GERMAN_TRICOM" +
         (if(name in listOf("ARDEX SK-G","ARDEX SK-B"))" · https://www.ardex.de/produkte/abdichtungen/produktdetails/ardex-sk-g" else "")
+    else if(norwegianSystemForProduct(profile,name)!=null)norwegianSystemForProduct(profile,name)!!.let{"${it.maker} NO · TG ${it.tg} · $name · ${it.source}"}
     else if(hasNorwegianMapei(profile))"Mapei NO · TG 2402 · $name · $NORWEGIAN_MAPEI_TG · $NORWEGIAN_MAPEI_PDF · $NORWEGIAN_MAPEI_FAQ"
     else if(hasEstonianWetCatalog(profile))"Kiilto EE · $name · $ESTONIAN_FIBERGUM · $ESTONIAN_FIBERGUM_SYSTEM"
     else localWetSource(name)
@@ -228,6 +281,7 @@ internal fun localWetReviewNeeded(report:InspectionReport):Boolean {
         it.manufacturer in listOf("Kiilto","ARDEX","Weber","Schönox","Mapei"))}
     if(known.size!=membranes.size || known.map{it.manufacturer}.distinct().size!=1)return true
     val maker=known.first().manufacturer
+    if(report.countryProfile?.countryCode=="NO" && known.map{it.productName}.distinct().size>1)return true
     // A common tile adhesive does not establish a tested transition between S1 and S7.
     if(hasGermanWetCatalog(report.countryProfile)){
         val membranes=entries.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}

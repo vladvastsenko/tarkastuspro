@@ -12,7 +12,7 @@ data class CountryProfileSnapshot(
     val references:List<CountryReference> = emptyList()
 )
 
-internal const val COUNTRY_PROFILE_VERSION="2026-12-02.15"
+internal const val COUNTRY_PROFILE_VERSION="2026-12-02.16"
 internal const val MANUAL_COUNTRY="ZZ"
 internal val europeanCountries="AL AD AM AT AZ BY BE BA BG HR CY CZ DK EE FI FR GE DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH TR UA GB VA".split(" ")
 private fun reference(title:String,url:String,vararg domains:String,kind:String="regulation",note:String="")=CountryReference(title,url,domains.toList(),kind,countryReferenceNotes[note].orEmpty()+pendingCountryReferenceNotes[note].orEmpty())
@@ -41,6 +41,9 @@ private val referenceCatalog=mapOf(
         reference("RBK · Fuktmätningsmanual · Betong & Golvavjämning · version 7 / 7:2","https://www.rbk.nu/ladda-ned/fuktmatningsmanual__36","moisture",kind="guidance"),
         reference("RBK · Flik 28 · 7:2 · 2026-09-01 · correction, uncertainty and final value","https://www.rbk.nu/UserFiles/Fuktmatningsmanualen/Ver-72/Flik_28_ver_72.pdf","moisture",kind="guidance")),
     "NO" to listOf(
+        reference("SINTEF TG 20671 · Kiilto KeraPro · technical approval",NORWEGIAN_KIILTO_PDF,"waterproofing",kind="manufacturer"),
+        reference("SINTEF TG 20958 · Schönox HA PRO · technical approval",NORWEGIAN_SCHOENOX_PDF,"waterproofing",kind="manufacturer"),
+        reference("SINTEF TG 2101 · ARDEX · technical approval",NORWEGIAN_ARDEX_PDF,"waterproofing",kind="manufacturer"),
         reference("SINTEF TG 2402 · Mapegum WPS membransystem",NORWEGIAN_MAPEI_TG,"waterproofing",kind="manufacturer"),
         reference("SINTEF TG 2402 · teknisk dokument",NORWEGIAN_MAPEI_PDF,"waterproofing",kind="manufacturer"),
         reference("Mapei NO · Ofte stilte spørsmål",NORWEGIAN_MAPEI_FAQ,"waterproofing",kind="manufacturer"),
