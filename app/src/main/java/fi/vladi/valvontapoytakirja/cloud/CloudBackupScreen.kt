@@ -89,6 +89,17 @@ fun CloudBackupScreen(onBack: () -> Unit) {
         "it" -> listOf("Sincronizzazione condivisa", "Backup personali", "Si condividono rapporti, foto, clienti, siti e PDF. Impostazioni personali e modelli non sono condivisi.", "Ultima sincronizzazione")
         "de" -> listOf("Gemeinsame Synchronisierung", "Persönliche Sicherungen", "Berichte, Fotos, Kunden, Objekte und PDFs werden geteilt. Persönliche Einstellungen und Vorlagen nicht.", "Letzte Synchronisierung")
         "pl" -> listOf("Wspólna synchronizacja", "Osobiste kopie zapasowe", "Udostępniane są raporty, zdjęcia, klienci, obiekty i PDF. Ustawienia osobiste i szablony nie są udostępniane.", "Ostatnia synchronizacja")
+        "pt" -> listOf("Sincronização partilhada", "Cópias de segurança pessoais", "Relatórios de trabalho, fotografias, clientes, obras e PDF são partilhados. Definições pessoais e modelos não são partilhados.", "Última sincronização")
+        "cs" -> listOf("Sdílená synchronizace", "Osobní zálohy", "Sdílejí se pracovní protokoly, fotografie, objednatelé, stavby a PDF. Osobní nastavení a šablony se nesdílejí.", "Poslední synchronizace")
+        "ro" -> listOf("Sincronizare partajată", "Copii de siguranță personale", "Rapoartele de lucru, fotografiile, clienții, șantierele și PDF-urile sunt partajate. Setările personale și șabloanele nu sunt partajate.", "Ultima sincronizare")
+        "hu" -> listOf("Megosztott szinkronizálás", "Személyes biztonsági mentések", "A munkajegyzőkönyvek, fényképek, megrendelők, helyszínek és PDF-ek megosztottak. A személyes beállítások és sablonok nem megosztottak.", "Utolsó szinkronizálás")
+        "el" -> listOf("Κοινός συγχρονισμός", "Προσωπικά αντίγραφα ασφαλείας", "Κοινοποιούνται εκθέσεις εργασίας, φωτογραφίες, πελάτες, έργα και PDF. Προσωπικές ρυθμίσεις και πρότυπα δεν κοινοποιούνται.", "Τελευταίος συγχρονισμός")
+        "sk" -> listOf("Zdieľaná synchronizácia", "Osobné zálohy", "Zdieľajú sa pracovné protokoly, fotografie, objednávatelia, stavby a PDF. Osobné nastavenia a šablóny sa nezdieľajú.", "Posledná synchronizácia")
+        "bg" -> listOf("Споделено синхронизиране", "Лични резервни копия", "Работните протоколи, снимките, възложителите, обектите и PDF файловете се споделят. Личните настройки и шаблони не се споделят.", "Последно синхронизиране")
+        "hr" -> listOf("Zajednička sinkronizacija", "Osobne sigurnosne kopije", "Dijele se radni izvještaji, fotografije, naručitelji, gradilišta i PDF-ovi. Osobne postavke i predlošci ne dijele se.", "Posljednja sinkronizacija")
+        "sl" -> listOf("Skupna sinhronizacija", "Osebne varnostne kopije", "Delijo se delovna poročila, fotografije, naročniki, gradbišča in PDF-ji. Osebne nastavitve in predloge se ne delijo.", "Zadnja sinhronizacija")
+        "uk" -> listOf("Спільна синхронізація", "Особисті резервні копії", "Робочі звіти, фотографії, замовники, об’єкти та PDF поширюються спільно. Особисті налаштування й шаблони не поширюються.", "Остання синхронізація")
+        "is" -> listOf("Sameiginleg samstilling", "Persónuleg öryggisafrit", "Vinnuskýrslum, ljósmyndum, verkkaupum, verkstöðum og PDF er deilt. Persónulegum stillingum og sniðmátum er ekki deilt.", "Síðasta samstilling")
         else -> listOf("Shared synchronization", "Personal backups", "Work reports, photos, customers, sites and PDFs are shared. Personal settings and templates are not shared.", "Last synchronization")
     }
     var syncStatus by remember(uid, folderUri) { mutableStateOf("") }
@@ -190,6 +201,17 @@ fun CloudBackupScreen(onBack: () -> Unit) {
         "it" -> "Apri cartella PDF condivisa"
         "de" -> "Gemeinsamen PDF-Ordner öffnen"
         "pl" -> "Otwórz wspólny folder PDF"
+        "pt" -> "Abrir pasta de PDF partilhada"
+        "cs" -> "Otevřít sdílenou složku PDF"
+        "ro" -> "Deschideți dosarul PDF partajat"
+        "hu" -> "Megosztott PDF-mappa megnyitása"
+        "el" -> "Άνοιγμα κοινού φακέλου PDF"
+        "sk" -> "Otvoriť zdieľaný priečinok PDF"
+        "bg" -> "Отваряне на споделената папка с PDF"
+        "hr" -> "Otvori zajedničku mapu PDF-a"
+        "sl" -> "Odpri skupno mapo PDF"
+        "uk" -> "Відкрити спільну папку PDF"
+        "is" -> "Opna sameiginlega PDF-möppu"
         else -> "Open shared PDF folder"
     }
     var showPdfBrowser by remember(folderUri) { mutableStateOf(false) }
