@@ -112,6 +112,11 @@ internal fun localWetReviewNeeded(report:InspectionReport):Boolean {
     if(maker.isBlank())return false
     val entries=report.materials
     if(entries.none{it.category.equals("Vedeneriste",true) && it.manufacturer==maker && it.productName in localWetOptions(report.countryProfile,entries,it)})return entries.any{it.localCatalogSource.isNotBlank() || (it.category.equals("Vedeneriste",true) && it.manufacturer==maker && it.productName.isNotBlank())}
+    // A common tile adhesive does not establish a tested transition between S1 and S7.
+    if(hasGermanWetCatalog(report.countryProfile)){
+        val membranes=entries.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}
+        if(membranes.any{it.productName in germanS1} && membranes.any{it.productName==GERMAN_S7_NAME})return true
+    }
     // Any manually recorded or previously selected product outside the current documented choices needs review.
     val knownCategories=setOf("vedeneriste","folielim","pohjuste (primer)","kaivolaippa / lattiakaivovahvike","nurkkavahvike / vahvikenauha",
         "läpivientivahvike","läpivientien tiivistysmassa","kiinnityslaasti","tasoite","seinäsaumaus","lattiasaumaus","elastinen saumausmassa")
