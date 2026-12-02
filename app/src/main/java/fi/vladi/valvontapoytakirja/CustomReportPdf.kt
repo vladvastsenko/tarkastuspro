@@ -10,6 +10,7 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
     filePrefix: String = "custom_", planPins: List<fi.vladi.tarkastuspoytakirja.plans.NumberedPlanPin> = emptyList(),
     includeSharedIdentity: Boolean = true): android.net.Uri {
     require(filePrefix in setOf("custom_", "palokatkopoytakirja_"))
+    val fireReport = isFireDocument(report)
     val settings = fi.vladi.valvontapoytakirja.data.ReportRepository(context).loadSettings()
     val labels = customLabels(report.pdfLanguage.ifBlank { fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context) })
     val pdf = PdfDocument()
@@ -144,12 +145,16 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
                 }
             }
             if (fields.isEmpty()) continue
-            if (s.title.isNotBlank()) line(s.title,true)
+            if (s.title.isNotBlank()) {
+                if (fireReport) space(64f)
+                line(s.title,true)
+            }
             for (f in fields) {
                 if (f.kind == CustomKind.PHOTOS) {
                     photoGrid(f,report.attachments[f.id].orEmpty())
                     continue
                 }
+                if (fireReport) space(44f)
                 line(f.label.ifBlank { labels[25+f.kind.ordinal] },true)
                 val value = report.values[f.id] ?: f.defaultValue
                 if (f.kind == CustomKind.TABLE) table(f,value) else if (f.kind != CustomKind.HEADING && value.isNotBlank()) line(if (f.kind == CustomKind.CHECKBOX) (if (value == "true") "☑" else "☐") else value)

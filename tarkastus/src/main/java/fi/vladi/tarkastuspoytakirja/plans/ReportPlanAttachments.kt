@@ -44,6 +44,7 @@ fun ReportPlanAttachments(
     pages: List<ReportPlanPage>,
     root: String = "tarkastus_reports",
     pins: List<NumberedPlanPin> = emptyList(),
+    onWorkingChange: ((Boolean) -> Unit)? = null,
     onChange: (List<ReportPlanPage>) -> Unit
 ) {
     key(siteId, reportId, root) {
@@ -68,6 +69,11 @@ fun ReportPlanAttachments(
         var pendingUri by rememberSaveable { mutableStateOf<String?>(null) }
         var cameraPath by rememberSaveable { mutableStateOf<String?>(null) }
         var title by rememberSaveable { mutableStateOf("") }
+        val latestWorkingChange by rememberUpdatedState(onWorkingChange)
+        if (onWorkingChange != null) {
+            SideEffect { latestWorkingChange?.invoke(busy || choose || preview != null || attachedPreview != null || editingPage != null || pendingUri != null || cameraPath != null) }
+            DisposableEffect(Unit) { onDispose { latestWorkingChange?.invoke(false) } }
+        }
 
         // A temporary source is removed after page selection or cancellation.
         // Only confirmed page snapshots enter the report storage and ZIP/Drive.

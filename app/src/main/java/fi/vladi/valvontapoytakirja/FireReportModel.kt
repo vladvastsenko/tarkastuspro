@@ -86,7 +86,7 @@ internal fun deleteFireEntry(d: CustomDocument, id: String): CustomDocument {
 }
 internal fun firePin(d: CustomDocument, sectionId: String): PlanPin? =
     d.values[fireFieldId(sectionId,"pin")]?.let { runCatching { fireJson.decodeFromString<PlanPin>(it) }.getOrNull() }
-        ?.takeIf { pin -> pin.valid() && d.planPages.any { it.valid() && it.snapshotName == pin.snapshotName } }
+        ?.takeIf { it.valid() }?.let { pin -> d.planPages.firstOrNull { it.valid() && it.snapshotName == pin.snapshotName }?.pin(pin.x,pin.y) }
 internal fun withFirePin(d: CustomDocument, sectionId: String, pin: PlanPin?): CustomDocument {
     val id = fireFieldId(sectionId,"pin")
     require(pin == null || (pin.valid() && d.planPages.any { it.valid() && it.snapshotName == pin.snapshotName }))
@@ -192,7 +192,14 @@ internal fun firePdfProjection(d: CustomDocument): CustomDocument {
         })
     }
     val notice = CustomSection("notice", "", listOf(CustomField(id="notice/warning", label=l.getValue("warning"), kind=CustomKind.HEADING)))
-    return d.copy(template=d.template.copy(title=l.getValue("title"), sections=sections+notice), values=values)
+    val signature = sections.firstOrNull { it.id == "project" }?.fields?.firstOrNull { fireFieldKey(it) == "signature" }
+    val ordered = sections.map { section ->
+        val title = section.title
+        section.copy(fields=section.fields.filter { fireFieldKey(it) != "signature" }.map { field ->
+            if (field.kind == CustomKind.PHOTOS && isFireEntry(section)) field.copy(label="$title · ${field.label}") else field
+        })
+    } + notice + listOfNotNull(signature?.let { CustomSection("final-signature","",listOf(it)) })
+    return d.copy(template=d.template.copy(title=l.getValue("title"), sections=ordered), values=values)
 }
 
 // A signed observation snapshot must not silently survive changes to its content.
@@ -228,6 +235,7 @@ internal fun reviseFireDocument(before: CustomDocument, after: CustomDocument): 
 internal fun validateFireReferences(d: CustomDocument) {
     if (!isFireDocument(d)) return
     require(d.template.sections.count { it.id == "project" } == 1)
+    require(d.planPages.all { it.valid() && (it.annotatedSnapshotName.isBlank() || it.annotationName() != null) })
     require(d.template.sections.map { it.id }.distinct().size == d.template.sections.size)
     val ids = d.template.sections.flatMap { it.fields }.map { it.id }
     require(ids.distinct().size == ids.size)

@@ -158,4 +158,24 @@ class FireReportTest {
             validateFireReferences(duplicate.copy(values=duplicate.values+(fireFieldId(last,"number") to "1")))
         }
     }
+    @Test fun etaLinksAreReferencesAndEiContradictionsAreFlagged() {
+        assertTrue(fireCatalogReferences("Sewatek","SWT-105").single().title.contains("2026-06-04"))
+        assertTrue(fireCatalogReferences("Bison","Fireplace sealant").isEmpty())
+        val d=newFireDocument("en")
+        val id=d.template.sections.last().id
+        val values=mapOf("manufacturer" to "Soudal","product" to "Firecryl FR","eta" to "ETA 13/0335",
+            "requiredEi" to "EI 90","documentedEi" to "EI 60 U/C").mapKeys { fireFieldId(id,it.key) }
+        val test=d.copy(values=d.values+values)
+        val issues=fireEvidenceIssues(test,id)
+        assertTrue("linearEta" in issues)
+        assertTrue("eiBelow" in issues)
+        assertTrue("etaDetail" in issues)
+    }
+    @Test fun signatureIsLastAndPhotoLabelsIdentifyThePassage() {
+        val d=newFireDocument("en")
+        val projection=firePdfProjection(d)
+        assertEquals("final-signature",projection.template.sections.last().id)
+        assertFalse(projection.template.sections.first().fields.any { fireFieldKey(it)=="signature" })
+        assertTrue(projection.template.sections[1].fields.single { fireFieldKey(it)=="before" }.label.contains("#1"))
+    }
 }
