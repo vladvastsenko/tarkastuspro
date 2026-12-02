@@ -1,6 +1,38 @@
 package fi.vladi.valvontapoytakirja
 // Short authored summaries of open regulations. Snapshots retain the original translations.
 internal val countryReferenceNotes=mapOf(
+    "deArdexS1" to mapOf(
+        "en" to "W0-I/W1-I walls and floors; W2-I walls only, without additional chemical load. Not for walk-in shower floors. At least two coats, total dry film 0.5 mm; 1.2 kg/m². Verify substrate and drain detail.",
+        "fi" to "W0-I/W1-I seinät ja lattiat; W2-I vain seinät ilman lisäkemikaalirasitusta. Ei esteettömän suihkun lattiaan. Vähintään kaksi kerrosta, kuivakalvo yhteensä 0,5 mm; 1,2 kg/m². Tarkista alusta ja kaivoliitos.",
+        "ru" to "W0-I/W1-I: стены и пол; W2-I: только стены без дополнительной химической нагрузки. Не для пола душевой без поддона. Не менее двух слоёв, сухая плёнка суммарно 0,5 мм; 1,2 кг/м². Проверьте основание и узел трапа.",
+        "sv" to "W0-I/W1-I väggar och golv; W2-I endast väggar utan extra kemisk belastning. Inte för golv i dusch utan kar. Minst två skikt, totalt 0,5 mm torrfilm; 1,2 kg/m². Kontrollera underlag och brunnsanslutning.",
+        "nb" to "W0-I/W1-I vegger og gulv; W2-I bare vegger uten ekstra kjemisk belastning. Ikke for dusjgulv uten kar. Minst to strøk, totalt 0,5 mm tørrfilm; 1,2 kg/m². Kontroller underlag og slukdetalj.",
+        "da" to "W0-I/W1-I vægge og gulve; W2-I kun vægge uden ekstra kemisk belastning. Ikke til gulv i bruseniche uden kar. Mindst to lag, samlet 0,5 mm tørfilm; 1,2 kg/m². Kontrollér underlag og afløbsdetalje.",
+        "et" to "W0-I/W1-I seinad ja põrandad; W2-I ainult seinad ilma täiendava keemilise koormuseta. Ei sobi aluseta duši põrandale. Vähemalt kaks kihti, kuivkiht kokku 0,5 mm; 1,2 kg/m². Kontrolli aluspinda ja trapiliidet.",
+        "lv" to "W0-I/W1-I sienas un grīdas; W2-I tikai sienas bez papildu ķīmiskās slodzes. Ne dušas grīdai bez paliktņa. Vismaz divi slāņi, sausā plēve kopā 0,5 mm; 1,2 kg/m². Pārbaudiet pamatni un trapu.",
+        "lt" to "W0-I/W1-I sienos ir grindys; W2-I tik sienos be papildomos cheminės apkrovos. Netinka dušo be padėklo grindims. Bent du sluoksniai, sausas sluoksnis iš viso 0,5 mm; 1,2 kg/m². Patikrinkite pagrindą ir trapo mazgą.",
+        "fr" to "W0-I/W1-I murs et sols ; W2-I murs uniquement, sans charge chimique supplémentaire. Pas pour le sol des douches de plain-pied. Au moins deux couches, film sec total 0,5 mm ; 1,2 kg/m². Vérifier support et raccord de siphon.",
+        "es" to "W0-I/W1-I paredes y suelos; W2-I solo paredes sin carga química adicional. No para suelos de duchas a ras. Al menos dos capas, película seca total 0,5 mm; 1,2 kg/m². Verificar soporte y sumidero.",
+        "it" to "W0-I/W1-I pareti e pavimenti; W2-I solo pareti senza ulteriore carico chimico. Non per pavimenti di docce a filo. Almeno due strati, film secco totale 0,5 mm; 1,2 kg/m². Verificare supporto e scarico.",
+        "de" to "W0-I/W1-I Wand und Boden; W2-I nur Wand ohne zusätzliche chemische Belastung. Nicht für bodengleiche Duschen am Boden. Mindestens zwei Aufträge, insgesamt 0,5 mm Trockenschicht; 1,2 kg/m². Untergrund und Ablaufdetail prüfen.",
+        "pl" to "W0-I/W1-I ściany i podłogi; W2-I tylko ściany bez dodatkowego obciążenia chemicznego. Nie na podłogi pryszniców bez brodzika. Co najmniej dwie warstwy, łącznie 0,5 mm suchej powłoki; 1,2 kg/m². Sprawdzić podłoże i odpływ."
+    ),
+    "deArdexS7" to mapOf(
+        "en" to "W0-I–W3-I, W3-I without additional chemical load. Total dry film ≥2 mm in ≥2 coats. Approx. 2.5 kg powder/m²; do not treat powder mass as liquid volume.",
+        "fi" to "W0-I–W3-I, W3-I ilman lisäkemikaalirasitusta. Kuivakalvo yhteensä ≥2 mm, ≥2 kerrosta. Noin 2,5 kg jauhetta/m²; jauheen massaa ei käsitellä nestetilavuutena.",
+        "ru" to "W0-I–W3-I, W3-I без дополнительной химической нагрузки. Сухой слой суммарно ≥2 мм, ≥2 слоя. Около 2,5 кг порошка/м²; массу порошка нельзя считать объёмом жидкости.",
+        "sv" to "W0-I–W3-I, W3-I utan extra kemisk belastning. Totalt ≥2 mm torrfilm i ≥2 skikt. Cirka 2,5 kg pulver/m²; pulvermassa är inte vätskevolym.",
+        "nb" to "W0-I–W3-I, W3-I uten ekstra kjemisk belastning. Totalt ≥2 mm tørrfilm i ≥2 strøk. Ca. 2,5 kg pulver/m²; pulvermasse er ikke væskevolum.",
+        "da" to "W0-I–W3-I, W3-I uden ekstra kemisk belastning. Samlet ≥2 mm tørfilm i ≥2 lag. Ca. 2,5 kg pulver/m²; pulvermasse er ikke væskevolumen.",
+        "et" to "W0-I–W3-I, W3-I ilma täiendava keemilise koormuseta. Kuivkiht kokku ≥2 mm, ≥2 kihti. Umbes 2,5 kg pulbrit/m²; pulbri mass ei ole vedeliku maht.",
+        "lv" to "W0-I–W3-I, W3-I bez papildu ķīmiskās slodzes. Sausā plēve kopā ≥2 mm, ≥2 slāņi. Aptuveni 2,5 kg pulvera/m²; pulvera masa nav šķidruma tilpums.",
+        "lt" to "W0-I–W3-I, W3-I be papildomos cheminės apkrovos. Sausas sluoksnis iš viso ≥2 mm, ≥2 sluoksniai. Apie 2,5 kg miltelių/m²; masė nėra skysčio tūris.",
+        "fr" to "W0-I–W3-I, W3-I sans charge chimique supplémentaire. Film sec total ≥2 mm en ≥2 couches. Env. 2,5 kg de poudre/m² ; la masse de poudre n’est pas un volume liquide.",
+        "es" to "W0-I–W3-I, W3-I sin carga química adicional. Película seca total ≥2 mm en ≥2 capas. Aprox. 2,5 kg de polvo/m²; la masa no es volumen líquido.",
+        "it" to "W0-I–W3-I, W3-I senza ulteriore carico chimico. Film secco totale ≥2 mm in ≥2 strati. Circa 2,5 kg di polvere/m²; la massa non è volume liquido.",
+        "de" to "W0-I–W3-I, W3-I ohne zusätzliche chemische Belastung. Gesamttrockenschicht ≥2 mm in ≥2 Aufträgen. Ca. 2,5 kg Pulver/m²; Pulvermasse ist kein Flüssigkeitsvolumen.",
+        "pl" to "W0-I–W3-I, W3-I bez dodatkowego obciążenia chemicznego. Łączna sucha powłoka ≥2 mm w ≥2 warstwach. Około 2,5 kg proszku/m²; masa proszku nie jest objętością cieczy."
+    ),
     "fiWet" to mapOf(
         "en" to "Check that the wet-room floor drains towards the floor drain and that the waterproofing connection to the drain is watertight (section 29). No universal slope ratio is inferred.",
         "fi" to "Tarkista, että märkätilan lattia viettää lattiakaivoon ja vedeneristeen kaivoliitos on tiivis (§ 29). Yleistä kaatosuhdetta ei johdeta tästä.",
