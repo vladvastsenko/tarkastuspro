@@ -82,4 +82,49 @@ class EuropeanLanguageDraftsTest {
         assertEquals(21,pendingPortugueseUserGuide.lines().filter{it.isNotBlank()}.size)
         assertTrue(pendingPortugueseUserGuide.lines().filter{it.isNotBlank()}.all{it.split("|").size==2})
     }
+
+    @Test fun preparedLocaleLookupUsesRealTranslationsWithoutChangingActiveMenu(){
+        for(locale in pendingEuropeanLanguageNames.keys){
+            assertEquals(locale,pendingCountryTranslations.getValue(locale).split("|"),countryWords(locale))
+            assertEquals(locale,pendingCustomTranslations.getValue(locale).split("|"),customLabels(locale))
+            assertEquals(locale,fireLabelKeys.zip(pendingFireTranslations.getValue(locale).split("|")).toMap(),fireLabels(locale))
+            assertEquals(locale,moistureKeys.zip(pendingMoistureTranslations.getValue(locale).split("|")).toMap(),moistureLabels(locale))
+            val groups=pendingInspectionDictionaries.getValue(locale)
+            assertEquals(groups.getValue("ReportTypes").getValue("inspection"),fi.vladi.tarkastuspoytakirja.model.ReportTypes.title("inspection",locale))
+            assertEquals(groups.getValue("PhotoCategories").getValue(""),fi.vladi.tarkastuspoytakirja.model.PhotoCategories.text("",locale))
+            assertEquals(groups.getValue("MeasurementLabels").getValue("unit"),fi.vladi.tarkastuspoytakirja.model.MeasurementLabels.text("unit",locale))
+            assertEquals(groups.getValue("ChecklistLabels").getValue("pass"),fi.vladi.tarkastuspoytakirja.model.ChecklistLabels.text("pass",locale))
+            assertEquals(groups.getValue("FollowUpLabels").getValue("verified"),fi.vladi.tarkastuspoytakirja.model.FollowUpLabels.text("verified",locale))
+            val captions=pendingPdfCaptionsByLanguage.getValue(locale)
+            for((key,value) in captions)assertEquals(locale+" "+key,value,fi.vladi.valvontapoytakirja.pdf.PdfLabels(locale).text(key))
+            assertEquals("Custom product 123",fi.vladi.valvontapoytakirja.pdf.ProductDisplay.name("Custom product 123",locale))
+            val translated=fi.vladi.valvontapoytakirja.pdf.ProductDisplay.name("Kiilto TEST Saniteettisilikoni",locale)
+            assertTrue(locale,translated.startsWith("Kiilto TEST "))
+            assertFalse(locale,translated.endsWith("Saniteettisilikoni"))
+            assertTrue(locale,localBackupLabels(locale).all{it.isNotBlank()})
+            val plan=fi.vladi.tarkastuspoytakirja.plans.planLabels(locale)
+            assertTrue(locale,plan.error.contains("50 MB"))
+            assertNotEquals("Add plan",plan.add)
+            assertEquals(pendingGuideAndCatalogLabels.getValue(locale).materialReview,localWetReviewNotice(locale))
+        }
+    }
+
+    @Test fun newSnapshotsRetainAll25NoteTranslations(){
+        val languages=AppLanguage.supported+pendingEuropeanLanguageNames.keys
+        assertEquals(25,languages.size)
+        assertEquals(countryReferenceNotes.keys,pendingCountryReferenceNotes.keys)
+        for((key,notes) in pendingCountryReferenceNotes){
+            assertEquals(key,pendingEuropeanLanguageNames.keys,notes.keys)
+            assertTrue(key,notes.values.all{it.isNotBlank()})
+        }
+        val snapshot=newCountrySnapshot("DE","waterproofing")
+        for(ref in snapshot.references.filter{it.notes.isNotEmpty()}){
+            assertEquals(languages,ref.notes.keys)
+        }
+        for(locale in pendingEuropeanLanguageNames.keys){
+            val lines=countrySummary(snapshot,locale)
+            assertTrue(locale,lines.contains(pendingCountryReferenceNotes.getValue("deDispersionWall").getValue(locale)))
+            assertTrue(locale,lines.contains(pendingCountryReferenceNotes.getValue("deArdexS1").getValue(locale)))
+        }
+    }
 }
