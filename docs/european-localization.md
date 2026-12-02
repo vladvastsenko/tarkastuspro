@@ -5,9 +5,9 @@ Additional locale IDs (ISO language codes, not construction-country codes):
 
 | Code | Native name | Country / general report / firestop / moisture dictionaries | Shared Android inspection UI | Pro Android UI | PDF captions / other runtime strings |
 |---|---|---|---|---|---|
-| pt | Português | draft complete | draft complete | pending | pending |
-| cs | Čeština | draft complete | draft complete | pending | pending |
-| ro | Română | draft complete | draft complete | pending | pending |
+| pt | Português | draft complete | draft complete | draft complete | core PDF captions and offline guide drafted; additional runtime strings pending |
+| cs | Čeština | draft complete | draft complete | draft complete | supplementary report labels drafted; PDF captions and guide pending |
+| ro | Română | draft complete | draft complete | draft complete | supplementary report labels drafted; PDF captions and guide pending |
 | hu | Magyar | draft complete | pending | pending | pending |
 | el | Ελληνικά | draft complete | pending | pending | pending |
 | sk | Slovenčina | draft complete | pending | pending | pending |
@@ -39,3 +39,7 @@ They contain 229 entries per locale, 2,519 in total. Staged shared Android XML i
 ## Verification status
 
 Dictionary count and non-empty values verified for all 11 draft languages. For three shared XML drafts the English keys/order and positional format placeholders were checked when generating files. Added JUnit regression tests and a staged-resource audit. No full Android CI result or actual PDF rendering confirmed yet. Current selectable languages: 14. Target: 25.
+
+## Update: 2026-12-02 — second translation stage
+
+Portuguese, Czech and Romanian now have staged XML in both modules, 421 keys each (1,263 across the three languages). Shared resources for the remaining eight locales are still pending. All eleven pending locales have the five additional shared inspection dictionaries (42 keys per locale, 462 total) and guide-reminder/catalog warning captions (10 per locale, 110 total). Portuguese has all 89 unique keys in the two PdfLabels maps and 21 offline guide sections drafted. The guide deliberately avoids repeating potentially outdated claims about verification and subscription availability; actual runtime behavior must be checked before activation. Draft dictionaries are not wired into the runtime, and no new locale is selectable. Other hard-coded PDF/plan/product labels still require inventory and translation; no claim of complete PDF rendering or full semantic review. Existing 14 languages remain active. New JUnit coverage and source checks protect staged keys. No APK assembled.
