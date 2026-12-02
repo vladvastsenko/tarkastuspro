@@ -150,7 +150,7 @@ object ReportPdfGenerator {
     
             report.planPages.filter { it.valid() }.distinctBy { it.snapshotName }.forEach { attachment ->
                 val bitmap = fi.vladi.tarkastuspoytakirja.plans.PlanPinStore.loadDisplay(context, report.id, attachment, root = "reports")
-                try { writer.planPage(attachment.title, attachment.page, bitmap, language) }
+                try { writer.planPage(attachment.title, attachment.page, bitmap, language, attachment.comment) }
                 finally { bitmap?.recycle() }
             }
             writer.finish()
@@ -460,7 +460,7 @@ object ReportPdfGenerator {
             return lines
         }
 
-        fun planPage(name: String, index: Int, bitmap: Bitmap?, language: String) {
+        fun planPage(name: String, index: Int, bitmap: Bitmap?, language: String, comment: String) {
             nextPage()
             val planLabels = fi.vladi.tarkastuspoytakirja.plans.planLabels(language)
             title(planLabels.plans)
@@ -468,6 +468,7 @@ object ReportPdfGenerator {
             y += 14f
             if (bitmap == null) {
                 drawWrapped(planLabels.error, bodyPaint, 14f)
+                if (comment.isNotBlank()) drawWrapped(fi.vladi.tarkastuspoytakirja.plans.planCardLabels(language).comment + ": " + comment, bodyPaint, 14f)
                 return
             }
             val scale = minOf((pageWidth - 2 * margin) / bitmap.width,
@@ -477,6 +478,7 @@ object ReportPdfGenerator {
             val left = (pageWidth - width) / 2f
             page.canvas.drawBitmap(bitmap, null, RectF(left, y, left + width, y + height), imagePaint)
             y += height + 12f
+            if (comment.isNotBlank()) drawWrapped(fi.vladi.tarkastuspoytakirja.plans.planCardLabels(language).comment + ": " + comment, bodyPaint, 14f)
         }
 
         fun finish() {
