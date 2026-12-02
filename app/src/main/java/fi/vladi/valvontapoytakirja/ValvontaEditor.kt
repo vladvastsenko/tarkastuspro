@@ -1084,6 +1084,7 @@ private fun localizedMaterialValue(value: String): String {
         "lattia" to listOf("Пол", "Floor", "Golv", "Põrand", "Grindys", "Grīda", "Gulv", "Gulv"),
         "lattiat" to listOf("Полы", "Floors", "Golv", "Põrandad", "Grindys", "Grīdas", "Gulv", "Gulve")
     )
+    fi.vladi.tarkastuspoytakirja.model.EuropeanReportText.caption(language,value)?.let{return it}
     val index = when (language) { "ru" -> 0; "en" -> 1; "sv" -> 2; "et" -> 3; "lt" -> 4; "lv" -> 5; "nb" -> 6; "da" -> 7; else -> return value }
     return labels[value.trim().lowercase()]?.getOrNull(index) ?: value
 }
