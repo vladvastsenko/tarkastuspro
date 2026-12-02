@@ -46,7 +46,7 @@ internal val moistureMaterialSources=linkedMapOf(
 
 /** A reference is deliberately selected by a specialist after checking the linked instructions. */
 internal fun moistureApplyReference(d:CustomDocument,id:String,ref:MoistureLimitReference):CustomDocument {
-    require(!ref.historical && moistureValue(d,id,"unit")=="rh")
+    require(!ref.historical && moistureValue(d,id,"unit")=="rh" && permitsFinnishProductCatalog(d.countryProfile))
     val source=listOf(ref.name,ref.conditions,ref.url,"2026-12-02").filter(String::isNotBlank).joinToString("\n")
     return d.copy(values=d.values+mapOf(moistureId(id,"limit") to ref.rh.toString(),moistureId(id,"scope") to ref.operator,moistureId(id,"source") to source)-moistureId(id,"reviewed")-moistureId(id,"assessmentDepth"))
 }

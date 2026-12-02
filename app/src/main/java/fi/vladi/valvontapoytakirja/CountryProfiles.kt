@@ -54,3 +54,16 @@ internal fun countrySummary(snapshot:CountryProfileSnapshot,language:String):Lis
 // No universal legal pass/fail, no country-derived numerical limits. Existing unassigned records retain their original behaviour.
 internal fun permitsFinnishProductCatalog(snapshot:CountryProfileSnapshot?):Boolean =
     snapshot==null || snapshot.countryCode=="FI"
+
+internal fun newCountrySnapshot(code:String,domain:String)=countrySnapshot(code.ifBlank{MANUAL_COUNTRY},domain)!!
+internal fun changeValvontaCountry(report:fi.vladi.valvontapoytakirja.model.InspectionReport,profile:CountryProfileSnapshot):fi.vladi.valvontapoytakirja.model.InspectionReport {
+    if(report.countryProfile==profile)return report
+    return report.copy(countryProfile=profile,inspectionResult="",signatureStrokes=emptyList(),signatureImagePath="",
+        waterproofingSpecProductKey="",waterproofingSpecSource="",
+        wallRequiredWaterproofingConsumptionPerM2="",floorRequiredWaterproofingConsumptionPerM2="",
+        wallRequiredMinimumThicknessMm="",floorRequiredMinimumThicknessMm="")
+}
+internal fun changeFireCountry(report:CustomDocument,profile:CountryProfileSnapshot):CustomDocument =
+    if(report.countryProfile==profile)report else reviseFireDocument(report,report.copy(countryProfile=profile))
+internal fun changeMoistureCountry(report:CustomDocument,profile:CountryProfileSnapshot):CustomDocument =
+    if(report.countryProfile==profile)report else moistureRevise(report,report.copy(countryProfile=profile))

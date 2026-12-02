@@ -129,7 +129,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
         busy = true
         scope.launch {
             try {
-                val value = newMoisture(language)
+                val value = newMoisture(language).copy(countryProfile=newCountrySnapshot(repository.loadSettings().defaultCountryCode,"moisture"))
                 persist(value)
                 open(value)
             } catch (_: Exception) { message = common[24] }
@@ -184,7 +184,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
             confirmButton={TextButton(onClick={update{deleteMoistureReading(it,id)};reading="";deleteReading=null}){Text(common[17])}},
             dismissButton={TextButton(onClick={deleteReading=null}){Text(common[16])}})
     }
-    pendingReference?.let { (id,ref) ->
+    pendingReference?.takeIf{permitsFinnishProductCatalog(draft?.countryProfile)}?.let { (id,ref) ->
         AlertDialog(onDismissRequest={pendingReference=null},title={Text(l.getValue("applyReference"))},
             text={Column{Text(ref.name+" "+(if(ref.operator=="inclusive")"≤" else "<")+" "+ref.rh+"% RH");Text(ref.conditions);Text(l.getValue("warning"))
                 TextButton(onClick={runCatching{uriHandler.openUri(ref.url)}}){Text(l.getValue("source"))}}},
@@ -242,6 +242,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
         }else{
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
                 MoistureChoice(stringResource(R.string.language),AppLanguage.flaggedLabel(d.pdfLanguage),AppLanguage.options.map{it.first to AppLanguage.flaggedLabel(it.first)},enabled){v->update{it.copy(pdfLanguage=v)}}
+                CountryReportProfile(d.countryProfile,"moisture",enabled){profile->update{changeMoistureCountry(it,profile)}}
                 Text(l.getValue("warning"),style=MaterialTheme.typography.bodySmall)
                 val customers=remember(repository){repository.listCustomers()}
                 val sites=remember(repository,d.customerId){repository.listSites(d.customerId.takeIf{it.isNotBlank()})}
@@ -329,8 +330,8 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                         }
                                         "limit"->{
                                             var showCatalog by rememberSaveable(id){mutableStateOf(false)}
-                                            OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={showCatalog=!showCatalog}){Text(l.getValue("catalog")+(if(showCatalog)" ▴" else " ▾"))}
-                                            if(showCatalog)moistureLimitReferences.forEach{ref->
+                                            if(permitsFinnishProductCatalog(d.countryProfile))OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={showCatalog=!showCatalog}){Text(l.getValue("catalog")+(if(showCatalog)" ▴" else " ▾"))}
+                                            if(showCatalog && permitsFinnishProductCatalog(d.countryProfile))moistureLimitReferences.forEach{ref->
                                                     TextButton(onClick={runCatching{uriHandler.openUri(ref.url)}}){Text(ref.name+" "+(if(ref.operator=="inclusive")"≤" else "<")+" "+ref.rh+"% RH")}
                                                     if(!ref.historical)OutlinedButton(enabled=enabled,onClick={pendingReference=id to ref}){Text(l.getValue("applyReference"))}
                                                 }
@@ -338,7 +339,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                         }
                                         "source"->{
                                             MoistureText(l.getValue(k),v,enabled,k,set)
-                                            moistureMaterialSources.forEach{(name,url)->TextButton(onClick={runCatching{uriHandler.openUri(url)}}){Text(name)}}
+                                            if(permitsFinnishProductCatalog(d.countryProfile))moistureMaterialSources.forEach{(name,url)->TextButton(onClick={runCatching{uriHandler.openUri(url)}}){Text(name)}}
                                         }
                                         "photos"->{Text(l.getValue(k));CustomPhotos(d.attachments[moistureId(id,k)].orEmpty(),store,{names->update{it.copy(attachments=it.attachments+(moistureId(id,k) to names))}},{message=common[24]},common,{started->imports=(imports+if(started)1 else -1).coerceAtLeast(0)})}
                                         else->MoistureText(l.getValue(k),v,enabled,k,set)

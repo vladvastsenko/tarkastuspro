@@ -142,7 +142,9 @@ internal fun ValvontaApp(
 
     fun applySettingsSnapshot(report: InspectionReport): InspectionReport {
         val onlyInspector = inspectors.singleOrNull()
-        return report.copy(
+        val profile=newCountrySnapshot(appSettings.defaultCountryCode,"waterproofing")
+        val configured=if(report.countryProfile!=null && report.countryProfile!=profile)changeValvontaCountry(report,profile)else report.copy(countryProfile=profile)
+        return configured.copy(
             inspectorName = onlyInspector?.name ?: appSettings.inspectorName.ifBlank { report.inspectorName },
             inspectorCertificateNumber = onlyInspector?.certificateNumber ?: appSettings.inspectorCertificateNumber.ifBlank { report.inspectorCertificateNumber },
             inspectorPhone = onlyInspector?.phone ?: appSettings.inspectorPhone.ifBlank { report.inspectorPhone },
@@ -526,6 +528,8 @@ private fun EditorScreen(
         val reportLanguage = report.pdfLanguage.ifBlank {
             AppLanguage.selected(pdfContext)
         }
+        CountryReportProfile(report.countryProfile,"waterproofing"){profile->onChange(changeValvontaCountry(report,profile))}
+        val finnishCatalog=permitsFinnishProductCatalog(report.countryProfile)
         if (inspectors.size > 1) {
             var inspectorMenuExpanded by remember(report.id) { mutableStateOf(false) }
             Text(stringResource(R.string.report_inspector_title), fontWeight = FontWeight.SemiBold)
@@ -693,8 +697,8 @@ private fun EditorScreen(
         Field(stringResource(R.string.loc2_substrate_moisture), report.substrateMoisturePercent) { onChange(report.copy(substrateMoisturePercent = it)) }
 
         SectionTitle(stringResource(R.string.loc_materials))
-        Text(stringResource(R.string.loc4_family_hint))
-        val knownFamilyManufacturers = MaterialCatalog.manufacturersFor("vedeneriste")
+        if(finnishCatalog)Text(stringResource(R.string.loc4_family_hint))
+        val knownFamilyManufacturers = if(finnishCatalog)MaterialCatalog.manufacturersFor("vedeneriste")else emptyList()
         val familyManufacturer = report.materials.firstOrNull {
             isWaterproofingFamilyCategory(it.category) && it.manufacturer in knownFamilyManufacturers
         }?.manufacturer.orEmpty()
@@ -735,8 +739,8 @@ private fun EditorScreen(
         }
 
         // Clean up legacy reports that may contain products from another manufacturer.
-        LaunchedEffect(report.id, familyManufacturer, report.materials) {
-            if (familyManufacturer.isNotBlank()) {
+        LaunchedEffect(report.id, familyManufacturer, report.materials,finnishCatalog) {
+            if (finnishCatalog && familyManufacturer.isNotBlank()) {
                 val normalizedMaterials = report.materials.map { item ->
                     if (isWaterproofingFamilyCategory(item.category)) {
                         val validProduct = MaterialCatalog.productsFor(
@@ -765,7 +769,8 @@ private fun EditorScreen(
 
         // Apply manufacturer figures when the selected membrane product changes.
         // User edits remain intact until a different product is selected.
-        LaunchedEffect(report.id, waterproofingSpecKey, report.waterproofingSpecProductKey) {
+        LaunchedEffect(report.id, waterproofingSpecKey, report.waterproofingSpecProductKey,finnishCatalog) {
+            if(!finnishCatalog)return@LaunchedEffect
             if (waterproofingSpecKey.isNotBlank() &&
                 waterproofingSpecKey != report.waterproofingSpecProductKey
             ) {
@@ -793,6 +798,7 @@ private fun EditorScreen(
                 material = material,
                 familyManufacturer = familyManufacturer,
                 isFamilyAnchor = index == familyAnchorIndex,
+                useCatalog=finnishCatalog,
                 onChange = { changed ->
                     val updatedMaterials = report.materials.toMutableList()
                     updatedMaterials[index] = changed
@@ -1069,18 +1075,19 @@ private fun MaterialCard(
     material: MaterialEntry,
     familyManufacturer: String,
     isFamilyAnchor: Boolean,
+    useCatalog:Boolean=true,
     onChange: (MaterialEntry) -> Unit,
     onRemove: () -> Unit
 ) {
     var expanded by remember(material.id) { mutableStateOf(false) }
     var manufacturerExpanded by remember(material.id) { mutableStateOf(false) }
-    val isFamilyMaterial = isWaterproofingFamilyCategory(material.category)
+    val isFamilyMaterial = useCatalog && isWaterproofingFamilyCategory(material.category)
     val lockedFamilyManufacturer = familyManufacturer.isNotBlank() && isFamilyMaterial
     val effectiveManufacturer = if (lockedFamilyManufacturer) familyManufacturer else material.manufacturer
-    val manufacturers = MaterialCatalog.manufacturersFor(material.category).let { options ->
+    val manufacturers = (if(useCatalog)MaterialCatalog.manufacturersFor(material.category)else emptyList()).let { options ->
         if (lockedFamilyManufacturer && !isFamilyAnchor) listOf(familyManufacturer) else options
     }
-    val productOptions = MaterialCatalog.productsFor(material.category, effectiveManufacturer)
+    val productOptions = if(useCatalog)MaterialCatalog.productsFor(material.category, effectiveManufacturer)else emptyList()
     val selectedProductName = material.productName.takeIf { name ->
         productOptions.any { it.name == name }
     }.orEmpty()

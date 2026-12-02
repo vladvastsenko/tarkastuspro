@@ -210,12 +210,12 @@ internal fun reviseFireDocument(before: CustomDocument, after: CustomDocument): 
     val signatureKey = "project/signature"
     val oldAttachments = before.attachments - signatureKey
     val newAttachments = after.attachments - signatureKey
-    val materialChanged = before.values != after.values || before.template != after.template ||
+    val materialChanged = before.countryProfile != after.countryProfile || before.values != after.values || before.template != after.template ||
         before.planPages != after.planPages || oldAttachments != newAttachments ||
         before.customerId != after.customerId || before.siteId != after.siteId || before.inspectorId != after.inspectorId
     if (!materialChanged) return after
     var next = after.copy(attachments=after.attachments - signatureKey)
-    val projectChanged = before.values.filterKeys { it.startsWith("project/") && it != "project/nextNumber" } !=
+    val projectChanged = before.countryProfile != after.countryProfile || before.values.filterKeys { it.startsWith("project/") && it != "project/nextNumber" } !=
         after.values.filterKeys { it.startsWith("project/") && it != "project/nextNumber" } ||
         before.customerId != after.customerId || before.siteId != after.siteId || before.inspectorId != after.inspectorId
     val changedPlans = before.planPages != after.planPages

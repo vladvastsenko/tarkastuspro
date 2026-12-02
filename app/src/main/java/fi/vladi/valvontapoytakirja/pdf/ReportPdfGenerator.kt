@@ -45,6 +45,9 @@ object ReportPdfGenerator {
         val writer = PdfWriter(document, settings.logoPath, settings.headerText, settings.footerText, totalPages, language)
 
             writer.title("VALVONTAPÖYTÄKIRJA")
+            report.countryProfile?.let{profile->
+                writer.field(fi.vladi.valvontapoytakirja.countryWords(language)[0],fi.vladi.valvontapoytakirja.countrySummary(profile,language).joinToString("\n"),translateLabel=false)
+            }
             if (report.folderPath.isNotBlank()) {
                 writer.field("Kansio / alikansio", report.folderPath)
             }

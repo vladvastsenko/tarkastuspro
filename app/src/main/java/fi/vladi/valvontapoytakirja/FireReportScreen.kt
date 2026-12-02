@@ -124,7 +124,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
         busy = true
         scope.launch {
             try {
-                val value = if (template == null) newFireDocument(language) else newFireFromTemplate(template,language)
+                val value = (if (template == null) newFireDocument(language) else newFireFromTemplate(template,language)).copy(countryProfile=newCountrySnapshot(repository.loadSettings().defaultCountryCode,"fire"))
                 persist(value)
                 open(value)
             } catch (_: Exception) { message = common[24] }
@@ -282,6 +282,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                     AppLanguage.options.map { it.first to AppLanguage.flaggedLabel(it.first) }, !busy) { value ->
                     update { it.copy(pdfLanguage = value) }
                 }
+                CountryReportProfile(d.countryProfile,"fire",!busy && imports==0 && !planWorking){profile->update{changeFireCountry(it,profile)}}
                 Text(l.getValue("warning"), style = MaterialTheme.typography.bodySmall)
                 val customers = remember(repository) { repository.listCustomers() }
                 val sites = remember(repository,d.customerId) { repository.listSites(d.customerId.takeIf { it.isNotBlank() }) }
@@ -370,22 +371,22 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                             OutlinedTextField(value,change,label = { Text(label) },modifier = Modifier.fillMaxWidth(),enabled = !busy)
                                         }
                                         field == "manufacturer" -> {
-                                            FireChoice(label,value,fireManufacturers.keys.map { it to it },!busy,change)
+                                            if(permitsFinnishProductCatalog(d.countryProfile)) FireChoice(label,value,fireManufacturers.keys.map { it to it },!busy,change)
                                             OutlinedTextField(value,change,label = { Text(label) },modifier = Modifier.fillMaxWidth(),enabled = !busy)
                                         }
                                         field == "product" -> {
                                             val maker = d.values[fireFieldId(section.id,"manufacturer")].orEmpty()
-                                            val options = fireManufacturers[maker].orEmpty()
+                                            val options = if(permitsFinnishProductCatalog(d.countryProfile))fireManufacturers[maker].orEmpty()else emptyList()
                                             if (options.isNotEmpty()) FireChoice(label,value,options.map { it to it },!busy,change)
                                             OutlinedTextField(value,change,label = { Text(label) },modifier = Modifier.fillMaxWidth(),enabled = !busy)
-                                            val references = fireCatalogReferences(maker,value)
+                                            val references = if(permitsFinnishProductCatalog(d.countryProfile))fireCatalogReferences(maker,value)else emptyList()
                                             if (references.isNotEmpty()) {
                                                 Text(l.getValue("references"), style = MaterialTheme.typography.bodySmall)
                                                 references.forEach { reference ->
                                                     TextButton(onClick = { runCatching { uriHandler.openUri(reference.url) }.onFailure { message = common[24] } }) { Text(reference.title) }
                                                 }
                                             }
-                                            fireSources[maker]?.let { url ->
+                                            fireSources[maker]?.takeIf{permitsFinnishProductCatalog(d.countryProfile)}?.let { url ->
                                                 TextButton(onClick = { runCatching { uriHandler.openUri(url) }.onFailure { message = common[24] } }) { Text(l.getValue("source")) }
                                             }
                                         }

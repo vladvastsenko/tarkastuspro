@@ -132,6 +132,11 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
         }
         if (report.useSharedSettings && settings.headerText.isNotBlank()) line(settings.headerText)
         line(report.template.title,true)
+        if(fireReport || moistureReport)report.countryProfile?.let{profile->
+            val language=report.pdfLanguage.ifBlank{fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context)}
+            line(countryWords(language)[0],true)
+            countrySummary(profile,language).forEach{line(it)}
+        }
         if (report.useSharedSettings && includeSharedIdentity) {
             listOf(report.customerText, report.siteText, report.inspectorText.ifBlank { listOf(settings.inspectorName, settings.inspectorCertificateNumber, settings.inspectorPhone, settings.inspectorEmail).filter { it.isNotBlank() }.joinToString("\n") }).filter { it.isNotBlank() }.forEach { line(it) }
         }

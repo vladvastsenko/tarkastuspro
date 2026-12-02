@@ -87,7 +87,7 @@ internal fun moistureUpdate(d:CustomDocument,s:String,k:String,v:String):CustomD
     return next
 }
 internal fun moistureRevise(before:CustomDocument,after:CustomDocument):CustomDocument {
-    val contextChanged=before.siteId!=after.siteId || before.customerId!=after.customerId ||
+    val contextChanged=before.countryProfile!=after.countryProfile || before.siteId!=after.siteId || before.customerId!=after.customerId ||
         before.inspectorId!=after.inspectorId ||
         listOf("site","inspector","certificate","structure","thickness","dryDirection","purpose").any { moistureValue(before,"project",it)!=moistureValue(after,"project",it) }
     val affected=moisturePoints(after).filter{p->contextChanged || before.planPages!=after.planPages ||
@@ -98,7 +98,7 @@ internal fun moistureRevise(before:CustomDocument,after:CustomDocument):CustomDo
         before.attachments[moistureId(p.id,"photos")]!=after.attachments[moistureId(p.id,"photos")]
     }}.map{moistureId(it.id,"reviewed")}.toSet()
     val next=after.copy(values=after.values-affected-changedEvidence)
-    return if(before.values!=next.values || before.template!=next.template || before.planPages!=next.planPages ||
+    return if(before.countryProfile!=next.countryProfile || before.values!=next.values || before.template!=next.template || before.planPages!=next.planPages ||
        before.attachments-"project/signature"!=next.attachments-"project/signature" ||
        before.siteId!=next.siteId || before.customerId!=next.customerId || before.inspectorId!=next.inspectorId)
         next.copy(attachments=next.attachments-"project/signature") else next
