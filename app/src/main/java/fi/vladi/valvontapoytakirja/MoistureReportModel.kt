@@ -94,6 +94,11 @@ internal fun moistureUpdate(d:CustomDocument,s:String,k:String,v:String):CustomD
         next=next.copy(values=if(calculated==null)next.values-moistureId(s,"value") else next.values+(moistureId(s,"value") to calculated))
     }
     if(s.startsWith("r-") && moistureValue(next,s,"method") in rbkMethods) {
+        if(moistureValue(next,s,"method")=="rbkScreed" && k in listOf("method","sampleTemp","rbkTempCorrection")){
+            val correction=rbkScreedTemperatureCorrection(moistureValue(next,s,"sampleTemp"))
+            next=next.copy(values=if(correction==null)next.values-moistureId(s,"rbkTempCorrection")
+                else next.values+(moistureId(s,"rbkTempCorrection") to correction))
+        }
         if(k!="rbkEvidence"){
             val calculated=rbkFinalReading(next,s)
             next=next.copy(values=if(calculated==null)next.values-moistureId(s,"value") else next.values+(moistureId(s,"value") to calculated))
@@ -115,7 +120,10 @@ internal fun moistureRevise(before:CustomDocument,after:CustomDocument):CustomDo
         before.attachments[moistureId(r.id,"photos")]!=after.attachments[moistureId(r.id,"photos")] ||
         before.attachments[moistureId(p.id,"photos")]!=after.attachments[moistureId(p.id,"photos")]
     }}.map{moistureId(it.id,"reviewed")}.toSet()
-    val next=after.copy(values=after.values-affected-changedEvidence)
+    val affectedRbk=(affected+changedEvidence).map{it.substringBefore('/')}.filter{
+        moistureValue(after,it,"method") in rbkMethods
+    }.map{moistureId(it,"rbkEvidence")}.toSet()
+    val next=after.copy(values=after.values-affected-changedEvidence-affectedRbk)
     return if(before.countryProfile!=next.countryProfile || before.values!=next.values || before.template!=next.template || before.planPages!=next.planPages ||
        before.attachments-"project/signature"!=next.attachments-"project/signature" ||
        before.siteId!=next.siteId || before.customerId!=next.customerId || before.inspectorId!=next.inspectorId)
@@ -148,7 +156,15 @@ internal fun gravimetricReading(wet:String,dry:String):String? {
     return (w-d).multiply(java.math.BigDecimal("100")).divide(d,3,java.math.RoundingMode.HALF_UP)
         .stripTrailingZeros().toPlainString().takeIf{it.length<=32}
 }
-/** Only sums independently documented RBK components. Does not determine corrections or uncertainty. */
+/** Flik 28 §28.1.1.2: screed temperature correction, on the 20 °C basis.
+ * Does not determine concrete correction factors or calibration/uncertainty.
+ */
+internal fun rbkScreedTemperatureCorrection(temperature:String):String? {
+    val t=moistureExactDecimal(temperature)?.takeIf{it>=java.math.BigDecimal("15") && it<=java.math.BigDecimal("25")}?:return null
+    return (java.math.BigDecimal("20")-t).multiply(java.math.BigDecimal("0.2"))
+        .setScale(1,java.math.RoundingMode.HALF_UP).toPlainString()
+}
+/** Sums documented RBK components. Does not determine calibration or uncertainty. */
 internal fun rbkFinalReading(d:CustomDocument,id:String):String? {
     val method=moistureValue(d,id,"method")
     if(method !in rbkMethods)return null
@@ -156,6 +172,10 @@ internal fun rbkFinalReading(d:CustomDocument,id:String):String? {
     val zero=java.math.BigDecimal.ZERO;val hundred=java.math.BigDecimal("100")
     val calibrated=amount("rbkCalibrated")?.takeIf{it>=zero && it<=hundred}?:return null
     val temp=amount("rbkTempCorrection")?:return null
+    if(method=="rbkScreed"){
+        val expected=rbkScreedTemperatureCorrection(moistureValue(d,id,"sampleTemp"))?:return null
+        if(temp.compareTo(java.math.BigDecimal(expected))!=0)return null
+    }
     val capacity=amount("rbkCapacityCorrection")?.takeIf{it>=zero && it<=hundred}?:return null
     val uncertainty=amount("uncertainty")?.takeIf{it>=zero && it<=hundred}?:return null
     val corrected=calibrated+temp+capacity
@@ -396,6 +416,8 @@ internal fun moistureExtraEvidenceValid(d:CustomDocument,id:String):Boolean {
                 val inserted=runCatching{LocalDateTime.parse(v("probeTime"))}.getOrNull()?:return false
                 if(!positive("depth") || inserted<prep || inserted>stable)return false
                 if(v("instrument").contains("HMP40S",true)){
+                    // Flik 11, p. 4: nominal supported measuring-depth range.
+                    if(moistureDecimal(v("depth"))?.let{it in 35.0..170.0}!=true)return false
                     val install=java.time.Duration.between(prep,inserted)
                     if(install<java.time.Duration.ofDays(3) || install>java.time.Duration.ofDays(5) ||
                         java.time.Duration.between(inserted,read)<java.time.Duration.ofDays(3) ||
