@@ -456,4 +456,23 @@ class MoistureReportTest {
         assertTrue(moistureReferencesFor(se.copy(references=emptyList())).isEmpty())
         assertEquals("",moistureValue(changeMoistureCountry(applied,newCountrySnapshot("FI","moisture")),id,"limit"))
     }
+
+    @Test fun germanCmProtocolSwitchKeepsReadingAndClearsPriorCriteria(){
+        var d=newMoisture("de").copy(countryProfile=newCountrySnapshot("DE","moisture"))
+        val id=moistureReadings(d,moisturePoints(d).single().id).single().id
+        d=moistureUpdate(d,id,"method","carbide")
+        for((k,v) in mapOf("value" to "1.8","pressure" to "0.5","sampleMass" to "50","limit" to "2.0","scope" to "inclusive","source" to "Previous source","reviewed" to "yes"))
+            d=moistureUpdate(d,id,k,v)
+        val refs=localCmProtocols(d.countryProfile,"carbide","cmPct")
+        val selected=applyLocalCmProtocol(d,id,refs.first())
+        assertEquals("1.8",moistureValue(selected,id,"value"))
+        assertEquals("0.5",moistureValue(selected,id,"pressure"))
+        assertEquals("50",moistureValue(selected,id,"sampleMass"))
+        assertTrue(moistureValue(selected,id,"protocol").contains(refs.first().url))
+        assertEquals("",moistureValue(selected,id,"limit"))
+        assertEquals("",moistureValue(selected,id,"source"))
+        assertEquals("",moistureValue(selected,id,"reviewed"))
+        assertEquals(selected,applyLocalCmProtocol(selected,id,refs.first()))
+        assertTrue(runCatching{applyLocalCmProtocol(changeMoistureCountry(d,newCountrySnapshot("SE","moisture")),id,refs.first())}.isFailure)
+    }
 }
