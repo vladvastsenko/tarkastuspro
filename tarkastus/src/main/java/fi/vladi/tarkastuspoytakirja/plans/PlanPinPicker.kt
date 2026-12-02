@@ -49,6 +49,17 @@ private fun pinLabels(language: String): Pair<String, String> = when(language.su
     "it" -> "Indicatore sulla planimetria" to "Tocca il punto sulla planimetria"
     "de" -> "Markierung im Grundriss" to "Tippen Sie auf die Stelle im Grundriss"
     "pl" -> "Znacznik na planie" to "Dotknij odpowiedniego miejsca na planie"
+    "pt" -> "Marcar na planta" to "Toque no local na planta"
+    "cs" -> "Označit v plánu" to "Klepněte na místo v plánu"
+    "ro" -> "Marcați pe plan" to "Atingeți locul de pe plan"
+    "hu" -> "Jelölés az alaprajzon" to "Érintse meg a helyet az alaprajzon"
+    "el" -> "Σήμανση στην κάτοψη" to "Αγγίξτε τη θέση στην κάτοψη"
+    "sk" -> "Označiť v pláne" to "Ťuknite na miesto v pláne"
+    "bg" -> "Отбелязване върху плана" to "Докоснете мястото върху плана"
+    "hr" -> "Označi na tlocrtu" to "Dodirnite mjesto na tlocrtu"
+    "sl" -> "Označi na tlorisu" to "Dotaknite se mesta na tlorisu"
+    "uk" -> "Позначити на плані" to "Торкніться місця на плані"
+    "is" -> "Merkja á grunnmynd" to "Snertu staðsetninguna á grunnmyndinni"
     else -> "Mark on plan" to "Tap the location on the plan"
 }
 
