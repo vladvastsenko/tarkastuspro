@@ -23,7 +23,7 @@ object FollowUpLabels {
         "clear" to listOf("Tyhjennä", "Clear", "Rensa", "Tøm", "Ryd", "Tühjenda", "Notīrīt", "Išvalyti", "Очистить", "Effacer", "Borrar", "Cancella", "Leeren", "Wyczyść")
     )
     fun text(key: String, language: String): String =
-        labels[key]?.get(languages.indexOf(language).takeIf { it >= 0 } ?: 0) ?: key
+        EuropeanReportText.inspection(language,"FollowUpLabels",key) ?: labels[key]?.get(languages.indexOf(language).takeIf { it >= 0 } ?: 0) ?: key
     fun value(key: String, language: String): String =
         if (key.isBlank()) "" else text(key, language)
     fun date(value: String): String = if (value.isBlank()) "" else
