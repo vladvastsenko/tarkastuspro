@@ -184,7 +184,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
             confirmButton={TextButton(onClick={update{deleteMoistureReading(it,id)};reading="";deleteReading=null}){Text(common[17])}},
             dismissButton={TextButton(onClick={deleteReading=null}){Text(common[16])}})
     }
-    pendingReference?.takeIf{permitsFinnishProductCatalog(draft?.countryProfile)}?.let { (id,ref) ->
+    pendingReference?.takeIf{(id,ref)->draft?.let{moistureReferenceAvailable(it,id,ref)}==true}?.let { (id,ref) ->
         AlertDialog(onDismissRequest={pendingReference=null},title={Text(l.getValue("applyReference"))},
             text={Column{Text(ref.name+" "+(if(ref.operator=="inclusive")"≤" else "<")+" "+ref.rh+"% RH");Text(ref.conditions);Text(l.getValue("warning"))
                 TextButton(onClick={runCatching{uriHandler.openUri(ref.url)}}){Text(l.getValue("source"))}}},
@@ -329,8 +329,8 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                         }
                                         "limit"->{
                                             var showCatalog by rememberSaveable(id){mutableStateOf(false)}
-                                            if(unit=="rh" && method!="hood" && permitsFinnishProductCatalog(d.countryProfile))OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={showCatalog=!showCatalog}){Text(l.getValue("catalog")+(if(showCatalog)" ▴" else " ▾"))}
-                                            if(showCatalog && unit=="rh" && method!="hood" && permitsFinnishProductCatalog(d.countryProfile))moistureLimitReferences.forEach{ref->
+                                            if(unit=="rh" && method in listOf("borehole","sample","monitor") && moistureReferencesFor(d.countryProfile).isNotEmpty())OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={showCatalog=!showCatalog}){Text(l.getValue("catalog")+(if(showCatalog)" ▴" else " ▾"))}
+                                            if(showCatalog && unit=="rh" && method in listOf("borehole","sample","monitor"))moistureReferencesFor(d.countryProfile).forEach{ref->
                                                     TextButton(onClick={runCatching{uriHandler.openUri(ref.url)}}){Text(ref.name+" "+(if(ref.operator=="inclusive")"≤" else "<")+" "+ref.rh+"% RH")}
                                                     if(!ref.historical)OutlinedButton(enabled=enabled,onClick={pendingReference=id to ref}){Text(l.getValue("applyReference"))}
                                                 }
