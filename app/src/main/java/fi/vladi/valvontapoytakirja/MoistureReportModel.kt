@@ -73,7 +73,8 @@ internal fun moistureUpdate(d:CustomDocument,s:String,k:String,v:String):CustomD
         val remove=(when(k){
             "method"->listOf("value","limit","source","uncertainty","reference","series","assessmentDepth","scale","prepared","probeTime","stabilized","conditions","depth","instrument","serial","calibration","sampleMass","pressure","sampleRange","heating","coveringType","testMinutes","requiredWait","protocol","seal","screedThickness","wetMass","dryMass","ovenTemp","dryEnd","rbkRaw","rbkCalibrated","rbkTempCorrection","rbkCapacityCorrection","rbkEvidence")
             "unit"->listOf("value","limit","source","uncertainty","reference","series","assessmentDepth","scale","conditions")
-            "instrument","serial"->listOf("series","calibration","uncertainty","conditions")
+            "instrument"->listOf("series","serial","calibration","uncertainty","conditions")
+            "serial"->listOf("series","calibration","uncertainty","conditions")
             "series"->emptyList()
             "material","depth"->listOf("series","source","limit","assessmentDepth")
             else->listOf("series")
