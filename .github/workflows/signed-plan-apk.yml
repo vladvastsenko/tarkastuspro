@@ -1,4 +1,4 @@
-name: Tarkastus Pro authenticated APK (audited 43aa80f)
+name: Tarkastus Pro authenticated APK (audited 2618205)
 on:
   workflow_dispatch:
   push:
@@ -16,9 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '43aa80f49bd11d5ee4a5418fa14c3aa28a6a049c'
+          ref: '2618205af38229972be22e4c2134ec8f82f61708'
       - name: Confirm exact audited source
-        run: test "$(git rev-parse HEAD)" = '43aa80f49bd11d5ee4a5418fa14c3aa28a6a049c'
+        run: test "$(git rev-parse HEAD)" = '2618205af38229972be22e4c2134ec8f82f61708'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
