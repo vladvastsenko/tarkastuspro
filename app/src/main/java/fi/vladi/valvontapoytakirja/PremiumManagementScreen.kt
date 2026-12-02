@@ -25,6 +25,17 @@ private fun labels(language: String): List<String> = when(language) {
     "it" -> listOf("Abbonati", "Ripristina abbonamento", "Pagamento non disponibile", "Verifica…")
     "de" -> listOf("Abonnieren", "Abo wiederherstellen", "Zahlung nicht verfügbar", "Wird geprüft…")
     "pl" -> listOf("Subskrybuj", "Przywróć subskrypcję", "Płatność niedostępna", "Sprawdzanie…")
+    "pt" -> listOf("Subscrever", "Restaurar subscrição", "Pagamento indisponível", "A verificar…")
+    "cs" -> listOf("Předplatit", "Obnovit předplatné", "Platba není dostupná", "Kontrola…")
+    "ro" -> listOf("Abonați-vă", "Restaurați abonamentul", "Plata nu este disponibilă", "Se verifică…")
+    "hu" -> listOf("Előfizetés", "Előfizetés visszaállítása", "Fizetés nem érhető el", "Ellenőrzés…")
+    "el" -> listOf("Εγγραφή συνδρομής", "Επαναφορά συνδρομής", "Μη διαθέσιμη πληρωμή", "Έλεγχος…")
+    "sk" -> listOf("Predplatiť", "Obnoviť predplatné", "Platba nie je dostupná", "Kontrola…")
+    "bg" -> listOf("Абониране", "Възстановяване на абонамент", "Плащането не е достъпно", "Проверка…")
+    "hr" -> listOf("Pretplati se", "Vrati pretplatu", "Plaćanje nije dostupno", "Provjera…")
+    "sl" -> listOf("Naroči se", "Obnovi naročnino", "Plačilo ni na voljo", "Preverjanje…")
+    "uk" -> listOf("Оформити підписку", "Відновити підписку", "Оплата недоступна", "Перевірка…")
+    "is" -> listOf("Gerast áskrifandi", "Endurheimta áskrift", "Greiðsla ekki tiltæk", "Athuga…")
     else -> listOf("Subscribe", "Restore subscription", "Payment unavailable", "Checking…")
 }
 @Composable
