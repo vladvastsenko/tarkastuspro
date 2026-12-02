@@ -67,7 +67,6 @@ import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import androidx.core.content.FileProvider
 import fi.vladi.tarkastuspoytakirja.AppLanguage
-import fi.vladi.tarkastuspoytakirja.MainActivity as TarkastusMainActivity
 import fi.vladi.valvontapoytakirja.cloud.CloudBackupScreen
 import fi.vladi.tarkastuspoytakirja.storage.SharedDocumentsArchive
 import fi.vladi.valvontapoytakirja.data.ReportRepository
@@ -280,20 +279,18 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, registrationCheckout: Boolean
             reportListEffect = { PdfInterstitialReportList(interstitial) }
         )
     } else {
-        fi.vladi.tarkastuspoytakirja.TarkastusApp(
-            onManagement = { showManagement = true },
+        // Pro exposes only specialized editors. Keep legacy report storage intact.
+        UnifiedStartScreen(
             onValvonta = { showValvonta = true },
-            homeFooter = {
-                PdfInterstitialReportList(interstitial)
-                if (pdfAdsEnabled) CloudAdMobBanner()
-            }
+            onManagement = { showManagement = true },
+            showAds = pdfAdsEnabled
         )
     }
 }
 
 @Composable
 private fun UnifiedStartScreen(
-    onTarkastus: () -> Unit,
+    onValvonta: () -> Unit,
     onManagement: () -> Unit,
     showAds: Boolean
 ) {
@@ -317,8 +314,8 @@ private fun UnifiedStartScreen(
         }
         Spacer(Modifier.height(20.dp))
         Text(stringResource(R.string.choose_report))
-        Button(onClick = onTarkastus, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.report_tarkastus))
+        Button(onClick = onValvonta, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.report_valvonta))
         }
         Spacer(modifier = Modifier.weight(1f))
         if (showAds) CloudAdMobBanner()
