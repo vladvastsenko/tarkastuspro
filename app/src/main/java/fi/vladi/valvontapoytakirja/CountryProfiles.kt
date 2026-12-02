@@ -12,7 +12,7 @@ data class CountryProfileSnapshot(
     val references:List<CountryReference> = emptyList()
 )
 
-internal const val COUNTRY_PROFILE_VERSION="2026-12-02.14"
+internal const val COUNTRY_PROFILE_VERSION="2026-12-02.15"
 internal const val MANUAL_COUNTRY="ZZ"
 internal val europeanCountries="AL AD AM AT AZ BY BE BA BG HR CY CZ DK EE FI FR GE DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH TR UA GB VA".split(" ")
 private fun reference(title:String,url:String,vararg domains:String,kind:String="regulation",note:String="")=CountryReference(title,url,domains.toList(),kind,countryReferenceNotes[note].orEmpty()+pendingCountryReferenceNotes[note].orEmpty())
@@ -41,6 +41,13 @@ private val referenceCatalog=mapOf(
         reference("RBK · Fuktmätningsmanual · Betong & Golvavjämning · version 7 / 7:2","https://www.rbk.nu/ladda-ned/fuktmatningsmanual__36","moisture",kind="guidance"),
         reference("RBK · Flik 28 · 7:2 · 2026-09-01 · correction, uncertainty and final value","https://www.rbk.nu/UserFiles/Fuktmatningsmanualen/Ver-72/Flik_28_ver_72.pdf","moisture",kind="guidance")),
     "NO" to listOf(
+        reference("SINTEF TG 2402 · Mapegum WPS membransystem",NORWEGIAN_MAPEI_TG,"waterproofing",kind="manufacturer"),
+        reference("SINTEF TG 2402 · teknisk dokument",NORWEGIAN_MAPEI_PDF,"waterproofing",kind="manufacturer"),
+        reference("Mapei NO · Ofte stilte spørsmål",NORWEGIAN_MAPEI_FAQ,"waterproofing",kind="manufacturer"),
+        reference("SINTEF TG 2101 · ARDEX 7+8, 8+9, 8+9 LW","https://www.sintefcertification.no/Product/Index/97","waterproofing",kind="manufacturer"),
+        reference("SINTEF TG 20339 · ARDEX S1-K Plus","https://www.sintefcertification.no/Product/Index/2781","waterproofing",kind="manufacturer"),
+        reference("SINTEF TG 20671 · Kiilto KeraPro","https://www.sintefcertification.no/Product/Index/9916","waterproofing",kind="manufacturer"),
+        reference("SINTEF TG 20958 · Schönox HA PRO","https://www.sintefcertification.no/Product/Index/12070","waterproofing",kind="manufacturer"),
         reference("TEK17 § 13-15 · Våtrom","https://www.dibk.no/regelverk/byggteknisk-forskrift-tek17/13/vi/13-15","waterproofing",note="noWet"),
         reference("TEK17 § 13-14 · Byggfukt","https://www.dibk.no/regelverk/byggteknisk-forskrift-tek17/13/vi/13-14","moisture"),
         reference("TEK17 § 11-10 · Tekniske installasjoner","https://www.dibk.no/regelverk/byggteknisk-forskrift-tek17/11/iii/11-10","fire")),

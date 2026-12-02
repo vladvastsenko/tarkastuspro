@@ -31,7 +31,7 @@ class CountryProfileTest {
         }
         val norway=newCountrySnapshot("NO","waterproofing")
         assertTrue(countrySummary(norway,"ru").any{it.contains("1:50")})
-        assertTrue(norway.references.single().notes.keys.containsAll(AppLanguage.supported))
+        assertTrue(norway.references.single{it.title.contains("TEK17 § 13-15")}.notes.keys.containsAll(AppLanguage.supported))
         assertTrue(newCountrySnapshot("LV","waterproofing").references.isEmpty())
         assertTrue(newCountrySnapshot("LV","moisture").references.single().title.contains("envelope"))
         assertTrue(newCountrySnapshot("LV","fire").references.isNotEmpty())
@@ -276,5 +276,26 @@ class CountryProfileTest {
         assertFalse(GERMAN_WEBER_MEMBRANE in localWetOptions(old,listOf(wall),wall))
         assertFalse(sx.productName in localWetOptions(old,listOf(wall),wall))
         assertTrue(de.references.filter{it.url in listOf(GERMAN_WEBER_822,GERMAN_SCHOENOX_HA)}.all{it.notes.keys.containsAll(AppLanguage.supported)})
+    }
+
+    @Test fun norwegianMapeiCatalogIsCountryAndSourceScoped(){
+        val no=newCountrySnapshot("NO","waterproofing")
+        val membrane=fi.vladi.valvontapoytakirja.model.MaterialEntry(category="Vedeneriste",manufacturer="Mapei",productName=NORWEGIAN_MAPEI_MEMBRANE,surface="Seinä")
+        val floor=membrane.copy(id="floor",surface="Lattia")
+        val primer=fi.vladi.valvontapoytakirja.model.MaterialEntry(category="Pohjuste (primer)")
+        val drain=fi.vladi.valvontapoytakirja.model.MaterialEntry(category="Kaivolaippa / lattiakaivovahvike")
+        val glue=fi.vladi.valvontapoytakirja.model.MaterialEntry(category="Kiinnityslaasti")
+        assertTrue(hasNorwegianMapei(no))
+        assertEquals("Mapei",localWetProductManufacturer(no,NORWEGIAN_MAPEI_MEMBRANE))
+        assertEquals(listOf(NORWEGIAN_MAPEI_MEMBRANE),localWetOptions(no,listOf(membrane),membrane))
+        assertEquals(listOf("Primer VT Plus"),localWetOptions(no,listOf(membrane,primer),primer))
+        assertTrue(localWetOptions(no,listOf(membrane,drain),drain).isEmpty())
+        assertTrue("Mapeband B DC" in localWetOptions(no,listOf(floor,drain),drain))
+        assertTrue("Keraflex" in localWetOptions(no,listOf(membrane,glue),glue))
+        assertFalse("Keraflex Maxi S1 Zero" in localWetOptions(no,listOf(membrane,glue),glue))
+        assertTrue(localWetOptions(no,listOf(membrane.copy(manufacturer="Other"),glue),glue).isEmpty())
+        assertTrue(localWetOptions(no.copy(references=emptyList()),listOf(membrane),membrane).isEmpty())
+        assertTrue(localWetOptions(newCountrySnapshot("FI","waterproofing"),listOf(membrane),membrane).isEmpty())
+        assertTrue(localWetSource(no,NORWEGIAN_MAPEI_MEMBRANE).contains(NORWEGIAN_MAPEI_PDF))
     }
 }

@@ -45,6 +45,30 @@ private fun estonianWetOptions(materials:List<MaterialEntry>,entry:MaterialEntry
         else->emptyList()
     }
 }
+// Norwegian TG 2402: use only the intersection of consistently documented component names.
+// No automatic requirements: published source revisions and component suffixes must be checked at the site.
+internal const val NORWEGIAN_MAPEI_TG="https://www.sintefcertification.no/Product/Index/1445"
+internal const val NORWEGIAN_MAPEI_PDF="https://www.sintefcertification.no/product/download/1551"
+internal const val NORWEGIAN_MAPEI_FAQ="https://www.mapei.com/no/no/teknisk-support/faq"
+internal const val NORWEGIAN_MAPEI_MEMBRANE="Mapegum WPS"
+internal fun hasNorwegianMapei(profile:CountryProfileSnapshot?):Boolean =
+    profile?.countryCode=="NO" && listOf(NORWEGIAN_MAPEI_TG,NORWEGIAN_MAPEI_PDF,NORWEGIAN_MAPEI_FAQ).all{url->profile.references.any{it.url==url}}
+private fun norwegianMapeiOptions(materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
+    val category=entry.category.trim().lowercase(java.util.Locale.ROOT)
+    if(category=="vedeneriste")return if(entry.surface in listOf("Seinä","Lattia"))listOf(NORWEGIAN_MAPEI_MEMBRANE)else emptyList()
+    val selected=materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}
+    if(selected.isEmpty() || selected.any{it.manufacturer!="Mapei" || it.productName!=NORWEGIAN_MAPEI_MEMBRANE})return emptyList()
+    return when(category){
+        // No vapour-resistance field yet: conservative primer selection, other documented options remain manual.
+        "pohjuste (primer)"->listOf("Primer VT Plus")
+        "nurkkavahvike / vahvikenauha"->listOf("Mapeguard ST","Mapeguard IC","Mapeguard EC","Mapeband BT","Mapeband Easy","Mapeband Easy 90°","Mapeband Easy 270°")
+        "läpivientivahvike"->listOf("Mapeguard PC 10-24 mm","Mapeguard PC 28-50 mm","Mapeguard PC 32-55 mm","Mapeguard PC 50-75 mm","Mapeguard PC 75-110 mm","Mapeguard WC")
+        "läpivientien tiivistysmassa"->listOf(NORWEGIAN_MAPEI_MEMBRANE)
+        "kaivolaippa / lattiakaivovahvike"->if(selected.any{it.surface=="Lattia"})listOf("Mapeband B DC","Mapeband B DCL")else emptyList()
+        "kiinnityslaasti"->listOf("Keraflex Vario S1 Quick","Keraflex","Ultralite Flex","Ultralite S1 Flex Quick","Ultralite S2 Flex","Ultralite S2 Flex Quick","Adesilex P9","Megafix","Megalite S1 Flex Quick","Megalite S2 Flex","Megalite S2 Flex Quick")
+        else->emptyList()
+    }
+}
 internal const val GERMAN_WEBER_822="https://www.de.weber/files/de/2025-05/TM_weber_tec_822_1886_de.pdf?cb=35bffd4a"
 internal const val GERMAN_WEBER_SYSTEM="https://www.de.weber/baustoffe-zur-fliesenverlegung/ausfuehrung-einer-abdichtung-im-verbund-fuer-privat-genutzte-feuchtraeume-im-innenbereich"
 internal const val GERMAN_WEBER_SCOPE="https://www.de.weber/en/tile-fixing-products/waterproofing-coats/webertec-822"
@@ -83,6 +107,7 @@ internal fun localWetManufacturer(profile:CountryProfileSnapshot?):String=when{
     hasSwedishWetCatalog(profile)->"Kiilto"
     hasGermanWetCatalog(profile)->"ARDEX"
     hasEstonianWetCatalog(profile)->"Kiilto"
+    hasNorwegianMapei(profile)->"Mapei"
     else->""
 }
 internal fun hasLocalWetCatalog(profile:CountryProfileSnapshot?)=localWetManufacturer(profile).isNotBlank() || hasGermanWeber(profile) || hasGermanSchoenox(profile)
@@ -135,6 +160,7 @@ private fun germanWetOptions(materials:List<MaterialEntry>,entry:MaterialEntry):
 internal fun localWetOptions(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
     if(profile?.countryCode=="DE" && hasLocalWetCatalog(profile))return germanMultiSystemOptions(profile,materials,entry)
     if(hasEstonianWetCatalog(profile))return estonianWetOptions(materials,entry)
+    if(hasNorwegianMapei(profile))return norwegianMapeiOptions(materials,entry)
     // Require explicit Swedish profile. No automatic changes to old records or Finnish catalog.
     if(profile?.countryCode!="SE" || profile.references.none{it.url==SWEDISH_FOIL_GUIDE})return emptyList()
     val category=entry.category.trim().lowercase(java.util.Locale.ROOT)
@@ -169,6 +195,7 @@ internal fun localWetSource(profile:CountryProfileSnapshot?,name:String):String 
     else if(hasGermanSchoenox(profile) && name.startsWith("SCHÖNOX ")) "SCHÖNOX DE · $name · TDB 2023-04-21 · $GERMAN_SCHOENOX_HA · $GERMAN_SCHOENOX_MATRIX"
     else if(hasGermanWetCatalog(profile)) "ARDEX DE · $name · TDB 2026-07-17 · $GERMAN_ARDEX_S1 · $GERMAN_ARDEX_S7 · $GERMAN_TRICOM" +
         (if(name in listOf("ARDEX SK-G","ARDEX SK-B"))" · https://www.ardex.de/produkte/abdichtungen/produktdetails/ardex-sk-g" else "")
+    else if(hasNorwegianMapei(profile))"Mapei NO · TG 2402 · $name · $NORWEGIAN_MAPEI_TG · $NORWEGIAN_MAPEI_PDF · $NORWEGIAN_MAPEI_FAQ"
     else if(hasEstonianWetCatalog(profile))"Kiilto EE · $name · $ESTONIAN_FIBERGUM · $ESTONIAN_FIBERGUM_SYSTEM"
     else localWetSource(name)
 internal fun localFireProducts(profile:CountryProfileSnapshot?):Map<String,List<String>> = when {
@@ -198,7 +225,7 @@ internal fun localWetReviewNeeded(report:InspectionReport):Boolean {
     val membranes=entries.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}
     val known=membranes.filter{it.productName in localWetOptions(report.countryProfile,entries,it) && it.manufacturer==localWetProductManufacturer(report.countryProfile,it.productName)}
     if(known.isEmpty())return entries.any{it.localCatalogSource.isNotBlank() || (it.category.equals("Vedeneriste",true) && it.productName.isNotBlank() &&
-        it.manufacturer in listOf("Kiilto","ARDEX","Weber","Schönox"))}
+        it.manufacturer in listOf("Kiilto","ARDEX","Weber","Schönox","Mapei"))}
     if(known.size!=membranes.size || known.map{it.manufacturer}.distinct().size!=1)return true
     val maker=known.first().manufacturer
     // A common tile adhesive does not establish a tested transition between S1 and S7.
