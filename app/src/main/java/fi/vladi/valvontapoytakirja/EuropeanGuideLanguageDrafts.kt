@@ -132,3 +132,91 @@ Odstraňovanie|Pred odstránením overte, že dokument už nepotrebujete. Odstr�
 Časté otázky|Na miestnu prácu účet nie je povinný. Funkcie Premium overte v aplikácii. PDF možno otvoriť bez aplikácie; zdieľaný podpis je viditeľný príjemcom. Pri výmene telefónu obnovte súkromnú zálohu a znovu vyberte zdieľaný priečinok.
 Zodpovednosť|Aplikácia dokumentuje prácu, nenahrádza odborný úsudok, predpisy ani pokyny výrobcov. Za správnosť údajov zodpovedá používateľ.
 Odporúčania|Kontrolujte PDF, zamykajte telefón, nezdieľajte heslá, pravidelne zálohujte mimo zdieľaného priečinka a pred odinštalovaním uložte údaje."""
+
+internal val pendingGreekUserGuide="""Έλεγχος στεγάνωσης|Επιλέξτε την ειδική έκθεση στεγάνωσης. Καταγράψτε υποστρώματα, συνθήκες, υλικά, κατανάλωση, πάχος ξηρής στρώσης, αποτέλεσμα και φωτογραφίες. Ελέγξτε τις ισχύουσες οδηγίες του κατασκευαστή.
+Σκοπός|Το Tarkastus Pro δημιουργεί, αποθηκεύει και κοινοποιεί εκθέσεις επιθεώρησης κατασκευών.
+Πρώτη χρήση και γλώσσες|Επιλέξτε τη γλώσσα διεπαφής. Προεπιλογή είναι τα αγγλικά. Η γλώσσα του PDF αλλάζει ανεξάρτητα. Το κείμενο του χρήστη δεν μεταφράζεται αυτόματα. Η χώρα του έργου καθορίζει τα προφίλ αναφοράς και τους καταλόγους ανεξάρτητα από τη γλώσσα.
+Σύνδεση|Για τοπική εργασία συνεχίστε ως επισκέπτης ή συνδεθείτε με e-mail ή Google. Ακολουθήστε τα αιτήματα επαλήθευσης e-mail. Ο συγχρονισμός στο cloud απαιτεί λογαριασμό και τις αντίστοιχες άδειες.
+Κωδικός και ασφάλεια|Το εικονίδιο ματιού εμφανίζει τον κωδικό. Η επαναφορά γίνεται μέσω e-mail. Οι συμβατές συσκευές υποστηρίζουν βιομετρική προστασία. Η αποσύνδεση δεν διαγράφει τα τοπικά δεδομένα.
+Αρχική οθόνη|Επιλέξτε τον τύπο έκθεσης. Το γρανάζι ανοίγει τις ρυθμίσεις και τον συγχρονισμό.
+Πυροφραγές|Επιλέξτε εγκατάσταση ή επιθεώρηση και συντήρηση. Για κάθε διέλευση καταγράψτε μελέτη, τεκμηρίωση, πραγματικές μετρήσεις, φωτογραφίες πριν και μετά και αριθμημένα σχέδια. Ο επιθεωρητής καθορίζει το αποτέλεσμα. Ο κατάλογος δεν αποδεικνύει έγκριση. Τα πρότυπα δεν αντιγράφουν πραγματικές μετρήσεις ή εγκρίσεις.
+Υγρασία|Επιλέξτε σκοπό και μέθοδο. Προσθέστε σημεία και επαναληπτικές μετρήσεις με κλίμακα, βάθος, όργανο και συνθήκες. Ελέγξτε πηγή και αβεβαιότητα πριν από σύγκριση RH. Τα διαγράμματα συγκρίνουν μόνο συγκρίσιμες σειρές. Το χρώμα στο σχέδιο δεν σημαίνει έγκριση.
+Αρχική ρύθμιση|Εισαγάγετε στοιχεία εταιρείας και επιθεωρητή, επαφές, λογότυπο, υπογραφή, κεφαλίδα, υποσέλιδο, πελάτες και έργα. Φορτώστε λογότυπο και υπογραφή από αρχεία. Τα κενά προαιρετικά πεδία παραλείπονται από το PDF.
+Πελάτες και έργα|Αποθηκεύστε τους τακτικούς πελάτες και έργα. Επιλέξτε έργο κατά τη δημιουργία έκθεσης και ενημερώστε λεπτομέρειες όπως τον αριθμό διαμερίσματος.
+Φωτογραφίες|Χρησιμοποιήστε την κάμερα ή τη συλλογή. Ελέγξτε ότι οι εικόνες αντιστοιχούν στο έργο και στις παρατηρήσεις. Αφαιρέστε ανεπιθύμητες εικόνες.
+PDF και αποθήκευση|Ελέγξτε γλώσσα, στοιχεία και φωτογραφίες πριν από την εξαγωγή. Το όνομα αρχείου περιλαμβάνει τον τύπο έκθεσης και το στοιχείο έργου. Τα PDF ανοίγουν και κοινοποιούνται μέσω Android. Τα συγχρονισμένα PDF είναι ορατά στα μέλη του κοινού φακέλου.
+Πρότυπα|Χρησιμοποιήστε ξανά τα προετοιμασμένα στοιχεία. Ελέγξτε έργο, ημερομηνίες, υλικά, γλώσσα και αποτέλεσμα. Τα προσωπικά πρότυπα δεν κοινοποιούνται αυτόματα.
+Κοινός φάκελος Google Drive|Ο κάτοχος δημιουργεί φάκελο και δίνει δικαιώματα ανάγνωσης και επεξεργασίας στους συναδέλφους. Κάθε χρήστης συνδέεται και επιλέγει τον φάκελο στις ρυθμίσεις συγχρονισμού. Διαχειριστείτε την πρόσβαση στο Google Drive.
+Συγχρονισμός|Ο κοινός φάκελος συγχρονίζει πελάτες, έργα, εκθέσεις εργασίας, φωτογραφίες και PDF. Προσωπικές ρυθμίσεις και υπογραφές δεν συγχρονίζονται χωριστά. Ελέγξτε σύνδεση και φάκελο. Οι αντικρουόμενες εκδόσεις διατηρούνται. Ο συγχρονισμός δεν αντικαθιστά το αντίγραφο ασφαλείας.
+Ιδιωτικά αντίγραφα ασφαλείας|Επιλέξτε ξεχωριστό ιδιωτικό φάκελο. Δημιουργήστε ZIP. Η επαναφορά μπορεί να αντικαταστήσει τα τοπικά δεδομένα· δημιουργήστε πρώτα νέο αντίγραφο.
+Χρήση εκτός σύνδεσης|Οι τοπικές εκθέσεις δημιουργούνται χωρίς συνεχή σύνδεση. Εγγραφή, σύνδεση, επαναφορά κωδικού και συγχρονισμός χρειάζονται διαδίκτυο.
+Διαγραφή εκθέσεων|Βεβαιωθείτε ότι δεν χρειάζεστε το έγγραφο πριν το διαγράψετε. Η τοπική διαγραφή δεν διαγράφει απαραίτητα το αντίγραφο cloud. Διαχειριστείτε την πρόσβαση συναδέλφων στο Google Drive.
+Συχνές ερωτήσεις|Ο λογαριασμός είναι προαιρετικός για τοπική εργασία. Ελέγξτε τις λειτουργίες Premium στην εφαρμογή. Τα PDF ανοίγουν χωρίς την εφαρμογή. Η κοινοποιημένη υπογραφή είναι ορατή στους παραλήπτες. Σε νέο τηλέφωνο επαναφέρετε ιδιωτικό αντίγραφο και επιλέξτε ξανά τον κοινό φάκελο.
+Ευθύνη|Η εφαρμογή τεκμηριώνει την εργασία, αλλά δεν αντικαθιστά την επαγγελματική κρίση, τους κανονισμούς ή τις οδηγίες κατασκευαστών. Ο χρήστης ευθύνεται για την ακρίβεια των δεδομένων.
+Συστάσεις|Ελέγχετε τα PDF, κλειδώνετε το τηλέφωνο, μη μοιράζεστε κωδικούς, δημιουργείτε τακτικά ιδιωτικά αντίγραφα εκτός του κοινού φακέλου και αποθηκεύστε τα δεδομένα πριν την απεγκατάσταση."""
+
+internal val pendingBulgarianUserGuide="""Проверка на хидроизолация|Изберете специализирания протокол. Запишете основите, условията, материалите, разхода, дебелината на сухия слой, резултата и снимките. Проверете актуалните инструкции на производителя.
+Цел|Tarkastus Pro създава, съхранява и споделя протоколи за строителни проверки.
+Първо стартиране и езици|Изберете език на интерфейса. По подразбиране е английски. Езикът на PDF се променя отделно. Въведеният текст не се превежда автоматично. Държавата на обекта определя референтните профили и каталозите независимо от езика.
+Вход|За локална работа продължете като гост или влезте с имейл или Google. Следвайте указанията за потвърждение на имейла. Облачното синхронизиране изисква акаунт и съответните разрешения.
+Парола и сигурност|Иконата с око показва паролата. Забравената парола се възстановява чрез имейл. Поддържаните устройства позволяват биометрична защита. Изходът не изтрива локалните данни.
+Начален екран|Изберете вида на протокола. Зъбното колело отваря настройките и синхронизирането.
+Противопожарни уплътнения|Изберете монтаж или проверка и поддръжка. За всяко преминаване документирайте проекта, доказателствата, действителните измервания, снимки преди и след и номерирани планове. Инспекторът определя резултата. Каталогът не доказва одобрение. Шаблоните не копират действителни измервания или одобрения.
+Влажност|Изберете целта и метода. Добавете точки и повторни измервания със скала, дълбочина, уред и условия. Проверете източника и неопределеността преди сравнение на RH. Графиките сравняват само съпоставими серии. Цветът на плана не означава одобрение.
+Първоначални настройки|Въведете данните за фирмата и инспектора, контакти, лого, подпис, колонтитули, възложители и обекти. Заредете лого и подпис от файлове. Празните незадължителни полета се пропускат в PDF.
+Възложители и обекти|Запазете редовните възложители и обекти. Изберете обект при създаване на протокол и променете например номера на апартамента.
+Снимки|Използвайте камерата или галерията. Проверете дали снимките съответстват на обекта и констатациите. Премахнете ненужните снимки от протокола.
+PDF и съхранение|Проверете езика, данните и снимките преди експортиране. Името на файла съдържа вида на протокола и уточнение на обекта. PDF файловете се отварят и споделят чрез Android. Синхронизираните работни PDF файлове са достъпни за членовете на споделената папка.
+Шаблони|Използвайте отново подготвените данни. Проверете обекта, датите, материалите, езика и резултата. Личните шаблони не се споделят автоматично.
+Споделена папка Google Drive|Собственикът създава папка и предоставя права за четене и редактиране на колегите. Всеки влиза и избира папката в настройките за синхронизиране. Управлявайте достъпа в Google Drive.
+Синхронизиране|Споделената папка синхронизира възложители, обекти, работни протоколи, снимки и PDF. Личните настройки и подписи не се синхронизират отделно. Проверете връзката и папката. Конфликтните версии се запазват. Синхронизирането не замества резервното копие.
+Лични резервни копия|Изберете отделна лична папка. Създайте ZIP архив. Възстановяването може да замени локалните данни; първо създайте ново копие.
+Работа офлайн|Локалните протоколи се създават без постоянна връзка. Регистрацията, входът, възстановяването на паролата и синхронизирането изискват интернет.
+Изтриване на протоколи|Преди изтриване проверете дали документът вече не е необходим. Локалното изтриване не премахва непременно облачното копие. Управлявайте достъпа на колегите в Google Drive.
+Често задавани въпроси|Акаунтът не е задължителен за локална работа. Проверете функциите Premium в приложението. PDF се отваря без приложението; споделеният подпис е видим за получателите. При смяна на телефона възстановете личното копие и изберете отново споделената папка.
+Отговорност|Приложението документира работата, но не замества професионалната преценка, нормативите или инструкциите на производителите. Потребителят отговаря за точността на данните.
+Препоръки|Проверявайте PDF, заключвайте телефона, не споделяйте пароли, създавайте редовно лични копия извън споделената папка и запазете данните преди деинсталиране."""
+
+internal val pendingCroatianUserGuide="""Kontrola hidroizolacije|Odaberite namjenski izvještaj. Zabilježite podloge, uvjete, materijale, potrošnju, debljinu suhog sloja, rezultat i fotografije. Provjerite aktualne upute proizvođača.
+Svrha|Tarkastus Pro izrađuje, pohranjuje i dijeli izvještaje o građevinskim pregledima.
+Prvo pokretanje i jezici|Odaberite jezik sučelja. Zadani je engleski. Jezik PDF-a može se mijenjati zasebno. Uneseni tekst ne prevodi se automatski. Država gradilišta određuje referentne profile i kataloge neovisno o jeziku.
+Prijava|Za lokalni rad nastavite kao gost ili se prijavite e-poštom ili Googleom. Slijedite zahtjeve za potvrdu e-pošte. Sinkronizacija u oblaku zahtijeva račun i odgovarajuća dopuštenja.
+Lozinka i sigurnost|Ikona oka prikazuje lozinku. Zaboravljenu lozinku obnovite e-poštom. Podržani uređaji omogućuju biometrijsku zaštitu. Odjava ne briše lokalne podatke.
+Početni zaslon|Odaberite vrstu izvještaja. Zupčanik otvara postavke i sinkronizaciju.
+Protupožarne brtve|Odaberite ugradnju ili pregled i održavanje. Za svaki prodor dokumentirajte projekt, dokaze, stvarna mjerenja, fotografije prije i poslije te numerirane nacrte. Nadzorna osoba utvrđuje rezultat. Katalog nije dokaz odobrenja. Predlošci ne kopiraju stvarna mjerenja ni odobrenja.
+Vlažnost|Odaberite svrhu i metodu. Dodajte točke i ponovljena mjerenja sa skalom, dubinom, uređajem i uvjetima. Prije usporedbe RH provjerite izvor i nesigurnost. Grafovi uspoređuju samo usporedive serije. Boja na nacrtu ne znači odobrenje.
+Početne postavke|Unesite podatke tvrtke i nadzorne osobe, kontakte, logotip, potpis, zaglavlje, podnožje, naručitelje i gradilišta. Učitajte logotip i potpis iz datoteka. Prazna neobvezna polja izostavljaju se iz PDF-a.
+Naručitelji i gradilišta|Spremite redovite naručitelje i gradilišta. Pri izradi izvještaja odaberite gradilište i izmijenite primjerice broj stana.
+Fotografije|Koristite kameru ili galeriju. Provjerite odgovaraju li slike gradilištu i zapažanjima. Uklonite nepotrebne fotografije iz izvještaja.
+PDF i pohrana|Provjerite jezik, podatke i fotografije prije izvoza. Naziv datoteke sadrži vrstu izvještaja i oznaku gradilišta. PDF-ove možete otvoriti i dijeliti putem Androida. Sinkronizirani radni PDF-ovi dostupni su članovima zajedničke mape.
+Predlošci|Ponovno upotrijebite pripremljene podatke. Provjerite gradilište, datume, materijale, jezik i rezultat. Osobni predlošci ne dijele se automatski.
+Zajednička mapa Google Drive|Vlasnik izrađuje mapu i dodjeljuje kolegama prava čitanja i uređivanja. Svaki se prijavljuje i odabire mapu u postavkama sinkronizacije. Upravljajte pristupom u Google Driveu.
+Sinkronizacija|Zajednička mapa sinkronizira naručitelje, gradilišta, radne izvještaje, fotografije i PDF-ove. Osobne postavke i potpisi ne sinkroniziraju se zasebno. Provjerite vezu i mapu. Sukobljene verzije čuvaju se. Sinkronizacija ne zamjenjuje sigurnosnu kopiju.
+Privatne sigurnosne kopije|Odaberite zasebnu privatnu mapu. Izradite ZIP. Vraćanje može zamijeniti lokalne podatke; prvo izradite novu kopiju.
+Rad izvan mreže|Lokalne izvještaje možete izrađivati bez stalne veze. Registracija, prijava, obnova lozinke i sinkronizacija zahtijevaju internet.
+Brisanje izvještaja|Prije brisanja provjerite da dokument više nije potreban. Lokalno brisanje ne briše nužno kopiju u oblaku. Upravljajte pristupom kolega u Google Driveu.
+Česta pitanja|Račun je neobvezan za lokalni rad. Funkcije Premium provjerite u aplikaciji. PDF se otvara bez aplikacije; dijeljeni potpis vidljiv je primateljima. Pri zamjeni telefona vratite privatnu kopiju i ponovno odaberite zajedničku mapu.
+Odgovornost|Aplikacija dokumentira rad, ali ne zamjenjuje stručnu procjenu, propise ili upute proizvođača. Korisnik odgovara za točnost podataka.
+Preporuke|Provjeravajte PDF, zaključavajte telefon, ne dijelite lozinke, redovito izrađujte privatne kopije izvan zajedničke mape i spremite podatke prije deinstalacije."""
+
+internal val pendingSlovenianUserGuide="""Pregled hidroizolacije|Izberite namensko poročilo. Zabeležite podlage, pogoje, materiale, porabo, debelino suhega sloja, rezultat in fotografije. Preverite veljavna navodila proizvajalca.
+Namen|Tarkastus Pro ustvarja, shranjuje in deli poročila o gradbenih pregledih.
+Prvi zagon in jeziki|Izberite jezik vmesnika. Privzeta je angleščina. Jezik PDF-ja lahko spremenite ločeno. Vneseno besedilo se ne prevaja samodejno. Država gradbišča določa referenčne profile in kataloge neodvisno od jezika.
+Prijava|Za lokalno delo nadaljujte kot gost ali se prijavite z e-pošto ali Googlom. Sledite pozivom za potrditev e-pošte. Sinhronizacija v oblaku zahteva račun in ustrezna dovoljenja.
+Geslo in varnost|Ikona očesa prikaže geslo. Pozabljeno geslo obnovite z e-pošto. Podprte naprave omogočajo biometrično zaščito. Odjava ne izbriše lokalnih podatkov.
+Začetni zaslon|Izberite vrsto poročila. Zobnik odpre nastavitve in sinhronizacijo.
+Požarne tesnitve|Izberite vgradnjo ali pregled in vzdrževanje. Za vsak preboj dokumentirajte projekt, dokazila, dejanske meritve, fotografije pred in po ter oštevilčene risbe. Rezultat določi nadzornik. Katalog ni dokaz odobritve. Predloge ne kopirajo dejanskih meritev ali odobritev.
+Vlažnost|Izberite namen in metodo. Dodajte točke in ponovne meritve z lestvico, globino, merilnikom in pogoji. Pred primerjavo RH preverite vir in negotovost. Grafi primerjajo le primerljive serije. Barva na risbi ne pomeni odobritve.
+Začetne nastavitve|Vnesite podatke podjetja in nadzornika, stike, logotip, podpis, glavo, nogo, naročnike in gradbišča. Logotip in podpis naložite iz datotek. Prazna neobvezna polja se v PDF-ju izpustijo.
+Naročniki in gradbišča|Shranite redne naročnike in gradbišča. Pri ustvarjanju poročila izberite gradbišče in spremenite podrobnosti, na primer številko stanovanja.
+Fotografije|Uporabite kamero ali galerijo. Preverite, ali slike ustrezajo gradbišču in ugotovitvam. Odstranite nepotrebne fotografije iz poročila.
+PDF in shranjevanje|Pred izvozom preverite jezik, podatke in fotografije. Ime datoteke vsebuje vrsto poročila in oznako gradbišča. PDF-je odprete in delite prek Androida. Sinhronizirani delovni PDF-ji so dostopni članom skupne mape.
+Predloge|Ponovno uporabite pripravljene podatke. Preverite gradbišče, datume, materiale, jezik in rezultat. Osebne predloge se ne delijo samodejno.
+Skupna mapa Google Drive|Lastnik ustvari mapo in sodelavcem dodeli pravice branja in urejanja. Vsak se prijavi in izbere mapo v nastavitvah sinhronizacije. Dostop upravljajte v storitvi Google Drive.
+Sinhronizacija|Skupna mapa sinhronizira naročnike, gradbišča, delovna poročila, fotografije in PDF-je. Osebne nastavitve in podpisi se ne sinhronizirajo ločeno. Preverite povezavo in mapo. Različice v sporu se ohranijo. Sinhronizacija ne nadomesti varnostne kopije.
+Zasebne varnostne kopije|Izberite ločeno zasebno mapo. Ustvarite ZIP. Obnovitev lahko nadomesti lokalne podatke; najprej ustvarite novo kopijo.
+Delo brez povezave|Lokalna poročila lahko ustvarjate brez stalne povezave. Registracija, prijava, obnovitev gesla in sinhronizacija zahtevajo internet.
+Brisanje poročil|Pred brisanjem preverite, da dokumenta ne potrebujete več. Lokalno brisanje ne izbriše nujno kopije v oblaku. Dostop sodelavcev upravljajte v storitvi Google Drive.
+Pogosta vprašanja|Račun je neobvezen za lokalno delo. Funkcije Premium preverite v aplikaciji. PDF se odpre brez aplikacije; deljeni podpis je viden prejemnikom. Pri menjavi telefona obnovite zasebno kopijo in ponovno izberite skupno mapo.
+Odgovornost|Aplikacija dokumentira delo, ne nadomešča pa strokovne presoje, predpisov ali navodil proizvajalcev. Uporabnik odgovarja za točnost podatkov.
+Priporočila|Preverjajte PDF-je, zaklepajte telefon, ne delite gesel, redno ustvarjajte zasebne kopije zunaj skupne mape in pred odstranitvijo aplikacije shranite podatke."""
