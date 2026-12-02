@@ -186,4 +186,26 @@ class MoistureReportTest {
         assertEquals(listOf(p),matchingMoisturePoints(copy,"a42").map{it.id})
         assertTrue(matchingMoisturePoints(copy,"Other room").isEmpty())
     }
+    @Test fun finalAuditClearsObsoleteEvidenceAndUsesExactDecimalComparison(){
+        var d=newMoisture("fi");val p=moisturePoints(d).single().id
+        d=moistureUpdate(d,p,"material","Concrete")
+        val id=moistureReadings(d,p).single().id
+        d=reading(d,id,"2026-11-01T10:00:00","87")
+        val changed=moistureUpdate(d,id,"method","surface")
+        for(k in listOf("value","instrument","serial","calibration","prepared","probeTime","stabilized","assessmentDepth","reviewed","limit","source"))
+            assertTrue(k,moistureValue(changed,id,k).isBlank())
+        assertNull(moistureDecimal("NaN"));assertNull(moistureDecimal("1e2"));assertEquals(87.5,moistureDecimal("87,5")!!,0.0)
+        val boundary=d.copy(values=d.values+mapOf(moistureId(id,"value") to "89.9",moistureId(id,"uncertainty") to "0.1"))
+        assertEquals("borderline",moistureComparison(boundary,id))
+        assertEquals("below",moistureComparison(boundary.copy(values=boundary.values+(moistureId(id,"scope") to "inclusive")),id))
+        val page=ReportPlanPage("${UUID.randomUUID()}_0.png","Plan",0)
+        val marked=moistureWithPin(moistureWithPages(d,listOf(page)),p,page.pin(.5f,.5f))
+        val moved=moistureRevise(marked,moistureWithPin(marked,p,page.pin(.3f,.6f)))
+        assertEquals("unknown",moisturePointStatus(moved,p))
+        assertEquals("87",moistureValue(moved,id,"value"))
+        val photoChange=moistureRevise(d,d.copy(attachments=mapOf(moistureId(id,"photos") to listOf("${UUID.randomUUID()}.png"))))
+        assertEquals("unknown",moistureComparison(photoChange,id))
+        val reviewerChange=moistureRevise(d,moistureUpdate(d,"project","inspector","Another inspector"))
+        assertEquals("unknown",moistureComparison(reviewerChange,id))
+    }
 }

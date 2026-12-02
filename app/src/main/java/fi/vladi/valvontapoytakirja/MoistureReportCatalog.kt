@@ -24,7 +24,7 @@ internal val moistureLimitReferences=listOf(
     MoistureLimitReference("Kiilto KeraSafe+ · muut ohjeen mukaiset kiinnitysaineet",90,"https://www.kiilto.fi/tuote/kiilto-kerasafe-kangas/",conditions="Betoni / tasoite; valmistajan hyväksymä muu kiinnitysaine; +15–25 °C."),
     MoistureLimitReference("Kiilto Pro KeraSafe Project · M1000 Eco / Floor Plus",85,"https://www.kiilto.fi/tuote/kiilto-pro-kerasafe-project/",conditions="Betoni / tasoite; +15–25 °C."),
     MoistureLimitReference("Kiilto Pro KeraSafe Project · muut ohjeen mukaiset kiinnitysaineet",90,"https://www.kiilto.fi/tuote/kiilto-pro-kerasafe-project/",conditions="Betoni / tasoite; +15–25 °C."),
-    MoistureLimitReference("weber 2-K PRO Epoxy primer · betoni / tasoite",100,"https://www.fi.weber/betonituotteet-ja-ratkaisut/muut-tekniset-tuotteet/weber-2-k-pro-epoxy-primer",conditions="Ei pohjaveden painetta eikä seisovaa vettä."),
+    MoistureLimitReference("weber 2-K PRO Epoxy primer · betoni / tasoite",100,"https://www.fi.weber/betonituotteet-ja-ratkaisut/muut-tekniset-tuotteet/weber-2-k-pro-epoxy-primer",conditions="Tuotekortti 04.02.2026: imukykyinen, ei kylläinen alusta; ei irtovettä tai pohjaveden painetta; kuivuminen varmistettava; puristuslujuus vähintään 25 N/mm² ja vetolujuus yli 1,5 N/mm²; alusta vähintään +10 °C ja 3 °C yli kastepisteen; kostea alusta käsitellään kahdesti."),
     MoistureLimitReference("ARDEX P 40 MS · ei lattialämmitystä",95,"https://ardex.fi/wp-content/uploads/2019/12/ARDEX-P-40-MS-1-komponenttinen-MS-hoyrynsulku.pdf",conditions="Sisätilat; jäännöskosteus; ei jatkuvaa kosteusrasitusta."),
     MoistureLimitReference("ARDEX P 40 MS · lattialämmitys",85,"https://ardex.fi/wp-content/uploads/2019/12/ARDEX-P-40-MS-1-komponenttinen-MS-hoyrynsulku.pdf",conditions="Sisätilat; jäännöskosteus; ei jatkuvaa kosteusrasitusta."),
     MoistureLimitReference("SCHÖNOX HA / Casco AquaStop · uusi betonivalu",90,"https://www.schonox.com/media/schonox-vedeneriste-092022-web.pdf",operator="inclusive",conditions="09/2022, s. 21; arviointisyvyys A; tarkista järjestelmä ja nykyinen ohje."),
@@ -38,7 +38,7 @@ internal val moistureLimitReferences=listOf(
 )
 internal val moistureMaterialSources=linkedMapOf(
     "Kiilto" to "https://www.kiilto.fi/rakentaminen/dokumenttipankki/markatilat/",
-    "Mapei · Mapecem Pronto 600" to "https://cdnmedia.mapei.com/docs/librariesprovider41/products-documents/1_02665_mapecem-pronto-600_fi-fi_4be6b4da77b5426d902062b6f024b638.pdf?sfvrsn=295e871d_0",
+    "Mapei · Mapecem Pronto 600" to "https://cdnmedia.mapei.com/docs/librariesprovider41/products-documents/1_02665_mapecem-pronto-600_fi-fi_c467d560cc414f9796c044838249582d.pdf?sfvrsn=295e871d_0",
     "Weber" to "https://www.fi.weber/vedeneristyksen-ratkaisut-ja-tuotteet/vedeneristys-ja-laatoitusratkaisut/webersafe-vedeneristysjarjestelma",
     "Ardex" to "https://ardex.fi/tyoohjeet/markatilat/",
     "Schönox" to "https://www.schonox.com/fi/"

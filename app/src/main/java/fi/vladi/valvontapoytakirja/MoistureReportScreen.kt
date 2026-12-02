@@ -328,8 +328,9 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                             devices.firstOrNull{it.name==v}?.let{device->TextButton(onClick={runCatching{uriHandler.openUri(device.url)}}){Text(device.name)}}
                                         }
                                         "limit"->{
-                                            Text(l.getValue("catalog"))
-                                            moistureLimitReferences.forEach{ref->
+                                            var showCatalog by rememberSaveable(id){mutableStateOf(false)}
+                                            OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={showCatalog=!showCatalog}){Text(l.getValue("catalog")+(if(showCatalog)" ▴" else " ▾"))}
+                                            if(showCatalog)moistureLimitReferences.forEach{ref->
                                                     TextButton(onClick={runCatching{uriHandler.openUri(ref.url)}}){Text(ref.name+" "+(if(ref.operator=="inclusive")"≤" else "<")+" "+ref.rh+"% RH")}
                                                     if(!ref.historical)OutlinedButton(enabled=enabled,onClick={pendingReference=id to ref}){Text(l.getValue("applyReference"))}
                                                 }
