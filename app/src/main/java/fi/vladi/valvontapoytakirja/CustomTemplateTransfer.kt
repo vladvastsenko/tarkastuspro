@@ -15,7 +15,7 @@ import kotlinx.serialization.json.Json
 @Serializable
 private data class TemplateExchange(val version: Int = 1, val templates: List<CustomTemplate>)
 
-private val languages = linkedMapOf("en" to "English","fi" to "Suomi","sv" to "Svenska","nb" to "Norsk","da" to "Dansk","et" to "Eesti","lv" to "Latviešu","lt" to "Lietuvių","ru" to "Русский","fr" to "Français","es" to "Español","it" to "Italiano","de" to "Deutsch","pl" to "Polski")
+private val languages get()=AppLanguage.options.toMap()
 private fun transferLabels(language: String) = (mapOf(
 "pt" to "Idioma do PDF|Importar modelos|Exportar / copiar modelos",
 "cs" to "Jazyk PDF|Importovat šablony|Exportovat / zálohovat šablony",
