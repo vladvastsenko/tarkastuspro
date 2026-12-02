@@ -31,8 +31,7 @@ def main():
         for locale in LOCALES:
             path = PENDING / locale / module / "strings.xml"
             if not path.exists():
-                print(f"{locale}/{module}: pending")
-                continue
+                raise AssertionError(f"Missing staged translation: {path}")
             actual = load(path)
             missing = reference.keys() - actual.keys()
             extra = actual.keys() - reference.keys()
@@ -41,7 +40,7 @@ def main():
                 assert Counter(FORMAT.findall(source)) == Counter(FORMAT.findall(actual[key])), (path, key, "format arguments")
             count += len(actual)
             print(f"{locale}/{module}: {len(actual)} staged strings verified")
-    print(f"Verified {count} staged resource strings. Missing draft files are not activated.")
+    print(f"Verified {count} staged resource strings in all {len(LOCALES)*2} files. Locale availability is controlled separately.")
     return 0
 
 if __name__ == "__main__":
