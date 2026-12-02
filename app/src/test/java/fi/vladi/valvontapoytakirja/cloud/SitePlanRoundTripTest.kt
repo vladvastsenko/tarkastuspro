@@ -70,7 +70,9 @@ class SitePlanRoundTripTest {
             assertTrue(CloudSyncManager.isSharedPath(annotationPath))
             val record = report.copy(planPages = listOf(markedPage), observations = listOf(InspectionObservation(description = "Defect", planPin = pin)))
             val reportFile = File(a, "tarkastus_reports/${report.id}.json")
-            reportFile.writeText(Json.encodeToString(InspectionReport.serializer(), record))
+            val repository = fi.vladi.tarkastuspoytakirja.data.ReportRepository(context(a))
+            repository.save(record)
+            assertEquals(record, fi.vladi.tarkastuspoytakirja.data.ReportRepository(context(a)).listReports().single { it.id == report.id })
             val planPath = plan.file.relativeTo(a).invariantSeparatorsPath
             val snapshot = checkNotNull(PlanPinStore.file(context(a), report.id, pin.snapshotName))
             val snapshotPath = snapshot.relativeTo(a).invariantSeparatorsPath
@@ -88,6 +90,9 @@ class SitePlanRoundTripTest {
             assertArrayEquals(annotation.readBytes(), File(b, annotationPath).readBytes())
             val restored = Json.decodeFromString(InspectionReport.serializer(), File(b, reportFile.relativeTo(a).path).readText())
             assertEquals(record, restored)
+            assertEquals(record, fi.vladi.tarkastuspoytakirja.data.ReportRepository(context(b)).listReports().single { it.id == report.id })
+            repository.save(record.copy(planPages = emptyList()))
+            assertTrue(plan.file.isFile)
             assertTrue(File(b, planPath).delete())
             val restoredImage = checkNotNull(PlanPinStore.load(context(b), report.id, pin.snapshotName))
             assertEquals(64, restoredImage.width)
@@ -102,4 +107,49 @@ class SitePlanRoundTripTest {
             reset.recycle()
         } finally { root.deleteRecursively() }
     }
+    @Test fun valvontaRepositoryKeepsPlanCommentAndImagesAcrossBackup() {
+        val root = Files.createTempDirectory("valvonta-plans").toFile()
+        try {
+            val a = File(root, "a").apply { mkdirs() }
+            val b = File(root, "b").apply { mkdirs() }
+            val source = File(root, "floor.png")
+            Bitmap.createBitmap(64, 32, Bitmap.Config.ARGB_8888).apply {
+                eraseColor(android.graphics.Color.WHITE)
+                source.outputStream().use { assertTrue(compress(Bitmap.CompressFormat.PNG, 100, it)) }
+                recycle()
+            }
+            val site = UUID.randomUUID().toString()
+            val plan = SitePlanStore.importPlan(context(a), site, Uri.fromFile(source), "Bathroom")
+            val report = fi.vladi.valvontapoytakirja.model.InspectionReport(siteId = site)
+            val image = SitePlanStore.render(plan, 0)
+            val page = try { PlanPinStore.savePage(context(a), report.id, plan, 0, image, "reports") }
+                finally { image.recycle() }
+            val annotation = PlanPinStore.annotationTarget(context(a), report.id, page, "reports")
+            val marked = checkNotNull(PlanPinStore.load(context(a), report.id, page.snapshotName, "reports"))
+            try {
+                val painted = marked.copy(Bitmap.Config.ARGB_8888, true)
+                try {
+                    painted.setPixel(0, 0, android.graphics.Color.RED)
+                    annotation.outputStream().use { assertTrue(painted.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+                } finally { painted.recycle() }
+            } finally { marked.recycle() }
+            val selected = page.copy(annotatedSnapshotName = annotation.name, comment = "Drain")
+            val saved = report.copy(planPages = listOf(selected))
+            val repository = fi.vladi.valvontapoytakirja.data.ReportRepository(context(a))
+            repository.save(saved)
+            assertEquals(listOf(selected), repository.listReports().single { it.id == saved.id }.planPages)
+            val zip = File(root, "valvonta.zip")
+            writeBackupArchive(a, zip)
+            extractBackup(zip.inputStream(), b)
+            val restored = fi.vladi.valvontapoytakirja.data.ReportRepository(context(b)).listReports().single { it.id == saved.id }
+            assertEquals(listOf(selected), restored.planPages)
+            val display = checkNotNull(PlanPinStore.loadDisplay(context(b), restored.id, selected, "reports"))
+            try { assertEquals(android.graphics.Color.RED, display.getPixel(0, 0)) } finally { display.recycle() }
+            assertTrue(CloudSyncManager.isSharedPath(annotation.relativeTo(a).invariantSeparatorsPath))
+            repository.save(saved.copy(planPages = emptyList()))
+            repository.deleteReport(saved.id)
+            assertTrue(plan.file.isFile)
+        } finally { root.deleteRecursively() }
+    }
+
 }
