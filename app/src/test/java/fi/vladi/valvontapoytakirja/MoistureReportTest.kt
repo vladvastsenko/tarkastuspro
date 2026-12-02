@@ -376,7 +376,8 @@ class MoistureReportTest {
         assertEquals(listOf("rbkFinal"),moistureDeviceUnits("rbkConcrete","Testo 605-H1 (RBK)"))
         assertTrue(moistureDeviceUnits("pin","Testo 605-H1 (RBK)").isEmpty())
         var testo=moistureUpdate(d,id,"instrument","Testo 605-H1 (RBK)")
-        for((k,v) in linkedMapOf("calibration" to "2026-10-01","uncertainty" to "2.4","conditions" to "Verified",
+        assertEquals("",moistureValue(testo,id,"serial"))
+        for((k,v) in linkedMapOf("serial" to "Testo 123","calibration" to "2026-10-01","uncertainty" to "2.4","conditions" to "Verified",
             "depth" to "90","rbkEvidence" to "External"))testo=moistureUpdate(testo,id,k,v)
         assertTrue(moistureReadingValid(testo,id))
         assertFalse(moistureReadingValid(moistureUpdate(moistureUpdate(testo,id,"depth","90.1"),id,"rbkEvidence","External"),id))
