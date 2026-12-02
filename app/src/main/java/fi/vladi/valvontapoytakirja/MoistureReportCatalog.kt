@@ -8,6 +8,10 @@ internal val moistureDevices=listOf(
     MoistureDevice("Tramex CME5","https://tramexmeters.com/cme5-concrete-moisture-encounter",listOf("surface")),
     MoistureDevice("Testo 606-2","https://www.testo.com/en-FI/testo-606-2/p/0560-6062",listOf("pin")),
     MoistureDevice("Protimeter SurveyMaster","https://www.protimeter.com/surveymaster-2024-model",listOf("surface","pin")),
+    MoistureDevice("Tramex CMEX5","https://tramexmeters.com/moisture-meters/cmex5-concrete-moisture-encounter",listOf("surface")),
+    MoistureDevice("Tramex CMEX5 + Hygro-i2","https://tramexmeters.com/sensors/Hygro-i2-Relative-Humidity-Probes/starter-pack-astm-f2170",listOf("borehole")),
+    MoistureDevice("Testo 606-1","https://www.testo.com/en-FI/testo-606-1/p/0560-6060",listOf("pin")),
+    MoistureDevice("Gann Hydromette BL Compact B 3","https://www.gann.de/en/products/handhelds/electronic-moisture-meters/blue-product-series/bl-compact-b-3",listOf("surface")),
     MoistureDevice("Trotec BM31","https://fi.trotec.com/shop/kosteusilmaisin-bm31.html",listOf("surface"))
 )
 // Reference only: never set a measurement limit from a product name without explicit confirmation.
@@ -45,4 +49,16 @@ internal fun moistureApplyReference(d:CustomDocument,id:String,ref:MoistureLimit
     require(!ref.historical && moistureValue(d,id,"unit")=="rh")
     val source=listOf(ref.name,ref.conditions,ref.url,"2026-12-02").filter(String::isNotBlank).joinToString("\n")
     return d.copy(values=d.values+mapOf(moistureId(id,"limit") to ref.rh.toString(),moistureId(id,"scope") to ref.operator,moistureId(id,"source") to source)-moistureId(id,"reviewed")-moistureId(id,"assessmentDepth"))
+}
+
+/** Catalog entries constrain known modes only; unlisted instruments remain manual. */
+internal fun moistureDeviceUnits(method:String,name:String):List<String>{
+    val device=moistureDevices.firstOrNull{it.name.equals(name.trim(),true)}?:return moistureUnits(method)
+    if(method !in device.methods)return emptyList()
+    return when(device.name){
+        "Tramex CME5","Tramex CMEX5"->listOf("index","deviceMass")
+        "Protimeter SurveyMaster"->if(method=="surface")listOf("index")else listOf("wme","mass")
+        "Testo 606-1","Testo 606-2","Gann Hydromette BL Compact"->listOf("mass")
+        else->if(method=="surface")listOf("index")else moistureUnits(method)
+    }
 }

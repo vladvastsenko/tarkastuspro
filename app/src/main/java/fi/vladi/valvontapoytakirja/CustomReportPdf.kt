@@ -147,7 +147,7 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
             }
             if (fields.isEmpty()) continue
             if (s.title.isNotBlank()) {
-                if (fireReport) space(64f)
+                if (fireReport || moistureReport) space(64f)
                 line(s.title,true)
             }
             for (f in fields) {
@@ -155,7 +155,7 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
                     photoGrid(f,report.attachments[f.id].orEmpty())
                     continue
                 }
-                if (fireReport) space(44f)
+                if (fireReport || moistureReport) space(44f)
                 line(f.label.ifBlank { labels[25+f.kind.ordinal] },true)
                 val value = report.values[f.id] ?: f.defaultValue
                 if (f.kind == CustomKind.TABLE) table(f,value) else if (f.kind != CustomKind.HEADING && value.isNotBlank()) line(if (f.kind == CustomKind.CHECKBOX) (if (value == "true") "☑" else "☐") else value)
@@ -198,9 +198,8 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
         if (moistureReport) {
             val words=moistureLabels(report.pdfLanguage)
             for ((title,trend) in moistureCharts) {
-                val low=trend.values.minOrNull()?:continue
-                val high=trend.values.maxOrNull()?:continue
-                val range=(high-low).coerceAtLeast(1.0)
+                val (low,high)=moistureChartBounds(trend)
+                val range=high-low
                 if(trend.values.size<2)continue
                 newPage()
                 afterDedicatedPhotos=false

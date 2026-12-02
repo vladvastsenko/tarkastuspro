@@ -139,4 +139,33 @@ class MoistureReportTest {
         assertEquals(listOf(90,85,95,90,85,80),refs.map{it.rh})
         assertTrue(refs.all{it.operator=="inclusive" && it.conditions.contains("arviointisyvyys A")})
     }
+    @Test fun catalogModesAndNumericBounds(){
+        assertEquals(listOf("index","deviceMass"),moistureDeviceUnits("surface","Tramex CME5"))
+        assertTrue(moistureDeviceUnits("borehole","Tramex CME5").isEmpty())
+        assertEquals(listOf("rh"),moistureDeviceUnits("borehole","Tramex CMEX5 + Hygro-i2"))
+        var d=newMoisture("fi");val p=moisturePoints(d).single().id
+        d=moistureUpdate(d,p,"material","Concrete")
+        val id=moistureReadings(d,p).single().id
+        d=reading(d,id,"2026-11-01T10:00:00","87")
+        assertFalse(moistureReadingValid(moistureUpdate(d,id,"airRh","110"),id))
+        assertFalse(moistureReadingValid(moistureUpdate(d,id,"depth","-2"),id))
+        val wrong=moistureUpdate(d,id,"instrument","Tramex CME5")
+        assertEquals("",moistureValue(wrong,id,"value"))
+        assertFalse(moistureReadingValid(wrong,id))
+        assertEquals(0.0 to 100.0,moistureChartBounds(MoistureTrend("rh","A",listOf("2026-11-01T10:00:00"),listOf(87.0))))
+    }
+    @Test fun latestAmbiguityAndExportRequirements(){
+        var d=newMoisture("fi");val p=moisturePoints(d).single().id
+        d=moistureUpdate(d,p,"material","Concrete")
+        val first=moistureReadings(d,p).single().id
+        d=reading(d,first,"2026-11-01T10:00:00","87")
+        d=addMoistureReading(d,p,"fi")
+        val second=moistureReadings(d,p).last().id
+        d=reading(d,second,"2026-11-01T10:00:00","95")
+        assertNull(moistureLatestReading(d,p))
+        assertEquals("unknown",moisturePointStatus(d,p))
+        assertTrue(moistureTrends(d,p).isEmpty())
+        assertTrue(moistureExportIssues(d,"fi").contains(moistureLabels("fi").getValue("site")))
+        assertNull(moistureLatestReading(moistureUpdate(d,second,"date","invalid"),p))
+    }
 }

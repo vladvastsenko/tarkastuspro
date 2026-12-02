@@ -73,7 +73,13 @@ internal fun moistureUpdate(d:CustomDocument,s:String,k:String,v:String):CustomD
             else->listOf("series")
         }).map { moistureId(s,it) }
         next=next.copy(values=next.values-remove.toSet())
-        if(k=="method")next=next.copy(values=next.values+(moistureId(s,"unit") to moistureUnits(v).firstOrNull().orEmpty()))
+        if(k=="method" || k=="instrument"){
+            val allowed=moistureDeviceUnits(moistureValue(next,s,"method"),moistureValue(next,s,"instrument"))
+            if(moistureValue(next,s,"unit") !in allowed) {
+                val cleared=listOf("value","limit","source","uncertainty","reference","series","assessmentDepth","scale").map{moistureId(s,it)}.toSet()
+                next=next.copy(values=(next.values-cleared)+(moistureId(s,"unit") to allowed.firstOrNull().orEmpty()))
+            }
+        }
     }
     if(s.startsWith("r-") && k !in listOf("reviewed","series","notes")) next=next.copy(values=next.values-moistureId(s,"reviewed"))
     return next
@@ -106,9 +112,21 @@ internal fun moistureDecimal(s:String)=s.trim().replace(',','.').toDoubleOrNull(
 internal fun moistureReadingValid(d:CustomDocument,id:String):Boolean {
     val unit=moistureValue(d,id,"unit")
     val v=moistureDecimal(moistureValue(d,id,"value"))?:return false
-    return unit in moistureUnits(moistureValue(d,id,"method")) && v>=0 && (unit!="rh" || v<=100) &&
+    val method=moistureValue(d,id,"method")
+    val device=moistureValue(d,id,"instrument")
+    fun optionalNumber(key:String,valid:(Double)->Boolean):Boolean {
+        val raw=moistureValue(d,id,key)
+        return raw.isBlank() || moistureDecimal(raw)?.let(valid)==true
+    }
+    return unit in moistureDeviceUnits(method,device) && v>=0 && (unit!="rh" || v<=100) &&
+        (!(unit=="deviceMass" && device.equals("Tramex CME5",true)) || v<=6.0) &&
+        (!(unit=="deviceMass" && device.equals("Tramex CMEX5",true)) || v<=6.9) &&
+        optionalNumber("depth"){it>=0} && optionalNumber("airRh"){it in 0.0..100.0} &&
+        optionalNumber("airTemp"){it>=-273.15} && optionalNumber("sampleTemp"){it>=-273.15} &&
+        optionalNumber("uncertainty"){it>=0} && optionalNumber("assessmentDepth"){it>0} &&
+        optionalNumber("limit"){it in 0.0..100.0} &&
         moistureValue(d,id,"material").isNotBlank() && moistureValue(d,id,"instrument").isNotBlank() &&
-        (unit !in listOf("index","wme","deviceMass") || moistureValue(d,id,"scale").isNotBlank()) &&
+        (unit=="rh" || moistureValue(d,id,"scale").isNotBlank()) &&
         runCatching { LocalDateTime.parse(moistureValue(d,id,"date")) }.isSuccess
 }
 internal fun moistureComparison(d:CustomDocument,id:String):String {
@@ -132,8 +150,8 @@ internal data class MoistureTrend(val unit:String,val label:String,val dates:Lis
 internal fun moistureTrends(d:CustomDocument,p:String):List<MoistureTrend> {
     // Explicit user-confirmed series plus exact method, unit, depth, instrument and material.
     return moistureReadings(d,p).filter { moistureReadingValid(d,it.id) && listOf("series","instrument","serial","depth","material").all { k->moistureValue(d,it.id,k).isNotBlank() } }
-        .groupBy { r->listOf("series","method","unit","depth","instrument","serial","material","scale").map { moistureValue(d,r.id,it) } }
-        .filterValues { it.size>=2 }.map { (key,rows)->
+        .groupBy { r->listOf("series","method","unit","depth","instrument","serial","material","scale","calibration").map { moistureValue(d,r.id,it) } }
+        .filterValues { rows->rows.map{moistureValue(d,it.id,"date")}.distinct().size>=2 }.map { (key,rows)->
             val sorted=rows.sortedBy { LocalDateTime.parse(moistureValue(d,it.id,"date")) }
             MoistureTrend(key[2],key[0],sorted.map { moistureValue(d,it.id,"date") },sorted.map { moistureDecimal(moistureValue(d,it.id,"value"))!! })
         }
@@ -227,18 +245,42 @@ internal fun moistureTimingIssue(d:CustomDocument,id:String):Boolean {
     return false
 }
 internal fun moisturePointStatus(d:CustomDocument,p:String):String {
-    val latest=moistureReadings(d,p).maxByOrNull{moistureValue(d,it.id,"date")}?:return "unknown"
-    // A newer incomplete reading must not inherit a green status from an older reading.
+    val latest=moistureLatestReading(d,p)?:return "unknown"
     return moistureComparison(d,latest.id)
 }
 internal fun moisturePlanLegend(d:CustomDocument,pins:List<NumberedPlanPin>,snapshot:String,lang:String):List<String>{
     val l=moistureLabels(lang)
     return pins.filter{it.pin.snapshotName==snapshot}.map{pin->
         val p=moisturePoints(d).firstOrNull{moistureNumber(d,it.id)==pin.number}
-        val latest=p?.let{moistureReadings(d,it.id).maxByOrNull{r->moistureValue(d,r.id,"date")}}
+        val latest=p?.let{moistureLatestReading(d,it.id)}
         val unit=latest?.let{moistureValue(d,it.id,"unit")}.orEmpty()
         val value=latest?.let{moistureValue(d,it.id,"value")}.orEmpty()
         listOf("#"+pin.number,pin.description,latest?.let{moistureValue(d,it.id,"date")}.orEmpty(),
             if(value.isBlank())"" else value+" "+(l[unit]?:unit),l[pin.status.removePrefix("moisture-")]?:l.getValue("unknown")).filter{it.isNotBlank()}.joinToString(" · ")
     }
+}
+
+/** Invalid timestamps or conflicting latest timestamps cannot imply a safe result. */
+internal fun moistureLatestReading(d:CustomDocument,p:String):CustomSection? {
+    val rows=moistureReadings(d,p)
+    val timed=rows.map{row->row to (runCatching{LocalDateTime.parse(moistureValue(d,row.id,"date"))}.getOrNull()?:return null)}
+    val latest=timed.maxOfOrNull{it.second}?:return null
+    return timed.filter{it.second==latest}.singleOrNull()?.first
+}
+internal fun moistureChartBounds(t:MoistureTrend):Pair<Double,Double>{
+    if(t.unit=="rh")return 0.0 to 100.0
+    val high=t.values.maxOrNull()?:0.0
+    return 0.0 to high.coerceAtLeast(1.0)
+}
+internal fun moistureExportIssues(d:CustomDocument,lang:String):List<String>{
+    val l=moistureLabels(lang)
+    val issues=mutableListOf<String>()
+    for(k in listOf("site","inspector"))if(moistureValue(d,"project",k).isBlank())issues+=l.getValue(k)
+    if(moisturePoints(d).isEmpty())issues+=l.getValue("point")
+    for(p in moisturePoints(d)){
+        val label="#"+moistureNumber(d,p.id)
+        for(k in listOf("location","material"))if(moistureValue(d,p.id,k).isBlank())issues+="$label · "+l.getValue(k)
+        moistureReadings(d,p.id).forEachIndexed{i,r->if(!moistureReadingValid(d,r.id))issues+="$label · "+l.getValue("reading")+" "+(i+1)+" · "+l.getValue("invalid")}
+    }
+    return issues
 }

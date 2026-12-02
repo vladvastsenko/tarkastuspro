@@ -152,10 +152,10 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
     fun save(export: Boolean) {
         if (busy || imports > 0 || planWorking) return
         val value = draft ?: return
-        if (export && (moisturePoints(value).isEmpty() || moisturePoints(value).any { p ->
-            moistureValue(value,p.id,"location").isBlank() || moistureValue(value,p.id,"material").isBlank() ||
-            moistureReadings(value,p.id).any { !moistureReadingValid(value,it.id) }
-        })) { message=l.getValue("invalid"); return }
+        if(export) {
+            val issues=moistureExportIssues(value,language)
+            if(issues.isNotEmpty()){message=issues.joinToString("\n");return}
+        }
         busy = true
         scope.launch {
             try {
@@ -222,7 +222,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
         }
         Text(l.getValue("title"),style=MaterialTheme.typography.headlineSmall)
         if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
-        if(message.isNotBlank())Text(message)
+        if(message.isNotBlank())Box(Modifier.heightIn(max=120.dp).verticalScroll(rememberScrollState())){Text(message)}
         if(d==null){
             reportListEffect()
             Button(enabled=enabled,onClick={create()},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ui_new_report))}
@@ -302,12 +302,12 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                     if(k in listOf("prepared","probeTime","stabilized") && method !in listOf("borehole","sample","monitor"))return@key
                                     if(k=="probeTime" && method!="borehole")return@key
                                     if(k in listOf("limit","scope","source","assessmentDepth","reviewed") && unit!="rh")return@key
-                                    if(k=="scale" && unit !in listOf("index","wme","deviceMass"))return@key
+                                    if(k=="scale" && unit=="rh")return@key
                                     val v=moistureValue(d,id,k);val set:(String)->Unit={change(id,k,it)}
                                     when(k){
                                         "reviewed"->MoistureChoice(l.getValue(k),l[v]?:l.getValue("no"),listOf("yes","no").map{it to l.getValue(it)},enabled,set)
                                         "method"->MoistureChoice(l.getValue(k),l[v].orEmpty(),moistureMethods.map{it to l.getValue(it)},enabled,set)
-                                        "unit"->MoistureChoice(l.getValue(k),l[v].orEmpty(),moistureUnits(method).map{it to l.getValue(it)},enabled,set)
+                                        "unit"->MoistureChoice(l.getValue(k),l[v].orEmpty(),moistureDeviceUnits(method,moistureValue(d,id,"instrument")).map{it to l.getValue(it)},enabled,set)
                                         "assessmentDepth"->{
                                             MoistureText(l.getValue(k),v,enabled,k,set)
                                             val thickness=moistureDecimal(moistureValue(d,"project","thickness"))
@@ -373,9 +373,8 @@ private fun MoistureChoice(label:String,value:String,choices:List<Pair<String,St
 }
 @Composable
 private fun MoistureChart(t:MoistureTrend,l:Map<String,String>){
-    val min=t.values.minOrNull()?:return
-    val max=t.values.maxOrNull()?:return
-    val range=(max-min).coerceAtLeast(1.0)
+    val (min,max)=moistureChartBounds(t)
+    val range=max-min
     Text(l.getValue("chart")+" · "+t.label+" · "+l.getValue(t.unit))
     Text("$min – $max")
     Canvas(Modifier.fillMaxWidth().height(150.dp)){
