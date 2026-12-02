@@ -58,7 +58,11 @@ internal val swedishMoistureReferences=listOf(
     MoistureLimitReference("Kiilto Pro KeraSafe Project · M1000 ECO · betong",85,"https://www.kiilto.se/produkt/kiilto-pro-kerasafe-project/",conditions="Betong; Kiilto M1000 ECO; sugande, oprimat underlag. Kontrollera monteringsanvisning 2026-05, s. 13–14."),
     MoistureLimitReference("Kiilto Pro KeraSafe Project · Foil Attach / Speed A+X / K2 · betong",90,"https://www.kiilto.se/produkt/kiilto-pro-kerasafe-project/",conditions="Betong; valt folielim enligt systemanvisning 2026-05, s. 13–15; primning; K2 endast sugande underlag.")
 )
+internal val estonianMoistureReferences=listOf(
+    MoistureLimitReference("Kiilto Fibergum · betoon",90,ESTONIAN_FIBERGUM,conditions="Betoon; +15…25 °C; kontrollida aluspinna sobivust ja tootejuhist.")
+)
 internal fun moistureReferencesFor(profile:CountryProfileSnapshot?):List<MoistureLimitReference> = when {
+    profile?.countryCode=="EE" && profile.references.any{it.url==ESTONIAN_FIBERGUM}->estonianMoistureReferences
     permitsFinnishProductCatalog(profile)->moistureLimitReferences
     profile?.countryCode=="SE" && profile.references.any{it.url==SWEDISH_FOIL_GUIDE}->swedishMoistureReferences
     else->emptyList()
