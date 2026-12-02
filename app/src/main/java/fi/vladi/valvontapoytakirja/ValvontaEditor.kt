@@ -143,7 +143,10 @@ internal fun ValvontaApp(
     fun applySettingsSnapshot(report: InspectionReport): InspectionReport {
         val onlyInspector = inspectors.singleOrNull()
         val profile=newCountrySnapshot(appSettings.defaultCountryCode,"waterproofing")
-        val configured=if(report.countryProfile!=null && report.countryProfile!=profile)changeValvontaCountry(report,profile)else report.copy(countryProfile=profile)
+        val configured=changeValvontaCountry(report,profile).let{value->
+            if(!permitsFinnishProductCatalog(profile) && report.materials.all{it.productName.isBlank() && it.notes.isBlank()})
+                value.copy(materials=value.materials.map{it.copy(manufacturer="")}) else value
+        }
         return configured.copy(
             inspectorName = onlyInspector?.name ?: appSettings.inspectorName.ifBlank { report.inspectorName },
             inspectorCertificateNumber = onlyInspector?.certificateNumber ?: appSettings.inspectorCertificateNumber.ifBlank { report.inspectorCertificateNumber },
@@ -529,7 +532,10 @@ private fun EditorScreen(
             AppLanguage.selected(pdfContext)
         }
         CountryReportProfile(report.countryProfile,"waterproofing"){profile->onChange(changeValvontaCountry(report,profile))}
-        val finnishCatalog=permitsFinnishProductCatalog(report.countryProfile)
+        // Do not erase manually documented products when a country is changed to Finland.
+        val knownFamily=report.materials.filter{isWaterproofingFamilyCategory(it.category) && it.productName.isNotBlank()}
+        val canUseCatalog=knownFamily.map{it.manufacturer}.distinct().size<=1 && knownFamily.all{item->MaterialCatalog.productsFor(item.category,item.manufacturer).any{it.name==item.productName}}
+        val finnishCatalog=permitsFinnishProductCatalog(report.countryProfile) && (report.countryProfile==null || canUseCatalog)
         if (inspectors.size > 1) {
             var inspectorMenuExpanded by remember(report.id) { mutableStateOf(false) }
             Text(stringResource(R.string.report_inspector_title), fontWeight = FontWeight.SemiBold)

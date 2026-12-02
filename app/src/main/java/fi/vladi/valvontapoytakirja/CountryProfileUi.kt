@@ -37,7 +37,10 @@ internal fun CountryReportProfile(snapshot:CountryProfileSnapshot?,domain:String
         Text(words[2]+": "+snapshot.version,style=MaterialTheme.typography.bodySmall)
         Text(words[3],style=MaterialTheme.typography.bodySmall)
         if(snapshot.references.isEmpty())Text(words[4],style=MaterialTheme.typography.bodySmall)
-        snapshot.references.forEach{ref->TextButton(onClick={runCatching{uriHandler.openUri(ref.url)}}){Text(ref.title)}}
+        snapshot.references.forEach{ref->
+            TextButton(enabled=safeCountryReferenceUrl(ref.url),onClick={runCatching{uriHandler.openUri(ref.url)}}){Text(ref.title)}
+            (ref.notes[language.substringBefore('-')]?:ref.notes["en"])?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
+        }
     }else Text(words[3],style=MaterialTheme.typography.bodySmall)
     pending?.let{code->AlertDialog(onDismissRequest={pending=null},title={Text(words[5])},text={Text(words[6])},
         confirmButton={TextButton(onClick={pending=null;countrySnapshot(code,domain)?.let(onChange)}){Text(words[7])}},

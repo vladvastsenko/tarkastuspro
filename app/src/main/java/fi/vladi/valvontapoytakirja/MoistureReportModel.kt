@@ -171,6 +171,7 @@ internal fun moistureTrends(d:CustomDocument,p:String):List<MoistureTrend> {
 }
 internal fun validateMoistureReferences(d:CustomDocument) {
     if(!isMoistureReport(d))return
+    validateCountryProfile(d.countryProfile,"moisture")
     val points=moisturePoints(d);val ids=points.map { it.id }.toSet()
     require(d.template.sections.count { it.id=="project" }==1)
     require(d.template.sections.map { it.id }.distinct().size==d.template.sections.size)

@@ -235,6 +235,7 @@ internal fun reviseFireDocument(before: CustomDocument, after: CustomDocument): 
 // stored numbering remain readable; malformed references must not be published.
 internal fun validateFireReferences(d: CustomDocument) {
     if (!isFireDocument(d)) return
+    validateCountryProfile(d.countryProfile,"fire")
     require(d.template.sections.count { it.id == "project" } == 1)
     require(d.planPages.all { it.valid() && (it.annotatedSnapshotName.isBlank() || it.annotationName() != null) })
     require(d.template.sections.map { it.id }.distinct().size == d.template.sections.size)
