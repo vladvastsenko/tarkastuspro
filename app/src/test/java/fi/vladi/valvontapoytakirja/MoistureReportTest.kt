@@ -369,6 +369,17 @@ class MoistureReportTest {
         val relocated=moistureRevise(d,moistureUpdate(d,p,"location","Other room"))
         assertEquals("",moistureValue(relocated,id,"rbkEvidence"))
         assertEquals("91.5",moistureValue(relocated,id,"value"))
+        assertEquals("0.5",rbkKnownCapacityCorrection("Testo 605-H1 (RBK)"))
+        assertNull(rbkKnownCapacityCorrection("Testo 606-2"))
+        val badCapacity=moistureUpdate(moistureUpdate(d,id,"rbkCapacityCorrection","0.4"),id,"rbkEvidence","External")
+        assertFalse(moistureReadingValid(badCapacity,id))
+        assertEquals(listOf("rbkFinal"),moistureDeviceUnits("rbkConcrete","Testo 605-H1 (RBK)"))
+        assertTrue(moistureDeviceUnits("pin","Testo 605-H1 (RBK)").isEmpty())
+        var testo=moistureUpdate(d,id,"instrument","Testo 605-H1 (RBK)")
+        for((k,v) in linkedMapOf("calibration" to "2026-10-01","uncertainty" to "2.4","conditions" to "Verified",
+            "depth" to "90","rbkEvidence" to "External"))testo=moistureUpdate(testo,id,k,v)
+        assertTrue(moistureReadingValid(testo,id))
+        assertFalse(moistureReadingValid(moistureUpdate(moistureUpdate(testo,id,"depth","90.1"),id,"rbkEvidence","External"),id))
         val badTemperature=moistureUpdate(moistureUpdate(d,id,"sampleTemp","25.1"),id,"rbkEvidence","External")
         assertFalse(moistureReadingValid(badTemperature,id))
         assertNull(rbkFinalReading(moistureUpdate(d,id,"rbkTempCorrection","-100"),id))
@@ -419,5 +430,29 @@ class MoistureReportTest {
         assertFalse(moistureReadingValid(forged,id))
         assertTrue(moistureReadingValid(screed,id))
         assertEquals("unknown",moistureComparison(screed,id))
+    }
+
+    @Test fun swedishLimitsAreScopedAndNeverAppliedToRbkFinalOrCm(){
+        val se=newCountrySnapshot("SE","moisture")
+        var d=newMoisture("sv").copy(countryProfile=se)
+        val p=moisturePoints(d).single().id
+        d=moistureUpdate(d,p,"material","Concrete")
+        val id=moistureReadings(d,p).single().id
+        d=reading(d,id,"2026-11-01T10:00:00","82")
+        val ref=swedishMoistureReferences.first()
+        assertEquals(4,moistureReferencesFor(se).size)
+        assertTrue(moistureReferenceAvailable(d,id,ref))
+        assertFalse(moistureReferenceAvailable(d,id,moistureLimitReferences.first()))
+        val applied=moistureApplyReference(d,id,ref)
+        assertEquals("85",moistureValue(applied,id,"limit"))
+        assertTrue(moistureValue(applied,id,"source").contains(SWEDISH_FOIL_GUIDE))
+        assertEquals("",moistureValue(applied,id,"reviewed"))
+        assertEquals("",moistureValue(applied,id,"assessmentDepth"))
+        assertFalse(moistureReferenceAvailable(moistureUpdate(d,id,"method","rbkConcrete"),id,ref))
+        assertFalse(moistureReferenceAvailable(moistureUpdate(d,id,"method","carbide"),id,ref))
+        assertFalse(moistureReferenceAvailable(moistureUpdate(d,id,"method","hood"),id,ref))
+        assertTrue(moistureReferencesFor(newCountrySnapshot("DE","moisture")).isEmpty())
+        assertTrue(moistureReferencesFor(se.copy(references=emptyList())).isEmpty())
+        assertEquals("",moistureValue(changeMoistureCountry(applied,newCountrySnapshot("FI","moisture")),id,"limit"))
     }
 }
