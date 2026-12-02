@@ -16,7 +16,8 @@ internal data class MoistureLimitReference(val name:String,val rh:Int,val url:St
 internal val moistureLimitReferences=listOf(
     MoistureLimitReference("Kiilto Kerafiber · concrete",90,"https://www.kiilto.fi/tuote/kiilto-kerafiber/"),
     MoistureLimitReference("Kiilto KeraPro · concrete",90,"https://www.kiilto.fi/tuote/kiilto-kerapro/"),
-    MoistureLimitReference("Kiilto KeraSafe+ · M1000 Eco / Floor Plus · concrete",85,"https://www.kiilto.fi/tuote/kiilto-kerasafe-kangas/")
+    MoistureLimitReference("Kiilto KeraSafe+ · M1000 Eco / Floor Plus · concrete",85,"https://www.kiilto.fi/tuote/kiilto-kerasafe-kangas/"),
+    MoistureLimitReference("weber 2-K PRO Epoxy primer · concrete / screed",100,"https://www.fi.weber/betonituotteet-ja-ratkaisut/muut-tekniset-tuotteet/weber-2-k-pro-epoxy-primer")
 )
 internal val moistureMaterialSources=linkedMapOf(
     "Kiilto" to "https://www.kiilto.fi/rakentaminen/dokumenttipankki/markatilat/",

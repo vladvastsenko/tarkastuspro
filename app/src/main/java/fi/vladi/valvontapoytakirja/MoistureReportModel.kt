@@ -59,8 +59,12 @@ internal fun deleteMoisturePoint(d:CustomDocument,p:String):CustomDocument {
 internal fun moistureUpdate(d:CustomDocument,s:String,k:String,v:String):CustomDocument {
     if(moistureValue(d,s,k)==v)return d
     var next=d.copy(values=d.values+(moistureId(s,k) to v))
-    if(k=="method" || k=="unit"){
-        val remove=listOf("value","limit","source","uncertainty","reference","series").map { moistureId(s,it) }
+    if(k in listOf("method","unit","depth","instrument","serial","calibration","series")){
+        val remove=(when(k){
+            "method","unit"->listOf("value","limit","source","uncertainty","reference","series")
+            "series"->emptyList()
+            else->listOf("series")
+        }).map { moistureId(s,it) }
         next=next.copy(values=next.values-remove.toSet())
         if(k=="method")next=next.copy(values=next.values+(moistureId(s,"unit") to moistureUnits(v).firstOrNull().orEmpty()))
     }
@@ -89,13 +93,16 @@ internal fun moistureReadingValid(d:CustomDocument,id:String):Boolean {
     val unit=moistureValue(d,id,"unit")
     val v=moistureDecimal(moistureValue(d,id,"value"))?:return false
     return unit in moistureUnits(moistureValue(d,id,"method")) && v>=0 && (unit!="rh" || v<=100) &&
+        moistureValue(d,id,"instrument").isNotBlank() &&
         runCatching { LocalDateTime.parse(moistureValue(d,id,"date")) }.isSuccess
 }
 internal fun moistureComparison(d:CustomDocument,id:String):String {
     if(!moistureReadingValid(d,id)||moistureValue(d,id,"unit")!="rh")return "unknown"
     if(moistureValue(d,id,"method") !in listOf("borehole","sample","monitor") ||
         moistureValue(d,id,"source").isBlank() || moistureValue(d,id,"conditions").isBlank() ||
-        moistureValue(d,id,"depth").isBlank())return "unknown"
+        moistureDecimal(moistureValue(d,id,"depth"))?.let { it>=0 }!=true ||
+        moistureValue(d,id,"serial").isBlank() || moistureValue(d,id,"calibration").isBlank() ||
+        moistureDecimal(moistureValue(d,id,"sampleTemp"))==null)return "unknown"
     val v=moistureDecimal(moistureValue(d,id,"value"))?:return "unknown"
     val u=moistureDecimal(moistureValue(d,id,"uncertainty"))?.takeIf { it>=0 && it<=100 }?:return "unknown"
     val limit=moistureDecimal(moistureValue(d,id,"limit"))?.takeIf { it in 0.0..100.0 }?:return "unknown"
@@ -119,6 +126,7 @@ internal fun validateMoistureReferences(d:CustomDocument) {
     require(d.template.sections.count { it.id=="project" }==1)
     require(d.template.sections.map { it.id }.distinct().size==d.template.sections.size)
     require(d.template.sections.all { it.id=="project" || it.id.startsWith("p-") || it.id.startsWith("r-") && moistureValue(d,it.id,"parent") in ids })
+    require(points.all { moistureReadings(d,it.id).isNotEmpty() })
     require(points.map { moistureNumber(d,it.id) }.let { it.all { n->n>0 } && it.distinct().size==it.size })
     require(moistureValue(d,"project","next").toInt()>(points.maxOfOrNull { moistureNumber(d,it.id) }?:0))
     require(d.planPages.all { it.valid() && (it.annotatedSnapshotName.isBlank() || it.annotationName()!=null) })
@@ -135,7 +143,7 @@ internal fun moistureProjection(d:CustomDocument):CustomDocument {
     fun project(s:CustomSection,title:String):CustomSection=s.copy(title=title,fields=s.fields.map { f->
         val k=moistureKey(f);val v=values[f.id]
         if(k in listOf("purpose","method","unit","scope") && v in moisturePurposes+moistureMethods+listOf("index","rh","mass","wme","strict","inclusive"))values[f.id]=l[v]?:v.orEmpty()
-        f.copy(label=if(f.kind==CustomKind.PHOTOS)"$title · "+l.getValue(k) else l.getValue(k))
+        f.copy(label=when { f.kind==CustomKind.PHOTOS -> "$title · "+l.getValue(k); k=="scope" && s.id.startsWith("r-") -> l.getValue("limit"); else -> l.getValue(k) })
     })
     val main=d.template.sections.single { it.id=="project" }
     sections+=project(main.copy(fields=main.fields.filter { moistureKey(it)!="signature" }),l.getValue("project"))
@@ -151,4 +159,12 @@ internal fun moistureProjection(d:CustomDocument):CustomDocument {
     sections+=CustomSection("notice","",listOf(CustomField(id="notice/warning",kind=CustomKind.HEADING,label=l.getValue("warning"))))
     sections+=project(main.copy(id="final-signature",fields=main.fields.filter { moistureKey(it)=="signature" }),"")
     return d.copy(template=d.template.copy(title=l.getValue("title"),sections=sections),values=values)
+}
+
+/** Time coordinate, not equally spaced observation index. */
+internal fun moistureTimeFractions(trend:MoistureTrend):List<Float>{
+    val times=trend.dates.map { LocalDateTime.parse(it).toEpochSecond(java.time.ZoneOffset.UTC) }
+    val start=times.first()
+    val span=(times.last()-start).coerceAtLeast(1)
+    return times.map { ((it-start).toDouble()/span).toFloat() }
 }

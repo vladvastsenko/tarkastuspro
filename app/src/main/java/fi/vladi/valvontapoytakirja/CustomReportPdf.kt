@@ -211,7 +211,8 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
                 val chartPaint=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=Color.GRAY;strokeWidth=1f}
                 page.canvas.drawLine(left,top,left,top+height,chartPaint)
                 page.canvas.drawLine(left,top+height,left+width,top+height,chartPaint)
-                val pts=trend.values.mapIndexed{i,v->PointF(left+width*i/(trend.values.size-1),top+height*(1-(v-low)/range).toFloat())}
+                val fractions=moistureTimeFractions(trend)
+                val pts=trend.values.mapIndexed{i,v->PointF(left+width*fractions[i],top+height*(1-(v-low)/range).toFloat())}
                 chartPaint.color=Color.rgb(34,91,153);chartPaint.strokeWidth=2f
                 pts.zipWithNext().forEach{(a,b)->page.canvas.drawLine(a.x,a.y,b.x,b.y,chartPaint)}
                 pts.forEach{page.canvas.drawCircle(it.x,it.y,3f,chartPaint)}

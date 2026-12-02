@@ -41,6 +41,7 @@ object CloudSyncManager {
 
     private fun customAttachmentReferences(document: fi.vladi.valvontapoytakirja.CustomDocument): Set<String> = buildSet {
         fi.vladi.valvontapoytakirja.validateFireReferences(document)
+        fi.vladi.valvontapoytakirja.validateMoistureReferences(document)
         document.attachments.values.flatten().forEach { name ->
             val path = "custom_reports/$name"
             require(customPhotoPath(path)) { "Invalid custom photo attachment" }
@@ -81,9 +82,9 @@ object CloudSyncManager {
             val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
             android.graphics.BitmapFactory.decodeFile(image.path, bounds)
             require(bounds.outWidth > 0 && bounds.outHeight > 0) { "Invalid custom image: $relative" }
-            if (fireReport) {
+            if (fireReport || fi.vladi.valvontapoytakirja.isMoistureReport(document)) {
                 val bitmap = fi.vladi.valvontapoytakirja.decodeCustomImage(image,1200)
-                require(bitmap != null) { "Unreadable firestop evidence: $relative" }
+                require(bitmap != null) { "Unreadable specialized report evidence: $relative" }
                 bitmap.recycle()
             }
         }

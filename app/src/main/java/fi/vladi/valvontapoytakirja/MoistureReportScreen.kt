@@ -71,7 +71,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
         draft?.let { if (!busy) { draft = moistureRevise(it,transform(it)); message = "" } }
     }
     suspend fun persist(value: CustomDocument) = writer.withLock {
-        withContext(Dispatchers.IO) { store.saveDocument(value); lastWritten.set(value) }
+        withContext(Dispatchers.IO) { validateMoistureReferences(value); store.saveDocument(value); lastWritten.set(value) }
         reports = listOf(value) + reports.filterNot { it.id == value.id }
     }
     // Autosave drafts, with atomic record writes; explicit save/back/export also flushes the latest snapshot.
@@ -83,6 +83,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                 withContext(Dispatchers.IO) {
                     CustomStore.withStorageLock {
                         if (draft == value && lastWritten.get() != value) {
+                            validateMoistureReferences(value)
                             store.saveDocument(value)
                             lastWritten.set(value)
                         }
@@ -102,6 +103,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                 if (value != null && lastWritten.get() != value) {
                     try {
                         CustomStore.withStorageLock {
+                            validateMoistureReferences(value)
                             store.saveDocument(value)
                             lastWritten.set(value)
                         }
@@ -115,6 +117,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
     fun open(value: CustomDocument) {
         editorId = value.id
         expanded = "project"
+        reading = ""
         draft = value
         message = ""
     }
@@ -325,6 +328,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
 @Composable
 private fun MoistureText(label:String,value:String,enabled:Boolean,key:String,onChange:(String)->Unit){
     OutlinedTextField(value,onChange,label={Text(label)},modifier=Modifier.fillMaxWidth(),enabled=enabled,
+        placeholder=if(key=="date") ({ Text("YYYY-MM-DDThh:mm:ss") }) else null,
         singleLine=key !in listOf("notes","reason","structure","limitations","conclusion","action","conditions","source","scope"))
 }
 @Composable
@@ -346,7 +350,8 @@ private fun MoistureChart(t:MoistureTrend,l:Map<String,String>){
         val start=Offset(8f,size.height-8f)
         drawLine(Color.Gray,start,Offset(size.width-8f,start.y),2f)
         drawLine(Color.Gray,start,Offset(start.x,8f),2f)
-        val pts=t.values.mapIndexed{i,v->Offset(8f+(size.width-16f)*i/(t.values.size-1),8f+(size.height-16f)*(1-(v-min)/range).toFloat())}
+        val fractions=moistureTimeFractions(t)
+        val pts=t.values.mapIndexed{i,v->Offset(8f+(size.width-16f)*fractions[i],8f+(size.height-16f)*(1-(v-min)/range).toFloat())}
         pts.zipWithNext().forEach{(a,b)->drawLine(Color(0xff225b99),a,b,3f)}
         pts.forEach{drawCircle(Color(0xff225b99),5f,it)}
     }

@@ -1,0 +1,95 @@
+package fi.vladi.valvontapoytakirja
+import fi.vladi.tarkastuspoytakirja.AppLanguage
+import fi.vladi.tarkastuspoytakirja.plans.ReportPlanPage
+import fi.vladi.valvontapoytakirja.cloud.CloudSyncManager
+import fi.vladi.valvontapoytakirja.cloud.writeBackupArchive
+import fi.vladi.valvontapoytakirja.cloud.extractBackup
+import android.graphics.Bitmap
+import android.graphics.Color
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.util.UUID
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk=[34])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class MoistureReportTest {
+    @Test fun allLanguagesAndPurposes(){
+        assertEquals(AppLanguage.supported,moistureTranslations.keys)
+        assertEquals(5,moisturePurposes.size);assertEquals(5,moistureMethods.size)
+        moistureTranslations.keys.forEach{lang->
+            assertEquals(moistureKeys.size,moistureLabels(lang).size)
+            assertTrue(moistureLabels(lang).values.all(String::isNotBlank))
+            validateMoistureReferences(newMoisture(lang))
+        }
+    }
+    private fun reading(d:CustomDocument,id:String,date:String,value:String,unit:String="rh",method:String="borehole"):CustomDocument {
+        val fields=mapOf("date" to date,"value" to value,"unit" to unit,"method" to method,"series" to "A","depth" to "40",
+            "instrument" to "SHM40","serial" to "123","calibration" to "2026-10-01","conditions" to "Verified procedure","sampleTemp" to "20",
+            "source" to "Technical data","limit" to "90","uncertainty" to "2","scope" to "strict")
+        return d.copy(values=d.values+fields.mapKeys{moistureId(id,it.key)})
+    }
+    @Test fun distinctUnitsHistoryAndUncertainty(){
+        var d=newMoisture("fi");val p=moisturePoints(d).single().id
+        d=moistureUpdate(d,p,"material","Concrete")
+        val first=moistureReadings(d,p).single().id
+        d=reading(d,first,"2026-11-01T10:00:00","87,5")
+        assertEquals("below",moistureComparison(d,first))
+        val border=moistureUpdate(d,first,"value","88")
+        assertEquals("borderline",moistureComparison(border,first))
+        val surface=reading(d,first,"2026-11-01T10:00:00","87","index","surface")
+        assertEquals("unknown",moistureComparison(surface,first))
+        assertFalse(moistureReadingValid(moistureUpdate(d,first,"value","101"),first))
+        d=addMoistureReading(d,p,"fi");val second=moistureReadings(d,p).last().id
+        d=reading(d,second,"2026-11-02T10:00:00","82")
+        d=addMoistureReading(d,p,"fi");val third=moistureReadings(d,p).last().id
+        d=reading(d,third,"2026-11-05T10:00:00","80")
+        val t=moistureTrends(d,p).single()
+        assertEquals(listOf(87.5,82.0,80.0),t.values)
+        assertEquals(listOf(0f,.25f,1f),moistureTimeFractions(t))
+        assertEquals("87,5",moistureValue(d,first,"value"))
+        val changed=moistureUpdate(d,second,"method","surface")
+        assertEquals("",moistureValue(changed,second,"value"))
+        assertEquals(2,moistureTrends(changed,p).single().values.size)
+        assertEquals(3,moistureReadings(d,p).size)
+        val translated=moistureProjection(d.copy(pdfLanguage="ru"))
+        assertEquals(moistureLabels("ru").getValue("title"),translated.template.title)
+    }
+    @Test fun zipAndSyncKeepPointHistoryAndAnnotatedPlan(){
+        val tmp=java.nio.file.Files.createTempDirectory("moisture-zip").toFile()
+        try{
+            val root=File(tmp,"files").apply{mkdirs()}
+            val restored=File(tmp,"restored").apply{mkdirs()}
+            val store=CustomStore(File(root,"custom_reports"))
+            var d=newMoisture("fi");val p=moisturePoints(d).single().id
+            d=addMoistureReading(d,p,"fi")
+            val page=ReportPlanPage("${UUID.randomUUID()}_0.png","Plan",0,standalone=true,annotatedSnapshotName="${UUID.randomUUID()}_0.png")
+            val dir=File(root,"custom_reports/${d.id}/plans").apply{mkdirs()}
+            val bm=Bitmap.createBitmap(32,16,Bitmap.Config.ARGB_8888)
+            val photo=try{
+                bm.eraseColor(Color.WHITE)
+                File(dir,page.snapshotName).outputStream().use{assertTrue(bm.compress(Bitmap.CompressFormat.PNG,100,it))}
+                bm.eraseColor(Color.BLUE)
+                File(dir,page.annotatedSnapshotName).outputStream().use{assertTrue(bm.compress(Bitmap.CompressFormat.PNG,100,it))}
+                store.saveBitmap(bm)
+            }finally{bm.recycle()}
+            d=moistureWithPin(moistureWithPages(d,listOf(page)),p,page.pin(.3f,.6f)).copy(attachments=mapOf(moistureId(p,"photos") to listOf(photo)))
+            store.saveDocument(d)
+            validateStagedMoistureReports(root)
+            val paths=CloudSyncManager.referencedCustomPaths(root)
+            assertEquals(4,paths.size)
+            val zip=File(tmp,"backup.zip");writeBackupArchive(root,zip);extractBackup(zip.inputStream(),restored)
+            validateStagedMoistureReports(restored)
+            assertEquals(d,CustomStore(File(restored,"custom_reports")).load().documents.single())
+            assertEquals(2,moistureReadings(d,p).size)
+            assertTrue(File(restored,"custom_reports/${d.id}/plans/${page.annotatedSnapshotName}").delete())
+            assertTrue(runCatching{validateStagedMoistureReports(restored)}.isFailure)
+            val next=addMoisturePoint(deleteMoisturePoint(d,p),"fi")
+            assertEquals(2,moistureNumber(next,moisturePoints(next).single().id))
+        }finally{tmp.deleteRecursively()}
+    }
+}
