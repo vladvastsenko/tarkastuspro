@@ -1,0 +1,63 @@
+package fi.vladi.valvontapoytakirja
+
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import fi.vladi.tarkastuspoytakirja.plans.PlanPinStore
+import fi.vladi.tarkastuspoytakirja.plans.ReportPlanPage
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.UUID
+
+@RunWith(AndroidJUnit4::class)
+class FireReportAndroidTest {
+    @Test fun exportFireReportWithNumberedPlanAndBeforePhoto() {
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val store=CustomStore(context)
+        val d=newFireDocument("fi")
+        val id=d.template.sections.last().id
+        val page=ReportPlanPage("${UUID.randomUUID()}_0.png","Test plan",0)
+        val path=requireNotNull(PlanPinStore.file(context,d.id,page.snapshotName,root="custom_reports"))
+        path.parentFile?.mkdirs()
+        val bitmap=Bitmap.createBitmap(480,640,Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(Color.WHITE)
+        var photo:String?=null
+        try {
+            path.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,it)) }
+            photo=store.saveBitmap(bitmap)
+            val attached=withFirePin(withFirePages(d,listOf(page)),id,page.pin(.5f,.5f))
+                .copy(values=d.values+mapOf("project/site" to "Test site",fireFieldId(id,"location") to "A1"),
+                    attachments=mapOf(fireFieldId(id,"before") to listOf(requireNotNull(photo))))
+            // Set pin after adding the fixture values to retain the serialized normalized coordinates.
+            val report=withFirePin(attached,id,page.pin(.5f,.5f))
+            store.saveDocument(report)
+            assertEquals(1,firePins(report).size)
+            val uri=exportCustomPdf(context,store,firePdfProjection(report),"palokatkopoytakirja_",firePins(report),includeSharedIdentity=false)
+            requireNotNull(context.contentResolver.openFileDescriptor(uri,"r")).use { descriptor ->
+                PdfRenderer(descriptor).use { renderer ->
+                    assertTrue(renderer.pageCount>=2)
+                    renderer.openPage(renderer.pageCount-1).use { p ->
+                        val image=Bitmap.createBitmap(p.width,p.height,Bitmap.Config.ARGB_8888)
+                        try {
+                            p.render(image,null,null,PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            var red=0
+                            for(y in 0 until image.height) for(x in 0 until image.width) {
+                                val c=image.getPixel(x,y)
+                                if(Color.red(c)>150 && Color.green(c)<80 && Color.blue(c)<100) red++
+                            }
+                            assertTrue("Numbered marker must appear in the rendered plan PDF",red>20)
+                        } finally { image.recycle() }
+                    }
+                }
+            }
+        } finally {
+            bitmap.recycle()
+            store.deleteDocument(d.id)
+            photo?.let { store.image(it).delete() }
+            path.parentFile?.parentFile?.deleteRecursively()
+        }
+    }
+}
