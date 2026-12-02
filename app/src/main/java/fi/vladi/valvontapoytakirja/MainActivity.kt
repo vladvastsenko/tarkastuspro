@@ -214,6 +214,7 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, registrationCheckout: Boolean
         if (registrationCheckout && !premium.active) onCheckoutDeclined()
     }
     var showValvonta by rememberSaveable { mutableStateOf(false) }
+    var showFireReport by rememberSaveable { mutableStateOf(false) }
     var showLocalBackup by rememberSaveable { mutableStateOf(false) }
     val checkoutState = androidx.compose.runtime.rememberUpdatedState(registrationCheckout)
     val interstitial = remember(context, premium, consent) {
@@ -273,6 +274,8 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, registrationCheckout: Boolean
             }
             if ((pdfAdsEnabled)) CloudAdMobBanner()
         }
+    } else if (showFireReport) {
+        FireReportScreen(onBack = { showFireReport = false }, reportListEffect = { PdfInterstitialReportList(interstitial) })
     } else if (showValvonta) {
         ValvontaApp(
             onBackToLauncher = { showValvonta = false },
@@ -282,6 +285,7 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, registrationCheckout: Boolean
         // Pro exposes only specialized editors. Keep legacy report storage intact.
         UnifiedStartScreen(
             onValvonta = { showValvonta = true },
+            onFireReport = { showFireReport = true },
             onManagement = { showManagement = true },
             showAds = pdfAdsEnabled
         )
@@ -291,6 +295,7 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, registrationCheckout: Boolean
 @Composable
 private fun UnifiedStartScreen(
     onValvonta: () -> Unit,
+    onFireReport: () -> Unit,
     onManagement: () -> Unit,
     showAds: Boolean
 ) {
@@ -316,6 +321,9 @@ private fun UnifiedStartScreen(
         Text(stringResource(R.string.choose_report))
         Button(onClick = onValvonta, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.report_valvonta))
+        }
+        Button(onClick = onFireReport, modifier = Modifier.fillMaxWidth()) {
+            Text(fireText(AppLanguage.selected(LocalContext.current), "title"))
         }
         Spacer(modifier = Modifier.weight(1f))
         if (showAds) CloudAdMobBanner()

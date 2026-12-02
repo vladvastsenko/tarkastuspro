@@ -1,0 +1,327 @@
+package fi.vladi.valvontapoytakirja
+
+import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import fi.vladi.tarkastuspoytakirja.AppLanguage
+import fi.vladi.tarkastuspoytakirja.plans.PlanPinButton
+import fi.vladi.tarkastuspoytakirja.plans.ReportPlanAttachments
+import fi.vladi.valvontapoytakirja.data.ReportRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+@Composable
+internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable () -> Unit = {}) {
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val language = AppLanguage.selected(context)
+    val l = remember(language) { fireLabels(language) }
+    val common = remember(language) { customLabels(language) }
+    val store = remember { CustomStore(context.applicationContext) }
+    val repository = remember { ReportRepository(context) }
+    val loaded by produceState<Result<CustomLibrary>?>(null, store) {
+        value = withContext(Dispatchers.IO) { runCatching { store.load() } }
+    }
+    val initial = loaded
+    if (initial == null) {
+        Column(Modifier.fillMaxSize().padding(16.dp)) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        return
+    }
+    if (initial.isFailure) {
+        Column(Modifier.fillMaxSize().padding(16.dp)) {
+            Text(common[24])
+            OutlinedButton(onClick = onBack) { Text(common[16]) }
+        }
+        return
+    }
+    val initialLibrary = initial.getOrThrow()
+    var reports by remember { mutableStateOf(initialLibrary.documents.filter(::isFireDocument)) }
+    var editorId by rememberSaveable { mutableStateOf<String?>(null) }
+    var draft by remember { mutableStateOf(reports.firstOrNull { it.id == editorId }) }
+    var expanded by rememberSaveable { mutableStateOf("project") }
+    var busy by remember { mutableStateOf(false) }
+    var imports by remember { mutableIntStateOf(0) }
+    var message by remember { mutableStateOf("") }
+    var deleteId by remember { mutableStateOf<String?>(null) }
+    var deleteSection by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val writer = remember { Mutex() }
+    val latest by rememberUpdatedState(draft)
+    fun update(transform: (CustomDocument) -> CustomDocument) {
+        draft?.let { draft = transform(it); message = "" }
+    }
+    suspend fun persist(value: CustomDocument) = writer.withLock {
+        withContext(Dispatchers.IO) { store.saveDocument(value) }
+        reports = listOf(value) + reports.filterNot { it.id == value.id }
+    }
+    // Autosave drafts, with atomic record writes; explicit save/back/export also flushes the latest snapshot.
+    LaunchedEffect(draft) {
+        val value = draft ?: return@LaunchedEffect
+        delay(400)
+        try {
+            writer.withLock {
+                if (latest == value) withContext(Dispatchers.IO) { store.saveDocument(value) }
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { message = common[24] }
+    }
+    fun open(value: CustomDocument) {
+        editorId = value.id
+        expanded = "project"
+        draft = value
+        message = ""
+    }
+    fun create() {
+        busy = true
+        scope.launch {
+            try {
+                val value = newFireDocument(language)
+                persist(value)
+                open(value)
+            } catch (_: Exception) { message = common[24] }
+            finally { busy = false }
+        }
+    }
+    fun close() {
+        if (busy || imports > 0) return
+        val value = draft
+        if (value == null) { onBack(); return }
+        busy = true
+        scope.launch {
+            try {
+                persist(value)
+                draft = null
+                editorId = null
+                message = ""
+            } catch (_: Exception) { message = common[24] }
+            finally { busy = false }
+        }
+    }
+    fun save(export: Boolean) {
+        if (busy || imports > 0) return
+        val value = draft ?: return
+        if (export && (missingFireEvidence(value) || value.template.sections.none(::isFireEntry))) {
+            message = common[22] + "\n" + l.getValue("warning")
+            return
+        }
+        busy = true
+        scope.launch {
+            try {
+                persist(value)
+                if (export) {
+                    val uri = withContext(Dispatchers.IO) {
+                        exportCustomPdf(context, store, firePdfProjection(value), "palokatkopoytakirja_", firePins(value))
+                    }
+                    message = common[23]
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/pdf")
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                    }
+                } else message = common[23]
+            } catch (_: Exception) { message = common[24] }
+            finally { busy = false }
+        }
+    }
+    BackHandler { close() }
+    deleteId?.let { id ->
+        AlertDialog(onDismissRequest = { deleteId = null }, title = { Text(common[17]) },
+            text = { Text(l.getValue("title")) },
+            confirmButton = { TextButton(onClick = {
+                deleteId = null
+                busy = true
+                scope.launch {
+                    try {
+                        writer.withLock { withContext(Dispatchers.IO) { store.deleteDocument(id) } }
+                        reports = reports.filterNot { it.id == id }
+                    } catch (_: Exception) { message = common[24] }
+                    finally { busy = false }
+                }
+            }) { Text(common[17]) } },
+            dismissButton = { TextButton(onClick = { deleteId = null }) { Text(common[16]) } })
+    }
+    deleteSection?.let { id ->
+        AlertDialog(onDismissRequest = { deleteSection = null }, title = { Text(common[17]) },
+            text = { Text(l.getValue("entry")) },
+            confirmButton = { TextButton(onClick = {
+                update { deleteFireEntry(it,id) }; expanded = "project"; deleteSection = null
+            }) { Text(common[17]) } },
+            dismissButton = { TextButton(onClick = { deleteSection = null }) { Text(common[16]) } })
+    }
+    val d = draft
+    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            OutlinedButton(enabled = !busy && imports == 0, onClick = ::close) { Text(common[16]) }
+            if (d != null) OutlinedButton(enabled = !busy && imports == 0, onClick = { save(false) }) { Text(common[14]) }
+        }
+        Text(l.getValue("title"), style = MaterialTheme.typography.headlineSmall)
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (message.isNotBlank()) Text(message)
+        if (d == null) {
+            reportListEffect()
+            Button(enabled = !busy, onClick = ::create, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_new_report)) }
+            Text(common[3], style = MaterialTheme.typography.titleMedium)
+            if (reports.isEmpty()) Text(stringResource(R.string.ui_no_reports))
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                reports.forEach { report -> key(report.id) {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp)) {
+                            val title = report.values["project/site"].orEmpty().ifBlank { report.siteText }.ifBlank { l.getValue("title") }
+                            Text(title, style = MaterialTheme.typography.titleMedium)
+                            Text(report.values["project/date"].orEmpty())
+                            Text(l.getValue("entry") + ": " + report.template.sections.count(::isFireEntry))
+                            Row {
+                                Button(enabled = !busy, onClick = { open(report) }) { Text(common[13]) }
+                                TextButton(enabled = !busy, onClick = { deleteId = report.id }) { Text(common[17]) }
+                            }
+                        }
+                    }
+                } }
+            }
+        } else {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FireChoice(stringResource(R.string.language), AppLanguage.flaggedLabel(d.pdfLanguage.ifBlank { language }),
+                    AppLanguage.options.map { it.first to AppLanguage.flaggedLabel(it.first) }, !busy) { value ->
+                    update { it.copy(pdfLanguage = value) }
+                }
+                Text(l.getValue("warning"), style = MaterialTheme.typography.bodySmall)
+                val customers = remember(repository) { repository.listCustomers() }
+                val sites = remember(repository,d.customerId) { repository.listSites(d.customerId.takeIf { it.isNotBlank() }) }
+                val inspectors = remember(repository) { repository.listInspectors() }
+                val settings = remember(repository) { repository.loadSettings() }
+                FireChoice(l.getValue("customer"), d.customerText.substringBefore("\n"), customers.map { it.id to it.name }, !busy && imports == 0) { id ->
+                    val p = customers.firstOrNull { it.id == id }
+                    update { old ->
+                        val next = listOfNotNull(p?.name,p?.businessId,p?.address).filter { it.isNotBlank() }.joinToString("\n")
+                        withFirePages(old.copy(customerId = id, customerText = next, siteId = "", siteText = "",
+                            values = old.values + ("project/customer" to next) + ("project/site" to "")),
+                            old.planPages.filter { it.standalone })
+                    }
+                }
+                FireChoice(l.getValue("site"), d.siteText.substringBefore("\n"), sites.map { it.id to it.name }, !busy && imports == 0) { id ->
+                    val p = sites.firstOrNull { it.id == id }
+                    update { old ->
+                        val next = listOfNotNull(p?.name,p?.address).filter { it.isNotBlank() }.joinToString("\n")
+                        withFirePages(old.copy(siteId = id, siteText = next, values = old.values + ("project/site" to next)),
+                            if (old.siteId == id) old.planPages else old.planPages.filter { it.standalone })
+                    }
+                }
+                FireChoice(l.getValue("inspector"), d.inspectorText.substringBefore("\n"), inspectors.map { it.id to it.name }, !busy) { id ->
+                    val p = inspectors.firstOrNull { it.id == id }
+                    update { old ->
+                        val next = listOfNotNull(p?.name,p?.certificateNumber,p?.phone,p?.email).filter { it.isNotBlank() }.joinToString("\n")
+                        old.copy(inspectorId = id, inspectorText = next, values = old.values + ("project/inspector" to next))
+                    }
+                }
+                if (d.values["project/inspector"].isNullOrBlank() && settings.inspectorName.isNotBlank()) {
+                    TextButton(enabled = !busy, onClick = {
+                        update { it.copy(values = it.values + ("project/inspector" to settings.inspectorName)) }
+                    }) { Text(l.getValue("inspector") + ": " + settings.inspectorName) }
+                }
+                ReportPlanAttachments(d.siteId,d.id,d.planPages,root = "custom_reports", pins = firePins(d)) { pages ->
+                    update { withFirePages(it,pages) }
+                }
+                var number = 0
+                for (section in d.template.sections) key(section.id) {
+                    val entry = isFireEntry(section)
+                    val index = if (entry) ++number else 0
+                    val title = if (entry) l.getValue("entry") + " #" + index else l.getValue("project")
+                    val open = expanded == section.id
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OutlinedButton(enabled = !busy && imports == 0, modifier = Modifier.fillMaxWidth(),
+                                onClick = { expanded = if (open) "" else section.id }) { Text(title + if (open) " ▴" else " ▾") }
+                            if (entry) Text(d.values[fireFieldId(section.id,"location")].orEmpty())
+                            if (open) {
+                                if (entry) {
+                                    PlanPinButton(d.id,index,firePin(d,section.id),d.planPages,firePins(d),root = "custom_reports") { pin ->
+                                        update { withFirePin(it,section.id,pin) }
+                                    }
+                                }
+                                for (f in section.fields) key(f.id) {
+                                    val field = fireFieldKey(f)
+                                    val label = l[field] ?: f.label
+                                    val value = d.values[f.id].orEmpty()
+                                    val change: (String) -> Unit = { v ->
+                                        update { old ->
+                                            val next = old.values + (f.id to v)
+                                            val changed = if (field == "manufacturer" && old.values[f.id] != v)
+                                                next - fireFieldId(section.id,"product") else next
+                                            old.copy(values = changed)
+                                        }
+                                    }
+                                    when {
+                                        field == "mode" || field == "result" -> {
+                                            val options = if (field == "mode") listOf("installation","inspection") else listOf("pending","accepted","rejected")
+                                            FireChoice(label,l[value].orEmpty(),options.map { it to l.getValue(it) },!busy,change)
+                                        }
+                                        field == "manufacturer" -> {
+                                            FireChoice(label,value,fireManufacturers.keys.map { it to it },!busy,change)
+                                            OutlinedTextField(value,change,label = { Text(label) },modifier = Modifier.fillMaxWidth(),enabled = !busy)
+                                        }
+                                        field == "product" -> {
+                                            val maker = d.values[fireFieldId(section.id,"manufacturer")].orEmpty()
+                                            val options = fireManufacturers[maker].orEmpty()
+                                            if (options.isNotEmpty()) FireChoice(label,value,options.map { it to it },!busy,change)
+                                            OutlinedTextField(value,change,label = { Text(label) },modifier = Modifier.fillMaxWidth(),enabled = !busy)
+                                            fireSources[maker]?.let { url ->
+                                                TextButton(onClick = { runCatching { uriHandler.openUri(url) }.onFailure { message = common[24] } }) { Text(l.getValue("source")) }
+                                            }
+                                        }
+                                        f.kind == CustomKind.PHOTOS -> {
+                                            Text(label)
+                                            CustomPhotos(d.attachments[f.id].orEmpty(),store,{ names ->
+                                                update { it.copy(attachments = it.attachments + (f.id to names)) }
+                                            },{ message = common[24] },common,{ started -> imports = (imports + if (started) 1 else -1).coerceAtLeast(0) })
+                                        }
+                                        f.kind == CustomKind.DATE_TIME -> {
+                                            Text(label)
+                                            CustomDateTime(value,change)
+                                        }
+                                        else -> OutlinedTextField(value,change,label = { Text(label) },modifier = Modifier.fillMaxWidth(),
+                                            enabled = !busy, singleLine = field !in setOf("notes","correction","additional","conditions","detail","eta","dop","concealed"))
+                                    }
+                                }
+                                if (entry) TextButton(enabled = !busy && imports == 0, onClick = { deleteSection = section.id }) { Text(common[17]) }
+                            }
+                        }
+                    }
+                }
+                Button(enabled = !busy && imports == 0, modifier = Modifier.fillMaxWidth(), onClick = {
+                    update { addFireEntry(it,language) }
+                    expanded = draft?.template?.sections?.lastOrNull()?.id.orEmpty()
+                }) { Text(l.getValue("add")) }
+            }
+            Button(enabled = !busy && imports == 0, modifier = Modifier.fillMaxWidth(), onClick = { save(true) }) { Text(common[15]) }
+        }
+    }
+}
+
+@Composable
+private fun FireChoice(label: String, selected: String, choices: List<Pair<String,String>>, enabled: Boolean, onSelect: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Column {
+        Text(label, style = MaterialTheme.typography.bodySmall)
+        Box {
+            OutlinedButton(enabled = enabled && choices.isNotEmpty(), onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(selected.ifBlank { "—" } + " ▾")
+            }
+            DropdownMenu(expanded = open,onDismissRequest = { open = false }) {
+                choices.forEach { (id,name) -> DropdownMenuItem(text = { Text(name) },onClick = { open = false; onSelect(id) }) }
+            }
+        }
+    }
+}

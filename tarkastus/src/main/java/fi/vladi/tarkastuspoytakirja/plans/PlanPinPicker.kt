@@ -54,7 +54,7 @@ private fun pinLabels(language: String): Pair<String, String> = when(language.su
 
 @Composable
 fun PlanPinButton(reportId: String, number: Int, pin: PlanPin?, pages: List<ReportPlanPage>,
-    allPins: List<NumberedPlanPin>, onChange: (PlanPin?) -> Unit) {
+    allPins: List<NumberedPlanPin>, root: String = "tarkastus_reports", onChange: (PlanPin?) -> Unit) {
     val available = pages.filter { it.valid() }.distinctBy { it.snapshotName }
     if (available.isEmpty()) return
     val context = LocalContext.current
@@ -68,22 +68,22 @@ fun PlanPinButton(reportId: String, number: Int, pin: PlanPin?, pages: List<Repo
         }
         if (current != null) TextButton(onClick = { onChange(null) }) { Text(FollowUpLabels.text("clear", language)) }
     }
-    if (open) PinPicker(reportId, number, current, available, allPins, onBack = { open = false },
+    if (open) PinPicker(reportId, number, current, available, allPins, root, onBack = { open = false },
         onSave = { updated -> onChange(updated); open = false })
 }
 
 @Composable
 private fun PinPicker(reportId: String, number: Int, original: PlanPin?, pages: List<ReportPlanPage>,
-    allPins: List<NumberedPlanPin>, onBack: () -> Unit, onSave: (PlanPin) -> Unit) {
+    allPins: List<NumberedPlanPin>, root: String, onBack: () -> Unit, onSave: (PlanPin) -> Unit) {
     val context = LocalContext.current
     val language = AppLanguage.selected(context)
     val labels = planLabels(language)
     val words = pinLabels(language)
     var selected by remember { mutableStateOf(pages.firstOrNull { it.snapshotName == original?.snapshotName } ?: pages.first()) }
     var point by remember { mutableStateOf(original?.let { Offset(it.x, it.y) }) }
-    val result by produceState<Result<Bitmap>?>(null, reportId, selected.snapshotName, selected.annotatedSnapshotName) {
+    val result by produceState<Result<Bitmap>?>(null, reportId, root, selected.snapshotName, selected.annotatedSnapshotName) {
         value = null
-        value = withContext(Dispatchers.IO) { runCatching { checkNotNull(PlanPinStore.loadDisplay(context, reportId, selected)) } }
+        value = withContext(Dispatchers.IO) { runCatching { checkNotNull(PlanPinStore.loadDisplay(context, reportId, selected, root = root)) } }
     }
     Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {

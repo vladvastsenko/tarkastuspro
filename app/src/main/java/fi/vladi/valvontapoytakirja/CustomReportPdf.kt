@@ -6,7 +6,9 @@ import android.graphics.pdf.PdfDocument
 import fi.vladi.tarkastuspoytakirja.storage.SharedDocumentsArchive
 import java.io.File
 
-internal fun exportCustomPdf(context: Context, store: CustomStore, report: CustomDocument): android.net.Uri {
+internal fun exportCustomPdf(context: Context, store: CustomStore, report: CustomDocument,
+    filePrefix: String = "custom_", planPins: List<fi.vladi.tarkastuspoytakirja.plans.NumberedPlanPin> = emptyList()): android.net.Uri {
+    require(filePrefix in setOf("custom_", "palokatkopoytakirja_"))
     val settings = fi.vladi.valvontapoytakirja.data.ReportRepository(context).loadSettings()
     val labels = customLabels(report.pdfLanguage.ifBlank { fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context) })
     val pdf = PdfDocument()
@@ -202,6 +204,17 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
                 val height = bitmap.height * scale
                 val left = (595f - width) / 2f
                 page.canvas.drawBitmap(bitmap, null, RectF(left, y, left + width, y + height), paint)
+                val markerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = 10f; typeface = Typeface.DEFAULT_BOLD }
+                planPins.filter { it.pin.valid() && it.pin.snapshotName == attachment.snapshotName }.forEach { marker ->
+                    val x = left + marker.pin.x * width
+                    val cy = y + marker.pin.y * height
+                    markerPaint.color = Color.WHITE
+                    page.canvas.drawCircle(x,cy,9f,markerPaint)
+                    markerPaint.color = fi.vladi.tarkastuspoytakirja.plans.PlanPinStore.color(marker.status)
+                    page.canvas.drawCircle(x,cy,7.5f,markerPaint)
+                    markerPaint.color = Color.WHITE
+                    page.canvas.drawText(marker.number.toString(),x,cy-(markerPaint.ascent()+markerPaint.descent())/2,markerPaint)
+                }
                 y += height + 18f
             } finally { bitmap.recycle() }
             if (attachment.comment.isNotBlank()) {
@@ -209,10 +222,10 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
             }
         }
         finish()
-        val file = File.createTempFile("custom_", ".pdf", context.cacheDir)
+        val file = File.createTempFile(filePrefix, ".pdf", context.cacheDir)
         try {
             file.outputStream().use { pdf.writeTo(it) }
-            val uri = checkNotNull(SharedDocumentsArchive.archiveFile(context,file,"Raportit/PDF","custom_"+report.id+"_"+java.util.UUID.randomUUID()+".pdf","application/pdf", overwrite = false))
+            val uri = checkNotNull(SharedDocumentsArchive.archiveFile(context,file,"Raportit/PDF",filePrefix+report.id+"_"+java.util.UUID.randomUUID()+".pdf","application/pdf", overwrite = false))
             if (file.isFile && file.length() > 0L) fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess(context)
             return uri
         } finally { file.delete() }
