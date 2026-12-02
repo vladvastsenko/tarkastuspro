@@ -228,4 +228,24 @@ class CountryProfileTest {
         assertTrue(localCmProtocols(newCountrySnapshot("SE","moisture"),"carbide","cmPct").isEmpty())
         for(ref in de.references.filter{it.url in listOf(GERMAN_ARDEX_S1,GERMAN_ARDEX_S7)})assertTrue(ref.notes.keys.containsAll(AppLanguage.supported))
     }
+
+    @Test fun estonianFibergumCatalogIsIndependentOfFinnishAndSwedishSystems(){
+        val ee=newCountrySnapshot("EE","waterproofing")
+        val membrane=MaterialEntry(category="Vedeneriste",surface="Seinä",manufacturer="Kiilto",productName=ESTONIAN_FIBERGUM_NAME)
+        val primer=MaterialEntry(category="Pohjuste (primer)")
+        val drain=MaterialEntry(category="Kaivolaippa / lattiakaivovahvike")
+        assertTrue(hasEstonianWetCatalog(ee))
+        assertEquals(listOf(ESTONIAN_FIBERGUM_NAME),localWetOptions(ee,listOf(membrane),membrane))
+        assertEquals(listOf("Kiilto Pro Fibergum Primer"),localWetOptions(ee,listOf(membrane,primer),primer))
+        assertTrue(localWetOptions(ee,listOf(membrane,drain),drain).isEmpty())
+        assertEquals(2,localWetOptions(ee,listOf(membrane.copy(surface="Lattia"),drain),drain).size)
+        assertTrue(localWetOptions(ee,listOf(membrane.copy(productName="Kiilto KeraSafe+"),primer),primer).isEmpty())
+        assertTrue(localWetSource(ee,membrane.productName).contains(ESTONIAN_FIBERGUM))
+        assertFalse(localWetSource(ee,membrane.productName).contains(SWEDISH_FOIL_GUIDE))
+        assertTrue(localWetOptions(ee.copy(references=emptyList()),listOf(membrane),membrane).isEmpty())
+        assertEquals(1,moistureReferencesFor(newCountrySnapshot("EE","moisture")).size)
+        assertEquals(90,moistureReferencesFor(newCountrySnapshot("EE","moisture")).single().rh)
+        assertTrue(newCountrySnapshot("RO","fire").references.any{it.title.contains("P 118/1-2025")})
+        assertTrue(newCountrySnapshot("RO","moisture").references.isEmpty())
+    }
 }
