@@ -33,6 +33,9 @@ def main():
             if not path.exists():
                 raise AssertionError(f"Missing staged translation: {path}")
             actual = load(path)
+            packaged = ROOT / module / f'src/main/res/values-{locale}/strings.xml'
+            assert packaged.exists(), (packaged, 'missing packaged translation')
+            assert load(packaged) == actual, (packaged, 'packaged translation differs from reviewed source')
             missing = reference.keys() - actual.keys()
             extra = actual.keys() - reference.keys()
             assert not missing and not extra, (path, "missing", sorted(missing), "extra", sorted(extra))
@@ -40,7 +43,7 @@ def main():
                 assert Counter(FORMAT.findall(source)) == Counter(FORMAT.findall(actual[key])), (path, key, "format arguments")
             count += len(actual)
             print(f"{locale}/{module}: {len(actual)} staged strings verified")
-    print(f"Verified {count} staged resource strings in all {len(LOCALES)*2} files. Locale availability is controlled separately.")
+    print(f"Verified {count} staged and packaged resource strings in all {len(LOCALES)*2} files. Locale availability is controlled separately.")
     return 0
 
 if __name__ == "__main__":
