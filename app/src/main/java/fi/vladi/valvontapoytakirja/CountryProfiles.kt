@@ -54,10 +54,11 @@ private val referenceCatalog=mapOf(
         reference("Promat DE · Abschottungssysteme · project-specific system evidence","https://www.promat.com/de-de/brandschutz/produkte-konstruktionen/konstruktionen/abschottungen-systemen/","fire",kind="manufacturer"),
         reference("ROCKWOOL DE · Conlit · Rohrabschottung","https://www.rockwool.com/de/anwendungen/brandabschottung-conlit-brandschutz/rohrabschottung/","fire",kind="manufacturer"),
         reference("DIN EN 13892-10:2025-11 · bibliografischer Nachweis","https://www.dinmedia.de/de/norm/din-en-13892-10/394474679","moisture",kind="standard-index"),
-        reference("ARDEX DE · S1-K/C PLUS · TDB 2026-07-17 · W2-I walls only; no walk-in shower floor",GERMAN_ARDEX_S1,"waterproofing",kind="manufacturer"),
-        reference("ARDEX DE · S7 PLUS W · TDB 2026-07-17 · W3-I without additional chemical load",GERMAN_ARDEX_S7,"waterproofing",kind="manufacturer"),
+        reference("ARDEX DE · S1-K/C PLUS · TDB 2026-07-17 · W2-I walls only; no walk-in shower floor",GERMAN_ARDEX_S1,"waterproofing",kind="manufacturer",note="deArdexS1"),
+        reference("ARDEX DE · S7 PLUS W · TDB 2026-07-17 · W3-I without additional chemical load",GERMAN_ARDEX_S7,"waterproofing",kind="manufacturer",note="deArdexS7"),
         reference("ARDEX DE · TRICOM system components",GERMAN_TRICOM,"waterproofing",kind="manufacturer"),
         reference("ARDEX DE · CM protocol FE/A58/A38/A60 Flow · 03/2023 · product-specific",GERMAN_CM_PROTOCOL,"moisture",kind="manufacturer"),
+        reference("ARDEX DE · CM protocol A35/A38 and MIX · 07.10.2021 · check current product-specific procedure","https://www.ardex.de/fileadmin/user_upload/CM-Messprotokolle/CM-Messprotokoll_fuer_ARDEX-A-35_A-38_und_MIX.pdf","moisture",kind="manufacturer"),
         reference("ARDEX DE · S 1-K PLUS / S 1-K C PLUS · product scope and restrictions","https://www.ardex.de/produkte/abdichtungen/ardex-s-1-k-plus-s-1-k-c-plus/","waterproofing",kind="manufacturer"),
         reference("ARDEX · CM-Messprotokoll / technische Downloads","https://www.ardex.de/service/downloads","moisture","waterproofing",kind="manufacturer")),
     "AT" to listOf(
