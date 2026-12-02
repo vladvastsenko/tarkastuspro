@@ -799,15 +799,24 @@ private fun EditorScreen(
             }
         }
 
+        if(report.countryProfile?.countryCode=="SE" && report.countryProfile.references.any{it.url==SWEDISH_FOIL_GUIDE} && report.materials.none{it.category==LOCAL_FOIL_ADHESIVE}){
+            OutlinedButton(onClick={onChange(report.copy(materials=report.materials+MaterialEntry(category=LOCAL_FOIL_ADHESIVE)))},modifier=Modifier.fillMaxWidth()){
+                Text(localFoilLabel(AppLanguage.selected(LocalContext.current)))
+            }
+        }
         report.materials.forEachIndexed { index, material ->
             MaterialCard(
                 material = material,
                 familyManufacturer = familyManufacturer,
                 isFamilyAnchor = index == familyAnchorIndex,
                 useCatalog=finnishCatalog,
+                localOptions=localWetOptions(report.countryProfile,report.materials,material),
                 onChange = { changed ->
                     val updatedMaterials = report.materials.toMutableList()
                     updatedMaterials[index] = changed
+                    // Manual product edits cannot inherit an unrelated catalog source.
+                    if(changed.localCatalogSource.isNotBlank() && (changed.manufacturer!="Kiilto" || changed.productName !in localWetOptions(report.countryProfile,report.materials,material)))
+                        updatedMaterials[index]=changed.copy(localCatalogSource="")
 
                     val selectedFamilyManufacturer = when {
                         isWaterproofingFamilyCategory(changed.category) &&
@@ -1082,6 +1091,7 @@ private fun MaterialCard(
     familyManufacturer: String,
     isFamilyAnchor: Boolean,
     useCatalog:Boolean=true,
+    localOptions:List<String> = emptyList(),
     onChange: (MaterialEntry) -> Unit,
     onRemove: () -> Unit
 ) {
@@ -1100,7 +1110,7 @@ private fun MaterialCard(
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(localizedMaterialValue(material.category), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(if(material.category==LOCAL_FOIL_ADHESIVE)localFoilLabel(AppLanguage.selected(LocalContext.current)) else localizedMaterialValue(material.category), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 TextButton(onClick = onRemove) { Text(stringResource(R.string.ui_delete)) }
             }
             if (lockedFamilyManufacturer && !isFamilyAnchor) {
@@ -1150,9 +1160,22 @@ private fun MaterialCard(
                     }
                 }
             }
+            if(localOptions.isNotEmpty()){
+                Box {
+                    OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth()){
+                        Text(stringResource(R.string.ui_choose_product))
+                    }
+                    DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){
+                        localOptions.forEach{name->DropdownMenuItem(text={Text(name)},onClick={
+                            expanded=false
+                            onChange(material.copy(manufacturer="Kiilto",productName=name,localCatalogSource=localWetSource(name)))
+                        })}
+                    }
+                }
+            }
             if (!isFamilyMaterial) {
-                Field(stringResource(R.string.loc_manufacturer), material.manufacturer) { onChange(material.copy(manufacturer = it)) }
-                Field(stringResource(R.string.loc_product_name), material.productName) { onChange(material.copy(productName = it)) }
+                Field(stringResource(R.string.loc_manufacturer), material.manufacturer) { onChange(material.copy(manufacturer = it,localCatalogSource="")) }
+                Field(stringResource(R.string.loc_product_name), material.productName) { onChange(material.copy(productName = it,localCatalogSource="")) }
             } else if (productOptions.isEmpty()) {
                 Text(stringResource(R.string.loc4_family_missing))
             }
@@ -1161,6 +1184,7 @@ private fun MaterialCard(
             ) {
                 Text(if (material.surface.isBlank()) stringResource(R.string.ui_surface_unspecified) else localizedMaterialValue(material.surface))
             }
+            if(material.localCatalogSource.isNotBlank())Text(material.localCatalogSource,style=MaterialTheme.typography.bodySmall)
             Field(stringResource(R.string.loc_additional), material.notes) { onChange(material.copy(notes = it)) }
         }
     }
