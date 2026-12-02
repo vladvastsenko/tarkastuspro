@@ -52,6 +52,10 @@ class CountryProfileTest {
         }
         assertTrue(newCountrySnapshot("SE","waterproofing").references.any{it.kind=="manufacturer"})
         assertTrue(newCountrySnapshot("DE","waterproofing").references.any{it.title.contains("S 1-K PLUS")})
+        assertTrue(newCountrySnapshot("DE","fire").references.any{it.title.startsWith("DIBt")})
+        assertTrue(newCountrySnapshot("SE","fire").references.any{it.title.startsWith("Sewatek SE")})
+        assertTrue(newCountrySnapshot("CH","fire").references.any{it.kind=="manufacturer"})
+        assertFalse(newCountrySnapshot("DE","moisture").references.any{it.title.startsWith("DIBt")})
         assertTrue(newCountrySnapshot("IT","fire").references.isNotEmpty())
         assertTrue(newCountrySnapshot("SE","moisture").references.any{it.title.contains("7:2")})
         assertTrue(newCountrySnapshot("PT","waterproofing").references.any{it.title.contains("108/2026")})
