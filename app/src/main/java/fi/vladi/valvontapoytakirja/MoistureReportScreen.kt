@@ -1,0 +1,354 @@
+package fi.vladi.valvontapoytakirja
+
+import android.content.Intent
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import fi.vladi.tarkastuspoytakirja.AppLanguage
+import fi.vladi.tarkastuspoytakirja.plans.PlanPinButton
+import fi.vladi.tarkastuspoytakirja.plans.ReportPlanAttachments
+import fi.vladi.valvontapoytakirja.data.ReportRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+@Composable
+internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composable () -> Unit = {}) {
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val language = AppLanguage.selected(context)
+    val l = remember(language) { moistureLabels(language) }
+    val common = remember(language) { customLabels(language) }
+    val store = remember { CustomStore(context.applicationContext) }
+    val repository = remember { ReportRepository(context) }
+    val loaded by produceState<Result<CustomLibrary>?>(null, store) {
+        value = withContext(Dispatchers.IO) { runCatching { store.load() } }
+    }
+    val initial = loaded
+    if (initial == null) {
+        Column(Modifier.fillMaxSize().padding(16.dp)) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        return
+    }
+    if (initial.isFailure) {
+        Column(Modifier.fillMaxSize().padding(16.dp)) {
+            Text(common[24])
+            OutlinedButton(onClick = onBack) { Text(common[16]) }
+        }
+        return
+    }
+    val initialLibrary = initial.getOrThrow()
+    var reports by remember { mutableStateOf(initialLibrary.documents.filter(::isMoistureReport)) }
+    var editorId by rememberSaveable { mutableStateOf<String?>(null) }
+    var draft by remember { mutableStateOf(reports.firstOrNull { it.id == editorId }) }
+    var expanded by rememberSaveable { mutableStateOf("project") }
+    var reading by rememberSaveable { mutableStateOf("") }
+    var graphs by rememberSaveable { mutableStateOf(true) }
+    var busy by remember { mutableStateOf(false) }
+    var imports by remember { mutableIntStateOf(0) }
+    var planWorking by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var deleteId by remember { mutableStateOf<String?>(null) }
+    var deleteSection by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val writer = remember { Mutex() }
+    val lastWritten = remember { java.util.concurrent.atomic.AtomicReference<CustomDocument?>(null) }
+    fun update(transform: (CustomDocument) -> CustomDocument) {
+        draft?.let { if (!busy) { draft = moistureRevise(it,transform(it)); message = "" } }
+    }
+    suspend fun persist(value: CustomDocument) = writer.withLock {
+        withContext(Dispatchers.IO) { store.saveDocument(value); lastWritten.set(value) }
+        reports = listOf(value) + reports.filterNot { it.id == value.id }
+    }
+    // Autosave drafts, with atomic record writes; explicit save/back/export also flushes the latest snapshot.
+    LaunchedEffect(draft) {
+        val value = draft ?: return@LaunchedEffect
+        delay(400)
+        try {
+            writer.withLock {
+                withContext(Dispatchers.IO) {
+                    CustomStore.withStorageLock {
+                        if (draft == value && lastWritten.get() != value) {
+                            store.saveDocument(value)
+                            lastWritten.set(value)
+                        }
+                    }
+                }
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { message = common[24] }
+    }
+    // Flush the current small JSON record when Android backgrounds/recreates the activity.
+    // The same storage lock orders this flush against an already-running autosave.
+    val owner = context as? androidx.lifecycle.LifecycleOwner
+    DisposableEffect(owner,store) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+                val value = draft
+                if (value != null && lastWritten.get() != value) {
+                    try {
+                        CustomStore.withStorageLock {
+                            store.saveDocument(value)
+                            lastWritten.set(value)
+                        }
+                    } catch (_: Exception) { message = common[24] }
+                }
+            }
+        }
+        owner?.lifecycle?.addObserver(observer)
+        onDispose { owner?.lifecycle?.removeObserver(observer) }
+    }
+    fun open(value: CustomDocument) {
+        editorId = value.id
+        expanded = "project"
+        draft = value
+        message = ""
+    }
+    fun create() {
+        busy = true
+        scope.launch {
+            try {
+                val value = newMoisture(language)
+                persist(value)
+                open(value)
+            } catch (_: Exception) { message = common[24] }
+            finally { busy = false }
+        }
+    }
+    fun close() {
+        if (busy || imports > 0 || planWorking) return
+        val value = draft
+        if (value == null) { onBack(); return }
+        busy = true
+        scope.launch {
+            try {
+                persist(value)
+                draft = null
+                editorId = null
+                message = ""
+            } catch (_: Exception) { message = common[24] }
+            finally { busy = false }
+        }
+    }
+    fun save(export: Boolean) {
+        if (busy || imports > 0 || planWorking) return
+        val value = draft ?: return
+        if (export && (moisturePoints(value).isEmpty() || moisturePoints(value).any { p ->
+            moistureValue(value,p.id,"location").isBlank() || moistureValue(value,p.id,"material").isBlank() ||
+            moistureReadings(value,p.id).any { !moistureReadingValid(value,it.id) }
+        })) { message=l.getValue("invalid"); return }
+        busy = true
+        scope.launch {
+            try {
+                persist(value)
+                if (export) {
+                    val uri = withContext(Dispatchers.IO) {
+                        validateMoistureReferences(value)
+                        val charts = if (graphs) moisturePoints(value).flatMap { p -> moistureTrends(value,p.id).map { t -> "#"+moistureNumber(value,p.id)+" · "+moistureValue(value,p.id,"location") to t } } else emptyList()
+                        exportCustomPdf(context,store,moistureProjection(value),"kosteusraportti_",moisturePins(value),includeSharedIdentity=false,moistureCharts=charts)
+                    }
+                    message = common[23]
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/pdf")
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                    }
+                } else message = common[23]
+            } catch (_: Exception) { message = common[24] }
+            finally { busy = false }
+        }
+    }
+    BackHandler { close() }
+    deleteId?.let { id ->
+        AlertDialog(onDismissRequest = { deleteId = null }, title = { Text(common[17]) },
+            text = { Text(l.getValue("title")) },
+            confirmButton = { TextButton(onClick = {
+                deleteId = null
+                busy = true
+                scope.launch {
+                    try {
+                        writer.withLock { withContext(Dispatchers.IO) { store.deleteDocument(id) } }
+                        reports = reports.filterNot { it.id == id }
+                    } catch (_: Exception) { message = common[24] }
+                    finally { busy = false }
+                }
+            }) { Text(common[17]) } },
+            dismissButton = { TextButton(onClick = { deleteId = null }) { Text(common[16]) } })
+    }
+    deleteSection?.let { id ->
+        AlertDialog(onDismissRequest = { deleteSection = null }, title = { Text(common[17]) },
+            text = { Text(l.getValue("point")) },
+            confirmButton = { TextButton(onClick = {
+                update { deleteMoisturePoint(it,id) }; expanded = "project"; deleteSection = null
+            }) { Text(common[17]) } },
+            dismissButton = { TextButton(onClick = { deleteSection = null }) { Text(common[16]) } })
+    }
+    val d = draft
+    val enabled = !busy && imports == 0 && !planWorking
+    Column(Modifier.fillMaxSize().padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+            OutlinedButton(enabled=enabled,onClick=::close){Text(common[16])}
+            if(d!=null)OutlinedButton(enabled=enabled,onClick={save(false)}){Text(common[14])}
+        }
+        Text(l.getValue("title"),style=MaterialTheme.typography.headlineSmall)
+        if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
+        if(message.isNotBlank())Text(message)
+        if(d==null){
+            reportListEffect()
+            Button(enabled=enabled,onClick={create()},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ui_new_report))}
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())){
+                if(reports.isEmpty())Text(stringResource(R.string.ui_no_reports))
+                reports.forEach{report->key(report.id){
+                    Card(Modifier.fillMaxWidth().padding(vertical=4.dp)){Column(Modifier.padding(12.dp)){
+                        Text(moistureValue(report,"project","site").ifBlank{l.getValue("title")})
+                        Text(l[moistureValue(report,"project","purpose")].orEmpty()+" · "+moisturePoints(report).size)
+                        Text(moistureValue(report,"project","date"))
+                        Row{Button(enabled=enabled,onClick={open(report)}){Text(common[13])};TextButton(enabled=enabled,onClick={deleteId=report.id}){Text(common[17])}}
+                    }}
+                }}
+            }
+        }else{
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                MoistureChoice(stringResource(R.string.language),AppLanguage.flaggedLabel(d.pdfLanguage),AppLanguage.options.map{it.first to AppLanguage.flaggedLabel(it.first)},enabled){v->update{it.copy(pdfLanguage=v)}}
+                Text(l.getValue("warning"),style=MaterialTheme.typography.bodySmall)
+                val customers=remember(repository){repository.listCustomers()}
+                val sites=remember(repository,d.customerId){repository.listSites(d.customerId.takeIf{it.isNotBlank()})}
+                val inspectors=remember(repository){repository.listInspectors()}
+                MoistureChoice(l.getValue("customer"),d.customerText,customers.map{it.id to it.name},enabled){id->
+                    val p=customers.first{it.id==id};val v=listOf(p.name,p.businessId,p.address).filter{it.isNotBlank()}.joinToString("\n")
+                    update{old->if(old.customerId==id)old.copy(customerText=v,values=old.values+("project/customer" to v))
+                    else moistureWithPages(old.copy(customerId=id,customerText=v,siteId="",siteText="",values=old.values+mapOf("project/customer" to v,"project/site" to "")),old.planPages.filter{it.standalone})}
+                }
+                MoistureChoice(l.getValue("site"),d.siteText,sites.map{it.id to it.name},enabled){id->
+                    val p=sites.first{it.id==id};val v=listOf(p.name,p.address).filter{it.isNotBlank()}.joinToString("\n")
+                    update{old->moistureWithPages(old.copy(siteId=id,siteText=v,values=old.values+("project/site" to v)),if(old.siteId==id)old.planPages else old.planPages.filter{it.standalone})}
+                }
+                MoistureChoice(l.getValue("inspector"),d.inspectorText,inspectors.map{it.id to it.name},enabled){id->
+                    val p=inspectors.first{it.id==id};val v=listOf(p.name,p.phone,p.email).filter{it.isNotBlank()}.joinToString("\n")
+                    update{old->old.copy(inspectorId=id,inspectorText=v,values=old.values+mapOf("project/inspector" to v,"project/certificate" to p.certificateNumber))}
+                }
+                fun change(s:String,k:String,v:String){
+                    update{old->
+                        val next=moistureUpdate(old,s,k,v)
+                        if(s!="project")next else when(k){
+                            "customer"->moistureWithPages(next.copy(customerId="",customerText=v,siteId="",siteText="",values=next.values+("project/site" to "")),next.planPages.filter{it.standalone})
+                            "site"->moistureWithPages(next.copy(siteId="",siteText=v),next.planPages.filter{it.standalone})
+                            "inspector"->next.copy(inspectorId="",inspectorText=v)
+                            else->next
+                        }
+                    }
+                }
+                OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={expanded=if(expanded=="project")"" else "project"}){Text(l.getValue("project"))}
+                if(expanded=="project")moistureProjectFields.filter{it!="signature"}.forEach{k->
+                    val v=moistureValue(d,"project",k)
+                    if(k=="purpose")MoistureChoice(l.getValue(k),l[v].orEmpty(),moisturePurposes.map{it to l.getValue(it)},enabled){change("project",k,it)}
+                    else MoistureText(l.getValue(k),v,enabled,k){change("project",k,it)}
+                }
+                ReportPlanAttachments(d.siteId,d.id,d.planPages,root="custom_reports",pins=moisturePins(d),onWorkingChange={planWorking=it}){pages->update{moistureWithPages(it,pages)}}
+                Button(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={
+                    update{addMoisturePoint(it,language)};expanded=draft?.let{moisturePoints(it).last().id}.orEmpty()
+                    reading=draft?.let{moistureReadings(it,expanded).last().id}.orEmpty()
+                }){Text(l.getValue("addPoint"))}
+                for(p in moisturePoints(d))key(p.id){
+                    Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                        val n=moistureNumber(d,p.id)
+                        OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={expanded=if(expanded==p.id)"" else p.id;reading=""}){Text(l.getValue("point")+" #"+n)}
+                        Text(moistureValue(d,p.id,"location"))
+                        Text(l.getValue("history")+": "+moistureReadings(d,p.id).size)
+                        if(expanded==p.id){
+                            PlanPinButton(d.id,n,moisturePin(d,p.id),d.planPages,moisturePins(d),root="custom_reports"){pin->update{moistureWithPin(it,p.id,pin)}}
+                            for(k in moisturePointFields){
+                                if(k=="photos"){Text(l.getValue(k));CustomPhotos(d.attachments[moistureId(p.id,k)].orEmpty(),store,{names->update{it.copy(attachments=it.attachments+(moistureId(p.id,k) to names))}},{message=common[24]},common,{started->imports=(imports+if(started)1 else -1).coerceAtLeast(0)})}
+                                else MoistureText(l.getValue(k),moistureValue(d,p.id,k),enabled,k){change(p.id,k,it)}
+                            }
+                            for(rr in moistureReadings(d,p.id))key(rr.id){
+                                val id=rr.id;val method=moistureValue(d,id,"method");val unit=moistureValue(d,id,"unit")
+                                OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={reading=if(reading==id)"" else id}){
+                                    Text(moistureValue(d,id,"date")+" · "+moistureValue(d,id,"value")+" "+l[unit].orEmpty())
+                                }
+                                Text(l.getValue(moistureComparison(d,id)))
+                                if(reading==id)for(k in moistureReadingFields)key(k){
+                                    if(k in listOf("prepared","stabilized") && method !in listOf("borehole","sample","monitor"))return@key
+                                    if(k in listOf("limit","scope","source") && unit!="rh")return@key
+                                    val v=moistureValue(d,id,k);val set:(String)->Unit={change(id,k,it)}
+                                    when(k){
+                                        "method"->MoistureChoice(l.getValue(k),l[v].orEmpty(),moistureMethods.map{it to l.getValue(it)},enabled,set)
+                                        "unit"->MoistureChoice(l.getValue(k),l[v].orEmpty(),moistureUnits(method).map{it to l.getValue(it)},enabled,set)
+                                        "scope"->MoistureChoice(l.getValue("limit"),l[v].orEmpty(),listOf("strict","inclusive").map{it to l.getValue(it)},enabled,set)
+                                        "instrument"->{
+                                            val devices=moistureDevices.filter{method in it.methods}
+                                            MoistureChoice(l.getValue("catalog"),v,devices.map{it.name to it.name},enabled,set)
+                                            MoistureText(l.getValue(k),v,enabled,k,set)
+                                            devices.firstOrNull{it.name==v}?.let{device->TextButton(onClick={runCatching{uriHandler.openUri(device.url)}}){Text(device.name)}}
+                                        }
+                                        "limit"->{
+                                            Text(l.getValue("catalog"))
+                                            moistureLimitReferences.forEach{ref->TextButton(onClick={runCatching{uriHandler.openUri(ref.url)}}){Text(ref.name+" < "+ref.rh+"% RH")}}
+                                            MoistureText(l.getValue(k),v,enabled,k,set)
+                                        }
+                                        "source"->{
+                                            MoistureText(l.getValue(k),v,enabled,k,set)
+                                            moistureMaterialSources.forEach{(name,url)->TextButton(onClick={runCatching{uriHandler.openUri(url)}}){Text(name)}}
+                                        }
+                                        "photos"->{Text(l.getValue(k));CustomPhotos(d.attachments[moistureId(id,k)].orEmpty(),store,{names->update{it.copy(attachments=it.attachments+(moistureId(id,k) to names))}},{message=common[24]},common,{started->imports=(imports+if(started)1 else -1).coerceAtLeast(0)})}
+                                        else->MoistureText(l.getValue(k),v,enabled,k,set)
+                                    }
+                                }
+                            }
+                            Button(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={update{addMoistureReading(it,p.id,language)};reading=draft?.let{moistureReadings(it,p.id).last().id}.orEmpty()}){Text(l.getValue("addReading"))}
+                            moistureTrends(d,p.id).forEach{trend->MoistureChart(trend,l)}
+                            TextButton(enabled=enabled,onClick={deleteSection=p.id}){Text(common[17])}
+                        }
+                    }}
+                }
+                Text(l.getValue("signature"))
+                if(!busy)CustomSignature(d.attachments["project/signature"].orEmpty(),store,{names->update{it.copy(attachments=it.attachments+("project/signature" to names))}},{message=common[24]},common)
+                Row{Checkbox(checked=graphs,onCheckedChange={graphs=it},enabled=enabled);Text(l.getValue("chart"))}
+            }
+            Button(enabled=enabled,onClick={save(true)},modifier=Modifier.fillMaxWidth()){Text(common[15])}
+        }
+    }
+}
+@Composable
+private fun MoistureText(label:String,value:String,enabled:Boolean,key:String,onChange:(String)->Unit){
+    OutlinedTextField(value,onChange,label={Text(label)},modifier=Modifier.fillMaxWidth(),enabled=enabled,
+        singleLine=key !in listOf("notes","reason","structure","limitations","conclusion","action","conditions","source","scope"))
+}
+@Composable
+private fun MoistureChoice(label:String,value:String,choices:List<Pair<String,String>>,enabled:Boolean,onSelect:(String)->Unit){
+    var open by remember{mutableStateOf(false)}
+    Column{Text(label,style=MaterialTheme.typography.bodySmall);Box{
+        OutlinedButton(enabled=enabled&&choices.isNotEmpty(),modifier=Modifier.fillMaxWidth(),onClick={open=true}){Text(value.ifBlank{"—"}+" ▾")}
+        DropdownMenu(expanded=open,onDismissRequest={open=false}){choices.forEach{(id,name)->DropdownMenuItem(text={Text(name)},onClick={open=false;onSelect(id)})}}
+    }}
+}
+@Composable
+private fun MoistureChart(t:MoistureTrend,l:Map<String,String>){
+    val min=t.values.minOrNull()?:return
+    val max=t.values.maxOrNull()?:return
+    val range=(max-min).coerceAtLeast(1.0)
+    Text(l.getValue("chart")+" · "+t.label+" · "+l.getValue(t.unit))
+    Text("$min – $max")
+    Canvas(Modifier.fillMaxWidth().height(150.dp)){
+        val start=Offset(8f,size.height-8f)
+        drawLine(Color.Gray,start,Offset(size.width-8f,start.y),2f)
+        drawLine(Color.Gray,start,Offset(start.x,8f),2f)
+        val pts=t.values.mapIndexed{i,v->Offset(8f+(size.width-16f)*i/(t.values.size-1),8f+(size.height-16f)*(1-(v-min)/range).toFloat())}
+        pts.zipWithNext().forEach{(a,b)->drawLine(Color(0xff225b99),a,b,3f)}
+        pts.forEach{drawCircle(Color(0xff225b99),5f,it)}
+    }
+    t.dates.zip(t.values).forEach{(date,value)->Text("$date · $value "+l.getValue(t.unit),style=MaterialTheme.typography.bodySmall)}
+}

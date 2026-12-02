@@ -215,6 +215,7 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, registrationCheckout: Boolean
     }
     var showValvonta by rememberSaveable { mutableStateOf(false) }
     var showFireReport by rememberSaveable { mutableStateOf(false) }
+    var showMoistureReport by rememberSaveable { mutableStateOf(false) }
     var showLocalBackup by rememberSaveable { mutableStateOf(false) }
     val checkoutState = androidx.compose.runtime.rememberUpdatedState(registrationCheckout)
     val interstitial = remember(context, premium, consent) {
@@ -274,6 +275,8 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, registrationCheckout: Boolean
             }
             if ((pdfAdsEnabled)) CloudAdMobBanner()
         }
+    } else if (showMoistureReport) {
+        MoistureReportScreen(onBack = { showMoistureReport = false }, reportListEffect = { PdfInterstitialReportList(interstitial) })
     } else if (showFireReport) {
         FireReportScreen(onBack = { showFireReport = false }, reportListEffect = { PdfInterstitialReportList(interstitial) })
     } else if (showValvonta) {
@@ -286,6 +289,7 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, registrationCheckout: Boolean
         UnifiedStartScreen(
             onValvonta = { showValvonta = true },
             onFireReport = { showFireReport = true },
+            onMoistureReport = { showMoistureReport = true },
             onManagement = { showManagement = true },
             showAds = pdfAdsEnabled
         )
@@ -296,6 +300,7 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, registrationCheckout: Boolean
 private fun UnifiedStartScreen(
     onValvonta: () -> Unit,
     onFireReport: () -> Unit,
+    onMoistureReport: () -> Unit,
     onManagement: () -> Unit,
     showAds: Boolean
 ) {
@@ -324,6 +329,9 @@ private fun UnifiedStartScreen(
         }
         Button(onClick = onFireReport, modifier = Modifier.fillMaxWidth()) {
             Text(fireText(AppLanguage.selected(LocalContext.current), "title"))
+        }
+        Button(onClick = onMoistureReport, modifier = Modifier.fillMaxWidth()) {
+            Text(moistureLabels(AppLanguage.selected(LocalContext.current)).getValue("title"))
         }
         Spacer(modifier = Modifier.weight(1f))
         if (showAds) CloudAdMobBanner()

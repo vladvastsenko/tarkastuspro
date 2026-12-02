@@ -8,9 +8,10 @@ import java.io.File
 
 internal fun exportCustomPdf(context: Context, store: CustomStore, report: CustomDocument,
     filePrefix: String = "custom_", planPins: List<fi.vladi.tarkastuspoytakirja.plans.NumberedPlanPin> = emptyList(),
-    includeSharedIdentity: Boolean = true): android.net.Uri {
-    require(filePrefix in setOf("custom_", "palokatkopoytakirja_"))
+    includeSharedIdentity: Boolean = true, moistureCharts: List<Pair<String,MoistureTrend>> = emptyList()): android.net.Uri {
+    require(filePrefix in setOf("custom_", "palokatkopoytakirja_", "kosteusraportti_"))
     val fireReport = isFireDocument(report)
+    val moistureReport = isMoistureReport(report)
     val settings = fi.vladi.valvontapoytakirja.data.ReportRepository(context).loadSettings()
     val labels = customLabels(report.pdfLanguage.ifBlank { fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context) })
     val pdf = PdfDocument()
@@ -194,6 +195,30 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
                 y += 100f
             }
         }
+        if (moistureReport) {
+            val words=moistureLabels(report.pdfLanguage)
+            for ((title,trend) in moistureCharts) {
+                val low=trend.values.minOrNull()?:continue
+                val high=trend.values.maxOrNull()?:continue
+                val range=(high-low).coerceAtLeast(1.0)
+                if(trend.values.size<2)continue
+                newPage()
+                afterDedicatedPhotos=false
+                line(words.getValue("chart")+" · "+title,true)
+                line(trend.label+" · "+words.getValue(trend.unit)+" · $low – $high")
+                space(200f)
+                val left=55f;val top=y+10f;val width=485f;val height=165f
+                val chartPaint=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=Color.GRAY;strokeWidth=1f}
+                page.canvas.drawLine(left,top,left,top+height,chartPaint)
+                page.canvas.drawLine(left,top+height,left+width,top+height,chartPaint)
+                val pts=trend.values.mapIndexed{i,v->PointF(left+width*i/(trend.values.size-1),top+height*(1-(v-low)/range).toFloat())}
+                chartPaint.color=Color.rgb(34,91,153);chartPaint.strokeWidth=2f
+                pts.zipWithNext().forEach{(a,b)->page.canvas.drawLine(a.x,a.y,b.x,b.y,chartPaint)}
+                pts.forEach{page.canvas.drawCircle(it.x,it.y,3f,chartPaint)}
+                y+=200f
+                trend.dates.zip(trend.values).forEach{(date,v)->line("$date · $v "+words.getValue(trend.unit))}
+            }
+        }
         val planLanguage = report.pdfLanguage.ifBlank { fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context) }
         report.planPages.filter { it.valid() }.distinctBy { it.snapshotName }.forEach { attachment ->
             newPage()
@@ -201,20 +226,20 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
             val planLabels = fi.vladi.tarkastuspoytakirja.plans.planLabels(planLanguage)
             line(planLabels.plans, true)
             line(attachment.title + " · " + (attachment.page + 1))
-            if (isFireDocument(report)) {
+            if (fireReport || moistureReport) {
                 val annotation = attachment.annotationName()
-                check(attachment.annotatedSnapshotName.isBlank() || annotation != null) { fireText(planLanguage,"missingAttachment") }
+                check(attachment.annotatedSnapshotName.isBlank() || annotation != null) { if (moistureReport) moistureLabels(planLanguage).getValue("invalid") else fireText(planLanguage,"missingAttachment") }
                 for (name in listOfNotNull(attachment.snapshotName,annotation)) {
                     val source = fi.vladi.tarkastuspoytakirja.plans.PlanPinStore.file(context,report.id,name,root="custom_reports")
                     val verified = source?.let { decodeCustomImage(it,1200) }
-                    check(verified != null) { fireText(planLanguage,"missingAttachment") }
+                    check(verified != null) { if (moistureReport) moistureLabels(planLanguage).getValue("invalid") else fireText(planLanguage,"missingAttachment") }
                     verified.recycle()
                 }
             }
             val bitmap = fi.vladi.tarkastuspoytakirja.plans.PlanPinStore.loadDisplay(
                 context, report.id, attachment, root = "custom_reports")
             if (bitmap == null) {
-                if (isFireDocument(report)) error(fireText(planLanguage,"missingAttachment"))
+                if (fireReport || moistureReport) error(if (moistureReport) moistureLabels(planLanguage).getValue("invalid") else fireText(planLanguage,"missingAttachment"))
                 line(planLabels.error)
             }
             else try {
