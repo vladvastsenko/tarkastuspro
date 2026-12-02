@@ -12,7 +12,7 @@ internal val moisturePurposes = listOf("survey","measurement","covering","drying
 internal val moistureMethods = listOf("surface","borehole","sample","pin","monitor","carbide","hood","gravimetric")
 internal val moistureProjectFields = listOf("purpose","customer","site","inspector","certificate","date","reason","structure","thickness","casting","dryDirection","scope","limitations","conclusion","action","signature")
 internal val moisturePointFields = listOf("location","material","notes","photos")
-internal val moistureReadingFields = listOf("date","material","method","unit","instrument","serial","calibration","scale","depth","assessmentDepth","screedThickness","sampleRange","sampleMass","pressure","wetMass","dryMass","ovenTemp","dryEnd","heating","coveringType","testMinutes","protocol","prepared","probeTime","seal","requiredWait","stabilized","airTemp","airRh","sampleTemp","value","uncertainty","reference","limit","scope","source","conditions","reviewed","series","notes","photos")
+internal val moistureReadingFields = listOf("date","material","method","unit","instrument","serial","calibration","scale","depth","assessmentDepth","screedThickness","sampleRange","sampleMass","pressure","wetMass","dryMass","ovenTemp","heating","coveringType","testMinutes","protocol","dryEnd","prepared","probeTime","seal","requiredWait","stabilized","airTemp","airRh","sampleTemp","value","uncertainty","reference","limit","scope","source","conditions","reviewed","series","notes","photos")
 private val moistureJson = Json { ignoreUnknownKeys=true }
 internal fun isMoistureReport(d:CustomDocument)=d.template.id==MOISTURE_TEMPLATE
 internal fun moistureId(s:String,k:String)="$s/$k"
@@ -86,6 +86,7 @@ internal fun moistureUpdate(d:CustomDocument,s:String,k:String,v:String):CustomD
         }
     }
     if(s.startsWith("r-") && k in listOf("sampleRange","heating","coveringType","protocol","screedThickness","sampleMass","requiredWait","seal","testMinutes","ovenTemp","dryEnd"))next=next.copy(values=next.values-moistureId(s,"series"))
+    if(s.startsWith("r-") && moistureValue(next,s,"method")=="gravimetric" && k in listOf("wetMass","dryMass","ovenTemp","testMinutes","protocol","sampleRange","instrument","serial","calibration","material","depth"))next=next.copy(values=next.values-moistureId(s,"dryEnd"))
     if(s.startsWith("r-") && moistureValue(next,s,"method")=="gravimetric" && k in listOf("wetMass","dryMass","value")) {
         val calculated=gravimetricReading(moistureValue(next,s,"wetMass"),moistureValue(next,s,"dryMass"))
         next=next.copy(values=if(calculated==null)next.values-moistureId(s,"value") else next.values+(moistureId(s,"value") to calculated))
