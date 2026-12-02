@@ -799,8 +799,9 @@ private fun EditorScreen(
             }
         }
 
-        if(report.countryProfile?.countryCode=="SE" && report.countryProfile.references.any{it.url==SWEDISH_FOIL_GUIDE} && report.materials.none{it.category==LOCAL_FOIL_ADHESIVE}){
-            OutlinedButton(onClick={onChange(report.copy(materials=report.materials+MaterialEntry(category=LOCAL_FOIL_ADHESIVE)))},modifier=Modifier.fillMaxWidth()){
+        if(localWetReviewNeeded(report))Text(localWetReviewNotice(AppLanguage.selected(LocalContext.current)),style=MaterialTheme.typography.bodySmall)
+        if(hasSwedishWetCatalog(report.countryProfile) && report.materials.none{it.category==LOCAL_FOIL_ADHESIVE}){
+            OutlinedButton(onClick={onChange(changeLocalWetMaterials(report,report.materials+MaterialEntry(category=LOCAL_FOIL_ADHESIVE)))},modifier=Modifier.fillMaxWidth()){
                 Text(localFoilLabel(AppLanguage.selected(LocalContext.current)))
             }
         }
@@ -843,15 +844,15 @@ private fun EditorScreen(
                             }
                         }
                     }
-                    onChange(report.copy(materials = updatedMaterials))
+                    onChange(changeLocalWetMaterials(report,updatedMaterials))
                 },
                 onRemove = {
-                    onChange(report.copy(materials = report.materials.filterNot { it.id == material.id }))
+                    onChange(changeLocalWetMaterials(report,report.materials.filterNot { it.id == material.id }))
                 }
             )
         }
         OutlinedButton(
-            onClick = { onChange(report.copy(materials = report.materials + MaterialEntry(category = "Lisää:"))) },
+            onClick = { onChange(changeLocalWetMaterials(report,report.materials+MaterialEntry(category="Lisää:"))) },
             modifier = Modifier.fillMaxWidth()
         ) { Text(stringResource(R.string.ui_add_material)) }
 
