@@ -12,7 +12,7 @@ data class CountryProfileSnapshot(
     val references:List<CountryReference> = emptyList()
 )
 
-internal const val COUNTRY_PROFILE_VERSION="2026-12-02.11"
+internal const val COUNTRY_PROFILE_VERSION="2026-12-02.12"
 internal const val MANUAL_COUNTRY="ZZ"
 internal val europeanCountries="AL AD AM AT AZ BY BE BA BG HR CY CZ DK EE FI FR GE DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH TR UA GB VA".split(" ")
 private fun reference(title:String,url:String,vararg domains:String,kind:String="regulation",note:String="")=CountryReference(title,url,domains.toList(),kind,countryReferenceNotes[note].orEmpty())
@@ -24,6 +24,8 @@ private val referenceCatalog=mapOf(
         reference("YM 848/2017 · Rakennusten paloturvallisuus","https://www.finlex.fi/fi/lainsaadanto/2017/848","fire",note="fiFire"),
         reference("Eurofins · Hyvä kosteudenmittausraportti","https://rakentamisensertifikaatti.fi/uutiset/hyvakosteudenmittausraportti","moisture",kind="guidance")),
     "EE" to listOf(
+        reference("Kiilto EE · Fibergum · concrete <90% RH; wall 0.4 mm, floor 0.5 mm; no continuous immersion",ESTONIAN_FIBERGUM,"waterproofing","moisture",kind="manufacturer"),
+        reference("Kiilto EE · Fibergum system components",ESTONIAN_FIBERGUM_SYSTEM,"waterproofing",kind="manufacturer"),
         reference("Ehitusseadustik · § 11","https://www.riigiteataja.ee/akt/102102025014","waterproofing","fire","moisture"),
         reference("Ehitisele esitatavad tuleohutusnõuded · määrus nr 17","https://www.riigiteataja.ee/akt/123022021013","fire")),
     "SE" to listOf(
@@ -114,6 +116,8 @@ private val referenceCatalog=mapOf(
     "IS" to listOf(
         reference("Byggingarreglugerð nr. 112/2012 · votrými / raki · applicable edition","https://www.reglugerd.is/reglugerdir/eftir-raduneytum/ivr/nr/18113","waterproofing","moisture"),
         reference("Byggingarreglugerð nr. 112/2012 · brunavarnir · applicable edition","https://www.reglugerd.is/reglugerdir/eftir-raduneytum/ivr/nr/18113","fire")),
+    "RO" to listOf(
+        reference("P 118/1-2025 · Normativ privind securitatea la incendiu a construcțiilor · check scope and existing-building provisions","https://legislatie.just.ro/Public/DetaliiDocument/295705","fire")),
     "GR" to listOf(
         reference("ΥΠΕΝ · Π.Δ. 41/2018 · Κανονισμός Πυροπροστασίας Κτιρίων · scope / amendments","https://ypen.gov.gr/chorikos-schediasmos/ktiria/nomothesia/","fire",kind="guidance")),
     "BG" to listOf(
