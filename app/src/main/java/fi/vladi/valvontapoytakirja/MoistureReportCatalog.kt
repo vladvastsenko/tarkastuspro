@@ -13,6 +13,8 @@ internal val moistureDevices=listOf(
     MoistureDevice("Tramex CMEX5 + Hygro-i2","https://tramexmeters.com/sensors/Hygro-i2-Relative-Humidity-Probes/starter-pack-astm-f2170",listOf("borehole")),
     MoistureDevice("Testo 606-1","https://www.testo.com/en-FI/testo-606-1/p/0560-6060",listOf("pin")),
     MoistureDevice("Gann Hydromette BL Compact B 3","https://www.gann.de/en/products/handhelds/electronic-moisture-meters/blue-product-series/bl-compact-b-3",listOf("surface")),
+    MoistureDevice("Gann Hydromat CM-B Standard","https://www.gann.de/en/products/handhelds/cm-moisture-analyzers/cm-b-standard",listOf("carbide")),
+    MoistureDevice("Gann Hydromat CM-P Pro","https://www.gann.de/en/products/handhelds/cm-moisture-analyzers/cm-p-pro",listOf("carbide")),
     MoistureDevice("Gann Hydromat CM-B Pro","https://www.gann.de/en/products/handhelds/cm-moisture-analyzers/cm-b-pro",listOf("carbide")),
     MoistureDevice("Tramex MRH III + Hygrohood","https://tramexmeters.com/perch/resources/downloads/user-guides/mrh3-online-user-guide.pdf",listOf("hood")),
     MoistureDevice("Trotec BM31","https://fi.trotec.com/shop/kosteusilmaisin-bm31.html",listOf("surface"))
