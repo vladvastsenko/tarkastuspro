@@ -49,10 +49,26 @@ internal val moistureMaterialSources=linkedMapOf(
     "Schönox" to "https://www.schonox.com/fi/"
 )
 
+// Swedish manufacturer sources are separate from Finnish defaults; use stricter explicit product-page inequality.
+// Not applicable to RBK final values (already include uncertainty), surface indices, hood RH, wood or CM.
+internal val swedishMoistureReferences=listOf(
+    MoistureLimitReference("Kiilto KeraSafe+ · M1000 ECO · betong",85,"https://www.kiilto.se/produkt/kiilto-kerasafe-vatrumsfolie/",conditions="Betong; Kiilto M1000 ECO; sugande, oprimat underlag. Kontrollera monteringsanvisning 2026-05, s. 13–14."),
+    MoistureLimitReference("Kiilto KeraSafe+ · Foil Attach / Speed A+X / K2 · betong",90,"https://www.kiilto.se/produkt/kiilto-kerasafe-vatrumsfolie/",conditions="Betong; valt folielim enligt systemanvisning 2026-05, s. 13–15; primning; K2 endast sugande underlag."),
+    MoistureLimitReference("Kiilto Pro KeraSafe Project · M1000 ECO · betong",85,"https://www.kiilto.se/produkt/kiilto-pro-kerasafe-project/",conditions="Betong; Kiilto M1000 ECO; sugande, oprimat underlag. Kontrollera monteringsanvisning 2026-05, s. 13–14."),
+    MoistureLimitReference("Kiilto Pro KeraSafe Project · Foil Attach / Speed A+X / K2 · betong",90,"https://www.kiilto.se/produkt/kiilto-pro-kerasafe-project/",conditions="Betong; valt folielim enligt systemanvisning 2026-05, s. 13–15; primning; K2 endast sugande underlag.")
+)
+internal fun moistureReferencesFor(profile:CountryProfileSnapshot?):List<MoistureLimitReference> = when {
+    permitsFinnishProductCatalog(profile)->moistureLimitReferences
+    profile?.countryCode=="SE" && profile.references.any{it.url==SWEDISH_FOIL_GUIDE}->swedishMoistureReferences
+    else->emptyList()
+}
+internal fun moistureReferenceAvailable(d:CustomDocument,id:String,ref:MoistureLimitReference):Boolean =
+    ref in moistureReferencesFor(d.countryProfile) && !ref.historical && moistureValue(d,id,"unit")=="rh" &&
+        moistureValue(d,id,"method") in listOf("borehole","sample","monitor")
 /** A reference is deliberately selected by a specialist after checking the linked instructions. */
 internal fun moistureApplyReference(d:CustomDocument,id:String,ref:MoistureLimitReference):CustomDocument {
-    require(!ref.historical && moistureValue(d,id,"unit")=="rh" && moistureValue(d,id,"method")!="hood" && permitsFinnishProductCatalog(d.countryProfile))
-    val source=listOf(ref.name,ref.conditions,ref.url,"2026-12-02").filter(String::isNotBlank).joinToString("\n")
+    require(moistureReferenceAvailable(d,id,ref))
+    val source=listOf(ref.name,ref.conditions,ref.url,SWEDISH_FOIL_GUIDE.takeIf{ref in swedishMoistureReferences}.orEmpty(),"2026-12-02").filter(String::isNotBlank).joinToString("\n")
     return d.copy(values=d.values+mapOf(moistureId(id,"limit") to ref.rh.toString(),moistureId(id,"scope") to ref.operator,moistureId(id,"source") to source)-moistureId(id,"reviewed")-moistureId(id,"assessmentDepth"))
 }
 
