@@ -812,13 +812,13 @@ private fun EditorScreen(
                 isFamilyAnchor = index == familyAnchorIndex,
                 useCatalog=finnishCatalog,
                 localOptions=localWetOptions(report.countryProfile,report.materials,material),
-                localManufacturer=localWetManufacturer(report.countryProfile),
+                localManufacturer={name->localWetProductManufacturer(report.countryProfile,name)},
                 localSource={name->localWetSource(report.countryProfile,name)},
                 onChange = { changed ->
                     val updatedMaterials = report.materials.toMutableList()
                     updatedMaterials[index] = changed
                     // Manual product edits cannot inherit an unrelated catalog source.
-                    if(changed.localCatalogSource!=material.localCatalogSource && changed.localCatalogSource.isNotBlank() && (changed.manufacturer!=localWetManufacturer(report.countryProfile) || changed.productName !in localWetOptions(report.countryProfile,report.materials,material)))
+                    if(changed.localCatalogSource!=material.localCatalogSource && changed.localCatalogSource.isNotBlank() && (changed.manufacturer!=localWetProductManufacturer(report.countryProfile,changed.productName) || changed.productName !in localWetOptions(report.countryProfile,report.materials,material)))
                         updatedMaterials[index]=changed.copy(localCatalogSource="")
 
                     val selectedFamilyManufacturer = when {
@@ -1095,7 +1095,7 @@ private fun MaterialCard(
     isFamilyAnchor: Boolean,
     useCatalog:Boolean=true,
     localOptions:List<String> = emptyList(),
-    localManufacturer:String="",
+    localManufacturer:(String)->String={""},
     localSource:(String)->String={""},
     onChange: (MaterialEntry) -> Unit,
     onRemove: () -> Unit
@@ -1173,7 +1173,7 @@ private fun MaterialCard(
                     DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){
                         localOptions.forEach{name->DropdownMenuItem(text={Text(name)},onClick={
                             expanded=false
-                            onChange(material.copy(manufacturer=localManufacturer,productName=name,localCatalogSource=localSource(name)))
+                            onChange(material.copy(manufacturer=localManufacturer(name),productName=name,localCatalogSource=localSource(name)))
                         })}
                     }
                 }
