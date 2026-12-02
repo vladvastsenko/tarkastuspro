@@ -9,10 +9,10 @@ import java.time.LocalDateTime
 
 internal const val MOISTURE_TEMPLATE = "tarkastuspro-moisture-v1"
 internal val moisturePurposes = listOf("survey","measurement","covering","drying","damage")
-internal val moistureMethods = listOf("surface","borehole","sample","pin","monitor")
+internal val moistureMethods = listOf("surface","borehole","sample","pin","monitor","carbide","hood")
 internal val moistureProjectFields = listOf("purpose","customer","site","inspector","certificate","date","reason","structure","thickness","casting","dryDirection","scope","limitations","conclusion","action","signature")
 internal val moisturePointFields = listOf("location","material","notes","photos")
-internal val moistureReadingFields = listOf("date","material","method","unit","scale","value","depth","assessmentDepth","instrument","serial","calibration","airTemp","airRh","sampleTemp","prepared","probeTime","stabilized","uncertainty","reference","limit","scope","source","conditions","reviewed","series","notes","photos")
+internal val moistureReadingFields = listOf("date","material","method","unit","scale","value","depth","assessmentDepth","instrument","serial","calibration","airTemp","airRh","sampleTemp","prepared","probeTime","stabilized","uncertainty","reference","limit","scope","source","conditions","reviewed","series","notes","photos","sampleMass","pressure","sampleRange","heating","coveringType","testMinutes","requiredWait","protocol","seal","screedThickness")
 private val moistureJson = Json { ignoreUnknownKeys=true }
 internal fun isMoistureReport(d:CustomDocument)=d.template.id==MOISTURE_TEMPLATE
 internal fun moistureId(s:String,k:String)="$s/$k"
@@ -23,7 +23,8 @@ internal fun moistureReadings(d:CustomDocument,p:String)=d.template.sections.fil
 internal fun moistureNumber(d:CustomDocument,p:String)=moistureValue(d,p,"number").toInt()
 internal fun moistureUnits(method:String)=when(method){
     "surface"->listOf("index","deviceMass")
-    "borehole","sample"->listOf("rh")
+    "borehole","sample","hood"->listOf("rh")
+    "carbide"->listOf("cmPct")
     "pin"->listOf("mass","wme","index")
     "monitor"->listOf("rh","mass","wme","index")
     else->emptyList()
@@ -67,7 +68,7 @@ internal fun moistureUpdate(d:CustomDocument,s:String,k:String,v:String):CustomD
     }
     if(k in listOf("method","unit","depth","instrument","serial","calibration","series","material","scale") && s.startsWith("r-")){
         val remove=(when(k){
-            "method"->listOf("value","limit","source","uncertainty","reference","series","assessmentDepth","scale","prepared","probeTime","stabilized","conditions","depth","instrument","serial","calibration")
+            "method"->listOf("value","limit","source","uncertainty","reference","series","assessmentDepth","scale","prepared","probeTime","stabilized","conditions","depth","instrument","serial","calibration","sampleMass","pressure","sampleRange","heating","coveringType","testMinutes","requiredWait","protocol","seal","screedThickness")
             "unit"->listOf("value","limit","source","uncertainty","reference","series","assessmentDepth","scale","conditions")
             "instrument","serial"->listOf("series","calibration","uncertainty","conditions")
             "series"->emptyList()
@@ -83,6 +84,7 @@ internal fun moistureUpdate(d:CustomDocument,s:String,k:String,v:String):CustomD
             }
         }
     }
+    if(s.startsWith("r-") && k in listOf("sampleRange","heating","coveringType","protocol","screedThickness","sampleMass","requiredWait","seal"))next=next.copy(values=next.values-moistureId(s,"series"))
     if(s.startsWith("r-") && k !in listOf("reviewed","series","notes")) next=next.copy(values=next.values-moistureId(s,"reviewed"))
     return next
 }
@@ -131,7 +133,7 @@ internal fun moistureReadingValid(d:CustomDocument,id:String):Boolean {
         val raw=moistureValue(d,id,key)
         return raw.isBlank() || moistureDecimal(raw)?.let(valid)==true
     }
-    return unit in moistureDeviceUnits(method,device) && v>=0 && (unit!="rh" || v<=100) &&
+    return unit in moistureDeviceUnits(method,device) && v>=0 && (unit !in listOf("rh","cmPct") || v<=100) &&
         (!(unit=="deviceMass" && device.equals("Tramex CME5",true)) || v<=6.0) &&
         (!(unit=="deviceMass" && device.equals("Tramex CMEX5",true)) || v<=6.9) &&
         optionalNumber("depth"){it>=0} && optionalNumber("airRh"){it in 0.0..100.0} &&
@@ -139,19 +141,23 @@ internal fun moistureReadingValid(d:CustomDocument,id:String):Boolean {
         optionalNumber("uncertainty"){it>=0} && optionalNumber("assessmentDepth"){it>0} &&
         optionalNumber("limit"){it in 0.0..100.0} &&
         moistureValue(d,id,"material").isNotBlank() && moistureValue(d,id,"instrument").isNotBlank() &&
-        (unit=="rh" || moistureValue(d,id,"scale").isNotBlank()) &&
+        (unit in listOf("rh","cmPct") || moistureValue(d,id,"scale").isNotBlank()) &&
+        moistureExtraEvidenceValid(d,id) &&
         runCatching { LocalDateTime.parse(moistureValue(d,id,"date")) }.isSuccess
 }
 internal fun moistureComparison(d:CustomDocument,id:String):String {
-    if(!moistureReadingValid(d,id)||moistureValue(d,id,"unit")!="rh" || moistureValue(d,id,"reviewed")!="yes" || moistureTimingIssue(d,id))return "unknown"
-    if(moistureValue(d,id,"method") !in listOf("borehole","sample","monitor") ||
+    val unit=moistureValue(d,id,"unit")
+    val method=moistureValue(d,id,"method")
+    if(!moistureReadingValid(d,id)||unit !in listOf("rh","cmPct") || moistureValue(d,id,"reviewed")!="yes" || moistureTimingIssue(d,id))return "unknown"
+    if(method !in listOf("borehole","sample","monitor","carbide","hood") ||
         moistureValue(d,id,"source").isBlank() || moistureValue(d,id,"conditions").isBlank() ||
-        moistureDecimal(moistureValue(d,id,"depth"))?.let { it>=0 }!=true ||
         moistureValue(d,id,"serial").isBlank() || moistureValue(d,id,"calibration").isBlank() ||
         moistureDecimal(moistureValue(d,id,"sampleTemp"))==null)return "unknown"
-    val actual=moistureDecimal(moistureValue(d,id,"depth"))?:return "unknown"
-    val target=moistureDecimal(moistureValue(d,id,"assessmentDepth"))?.takeIf{it>0}?:return "unknown"
-    if(kotlin.math.abs(actual-target)>0.001)return "unknown"
+    if(method in listOf("borehole","sample","monitor")){
+        val actual=moistureDecimal(moistureValue(d,id,"depth"))?.takeIf{it>=0}?:return "unknown"
+        val target=moistureDecimal(moistureValue(d,id,"assessmentDepth"))?.takeIf{it>0}?:return "unknown"
+        if(kotlin.math.abs(actual-target)>0.001)return "unknown"
+    }
     val v=moistureExactDecimal(moistureValue(d,id,"value"))?:return "unknown"
     val u=moistureExactDecimal(moistureValue(d,id,"uncertainty"))?.takeIf { it.signum()>=0 && it<=java.math.BigDecimal("100") }?:return "unknown"
     val limit=moistureExactDecimal(moistureValue(d,id,"limit"))?.takeIf { it.signum()>=0 && it<=java.math.BigDecimal("100") }?:return "unknown"
@@ -162,8 +168,8 @@ internal fun moistureComparison(d:CustomDocument,id:String):String {
 internal data class MoistureTrend(val unit:String,val label:String,val dates:List<String>,val values:List<Double>)
 internal fun moistureTrends(d:CustomDocument,p:String):List<MoistureTrend> {
     // Explicit user-confirmed series plus exact method, unit, depth, instrument and material.
-    return moistureReadings(d,p).filter { moistureReadingValid(d,it.id) && listOf("series","instrument","serial","depth","material").all { k->moistureValue(d,it.id,k).isNotBlank() } }
-        .groupBy { r->listOf("series","method","unit","depth","instrument","serial","material","scale","calibration").map { moistureValue(d,r.id,it) } }
+    return moistureReadings(d,p).filter { moistureReadingValid(d,it.id) && (listOf("series","instrument","serial","material")+if(moistureValue(d,it.id,"method") in listOf("carbide","hood")) emptyList() else listOf("depth")).all { k->moistureValue(d,it.id,k).isNotBlank() } }
+        .groupBy { r->listOf("series","method","unit","depth","instrument","serial","material","scale","calibration","sampleRange","heating","coveringType","sampleMass","protocol","screedThickness","requiredWait","testMinutes").map { moistureValue(d,r.id,it) } }
         .filterValues { rows->val dates=rows.map{LocalDateTime.parse(moistureValue(d,it.id,"date"))}; dates.size>=2 && dates.distinct().size==dates.size }.map { (key,rows)->
             val sorted=rows.sortedBy { LocalDateTime.parse(moistureValue(d,it.id,"date")) }
             MoistureTrend(key[2],key[0],sorted.map { moistureValue(d,it.id,"date") },sorted.map { moistureDecimal(moistureValue(d,it.id,"value"))!! })
@@ -197,7 +203,7 @@ internal fun moistureProjection(d:CustomDocument):CustomDocument {
     val sections=mutableListOf<CustomSection>()
     fun project(s:CustomSection,title:String):CustomSection=s.copy(title=title,fields=s.fields.map { f->
         val k=moistureKey(f);val v=values[f.id]
-        if(k in listOf("purpose","method","unit","scope","reviewed") && v in moisturePurposes+moistureMethods+listOf("index","rh","mass","wme","deviceMass","strict","inclusive","yes","no"))values[f.id]=l[v]?:v.orEmpty()
+        if(k in listOf("purpose","method","unit","scope","reviewed","seal") && v in moisturePurposes+moistureMethods+listOf("index","rh","mass","wme","deviceMass","cmPct","strict","inclusive","yes","no"))values[f.id]=l[v]?:v.orEmpty()
         f.copy(label=when { f.kind==CustomKind.PHOTOS -> "$title · "+l.getValue(k); k=="scope" && s.id.startsWith("r-") -> l.getValue("limit"); else -> l.getValue(k) })
     })
     val main=d.template.sections.single { it.id=="project" }
@@ -247,6 +253,7 @@ internal fun simpleSlabDepth(thickness:Double,sides:Int):Double? =
 internal fun moistureTimingIssue(d:CustomDocument,id:String):Boolean {
     fun time(k:String)=runCatching{LocalDateTime.parse(moistureValue(d,id,k))}.getOrNull()
     val method=moistureValue(d,id,"method")
+    if(method=="hood")return !moistureExtraEvidenceValid(d,id)
     if(method !in listOf("borehole","sample","monitor"))return false
     val read=time("date")?:return true
     val prepared=time("prepared")?:return true
@@ -321,4 +328,36 @@ internal fun matchingMoisturePoints(d:CustomDocument,query:String):List<CustomSe
     val term=query.trim()
     return moisturePoints(d).filter{term.isBlank() || term.removePrefix("#")==moistureNumber(d,it.id).toString() ||
         moistureValue(d,it.id,"location").contains(term,ignoreCase=true)}
+}
+
+/** Record instrument output, never calculate CM from pressure or convert CM into RH. */
+internal fun moistureExtraEvidenceValid(d:CustomDocument,id:String):Boolean {
+    fun v(k:String)=moistureValue(d,id,k)
+    fun positive(k:String)=moistureDecimal(v(k))?.let{it>0}==true
+    return when(v("method")){
+        "carbide" -> positive("sampleMass") && moistureDecimal(v("pressure"))?.let{it>=0}==true &&
+            positive("testMinutes") && positive("screedThickness") &&
+            listOf("sampleRange","heating","coveringType","protocol").all{v(it).isNotBlank()}
+        "hood" -> {
+            val installed=runCatching{LocalDateTime.parse(v("prepared"))}.getOrNull()?:return false
+            val stable=runCatching{LocalDateTime.parse(v("stabilized"))}.getOrNull()?:return false
+            val measured=runCatching{LocalDateTime.parse(v("date"))}.getOrNull()?:return false
+            val required=moistureDecimal(v("requiredWait"))?.takeIf{it>0}?:return false
+            v("seal")=="yes" && v("protocol").isNotBlank() && installed<=stable && stable<=measured &&
+                java.time.Duration.between(installed,stable).seconds/60.0>=required
+        }
+        else -> true
+    }
+}
+internal fun moistureFieldVisible(key:String,method:String,unit:String):Boolean = when(key){
+    "sampleMass","pressure","sampleRange","heating","coveringType","testMinutes","screedThickness"->method=="carbide"
+    "requiredWait","seal"->method=="hood"
+    "protocol"->method in listOf("carbide","hood")
+    "prepared","stabilized"->method in listOf("borehole","sample","monitor","hood")
+    "probeTime"->method=="borehole"
+    "depth"->method!="hood"
+    "assessmentDepth"->unit=="rh" && method in listOf("borehole","sample","monitor")
+    "limit","scope","source","reviewed"->unit in listOf("rh","cmPct")
+    "scale"->unit !in listOf("rh","cmPct")
+    else->true
 }

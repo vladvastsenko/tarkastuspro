@@ -12,6 +12,8 @@ internal val moistureDevices=listOf(
     MoistureDevice("Tramex CMEX5 + Hygro-i2","https://tramexmeters.com/sensors/Hygro-i2-Relative-Humidity-Probes/starter-pack-astm-f2170",listOf("borehole")),
     MoistureDevice("Testo 606-1","https://www.testo.com/en-FI/testo-606-1/p/0560-6060",listOf("pin")),
     MoistureDevice("Gann Hydromette BL Compact B 3","https://www.gann.de/en/products/handhelds/electronic-moisture-meters/blue-product-series/bl-compact-b-3",listOf("surface")),
+    MoistureDevice("Gann Hydromat CM-B Pro","https://www.gann.de/en/products/handhelds/cm-moisture-analyzers/cm-b-pro",listOf("carbide")),
+    MoistureDevice("Tramex MRH III + Hygrohood","https://tramexmeters.com/perch/resources/downloads/user-guides/mrh3-online-user-guide.pdf",listOf("hood")),
     MoistureDevice("Trotec BM31","https://fi.trotec.com/shop/kosteusilmaisin-bm31.html",listOf("surface"))
 )
 // Reference only: never set a measurement limit from a product name without explicit confirmation.
@@ -46,7 +48,7 @@ internal val moistureMaterialSources=linkedMapOf(
 
 /** A reference is deliberately selected by a specialist after checking the linked instructions. */
 internal fun moistureApplyReference(d:CustomDocument,id:String,ref:MoistureLimitReference):CustomDocument {
-    require(!ref.historical && moistureValue(d,id,"unit")=="rh" && permitsFinnishProductCatalog(d.countryProfile))
+    require(!ref.historical && moistureValue(d,id,"unit")=="rh" && moistureValue(d,id,"method")!="hood" && permitsFinnishProductCatalog(d.countryProfile))
     val source=listOf(ref.name,ref.conditions,ref.url,"2026-12-02").filter(String::isNotBlank).joinToString("\n")
     return d.copy(values=d.values+mapOf(moistureId(id,"limit") to ref.rh.toString(),moistureId(id,"scope") to ref.operator,moistureId(id,"source") to source)-moistureId(id,"reviewed")-moistureId(id,"assessmentDepth"))
 }

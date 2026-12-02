@@ -20,7 +20,7 @@ import java.util.UUID
 class MoistureReportTest {
     @Test fun allLanguagesAndPurposes(){
         assertEquals(AppLanguage.supported,moistureTranslations.keys)
-        assertEquals(5,moisturePurposes.size);assertEquals(5,moistureMethods.size)
+        assertEquals(5,moisturePurposes.size);assertEquals(7,moistureMethods.size)
         moistureTranslations.keys.forEach{lang->
             assertEquals(moistureKeys.size,moistureLabels(lang).size)
             assertTrue(moistureLabels(lang).values.all(String::isNotBlank))
@@ -207,5 +207,31 @@ class MoistureReportTest {
         assertEquals("unknown",moistureComparison(photoChange,id))
         val reviewerChange=moistureRevise(d,moistureUpdate(d,"project","inspector","Another inspector"))
         assertEquals("unknown",moistureComparison(reviewerChange,id))
+    }
+    @Test fun carbideAndHoodStaySeparateFromDepthRh(){
+        var d=newMoisture("de");val p=moisturePoints(d).single().id
+        d=moistureUpdate(d,p,"material","Cement screed")
+        val id=moistureReadings(d,p).single().id
+        val cm=mapOf("method" to "carbide","unit" to "cmPct","material" to "Cement screed","instrument" to "Gann Hydromat CM-B Pro",
+            "serial" to "123","calibration" to "2026-10-01","date" to "2026-11-01T10:00:00","value" to "1,8",
+            "sampleMass" to "50","pressure" to "0.5","testMinutes" to "10","screedThickness" to "50","sampleRange" to "Full section",
+            "heating" to "No","coveringType" to "Project covering","protocol" to "Test procedure","conditions" to "Verified",
+            "sampleTemp" to "20","limit" to "2.0","uncertainty" to "0.1","source" to "Project source","scope" to "strict","reviewed" to "yes")
+        d=d.copy(values=d.values+cm.mapKeys{moistureId(id,it.key)})
+        assertTrue(moistureReadingValid(d,id));assertEquals("below",moistureComparison(d,id))
+        assertEquals("CM-%",moistureProjection(d.copy(pdfLanguage="ru")).values[moistureId(id,"unit")])
+        assertFalse(moistureReadingValid(moistureUpdate(d,id,"sampleMass","0"),id))
+        assertFalse(moistureReadingValid(moistureUpdate(d,id,"unit","rh"),id))
+        assertEquals("unknown",moistureComparison(moistureUpdate(d,id,"method","hood"),id))
+        val hood=mapOf("method" to "hood","unit" to "rh","instrument" to "Tramex MRH III + Hygrohood",
+            "date" to "2026-11-05T10:00:00","prepared" to "2026-11-01T10:00:00","stabilized" to "2026-11-05T09:00:00",
+            "requiredWait" to "4320","seal" to "yes","protocol" to "Hood procedure","value" to "72","limit" to "75","uncertainty" to "1")
+        val h=d.copy(values=d.values+hood.mapKeys{moistureId(id,it.key)})
+        assertTrue(moistureReadingValid(h,id));assertEquals("below",moistureComparison(h,id))
+        assertFalse(moistureReadingValid(moistureUpdate(h,id,"requiredWait","10000"),id))
+        assertFalse(moistureFieldVisible("assessmentDepth","hood","rh"))
+        assertTrue(moistureFieldVisible("sampleMass","carbide","cmPct"))
+        assertEquals(listOf("cmPct"),moistureDeviceUnits("carbide","Gann Hydromat CM-B Pro"))
+        assertTrue(moistureDeviceUnits("borehole","Gann Hydromat CM-B Pro").isEmpty())
     }
 }

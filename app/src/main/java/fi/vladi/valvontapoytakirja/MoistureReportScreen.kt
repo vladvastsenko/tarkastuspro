@@ -307,13 +307,10 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                 Text(l.getValue(moistureComparison(d,id)))
                                 if(reading==id && moistureTimingIssue(d,id))Text(l.getValue("timeWarning"),style=MaterialTheme.typography.bodySmall)
                                 if(reading==id)for(k in moistureReadingFields)key(k){
-                                    if(k in listOf("prepared","probeTime","stabilized") && method !in listOf("borehole","sample","monitor"))return@key
-                                    if(k=="probeTime" && method!="borehole")return@key
-                                    if(k in listOf("limit","scope","source","assessmentDepth","reviewed") && unit!="rh")return@key
-                                    if(k=="scale" && unit=="rh")return@key
+                                    if(!moistureFieldVisible(k,method,unit))return@key
                                     val v=moistureValue(d,id,k);val set:(String)->Unit={change(id,k,it)}
                                     when(k){
-                                        "reviewed"->MoistureChoice(l.getValue(k),l[v]?:l.getValue("no"),listOf("yes","no").map{it to l.getValue(it)},enabled,set)
+                                        "seal","reviewed"->MoistureChoice(l.getValue(k),l[v]?:l.getValue("no"),listOf("yes","no").map{it to l.getValue(it)},enabled,set)
                                         "method"->MoistureChoice(l.getValue(k),l[v].orEmpty(),moistureMethods.map{it to l.getValue(it)},enabled,set)
                                         "unit"->MoistureChoice(l.getValue(k),l[v].orEmpty(),moistureDeviceUnits(method,moistureValue(d,id,"instrument")).map{it to l.getValue(it)},enabled,set)
                                         "assessmentDepth"->{
@@ -330,16 +327,21 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                         }
                                         "limit"->{
                                             var showCatalog by rememberSaveable(id){mutableStateOf(false)}
-                                            if(permitsFinnishProductCatalog(d.countryProfile))OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={showCatalog=!showCatalog}){Text(l.getValue("catalog")+(if(showCatalog)" ▴" else " ▾"))}
-                                            if(showCatalog && permitsFinnishProductCatalog(d.countryProfile))moistureLimitReferences.forEach{ref->
+                                            if(unit=="rh" && method!="hood" && permitsFinnishProductCatalog(d.countryProfile))OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={showCatalog=!showCatalog}){Text(l.getValue("catalog")+(if(showCatalog)" ▴" else " ▾"))}
+                                            if(showCatalog && unit=="rh" && method!="hood" && permitsFinnishProductCatalog(d.countryProfile))moistureLimitReferences.forEach{ref->
                                                     TextButton(onClick={runCatching{uriHandler.openUri(ref.url)}}){Text(ref.name+" "+(if(ref.operator=="inclusive")"≤" else "<")+" "+ref.rh+"% RH")}
                                                     if(!ref.historical)OutlinedButton(enabled=enabled,onClick={pendingReference=id to ref}){Text(l.getValue("applyReference"))}
                                                 }
                                             MoistureText(l.getValue(k),v,enabled,k,set)
                                         }
+                                        "protocol"->{
+                                            MoistureText(l.getValue(k),v,enabled,k,set)
+                                            val reference=if(method=="carbide")"https://knauf.com/api/download-center/v1/assets/f1f5400a-e44d-4f5c-a008-b6e3b5dcc3b0?download=true" else "https://tramexmeters.com/perch/resources/downloads/user-guides/mrh3-online-user-guide.pdf"
+                                            TextButton(onClick={runCatching{uriHandler.openUri(reference)}}){Text(if(method=="carbide")"Knauf · VT05.de (2017-10)" else "Tramex · MRH III, p. 47")}
+                                        }
                                         "source"->{
                                             MoistureText(l.getValue(k),v,enabled,k,set)
-                                            if(permitsFinnishProductCatalog(d.countryProfile))moistureMaterialSources.forEach{(name,url)->TextButton(onClick={runCatching{uriHandler.openUri(url)}}){Text(name)}}
+                                            if(unit=="rh" && method!="hood" && permitsFinnishProductCatalog(d.countryProfile))moistureMaterialSources.forEach{(name,url)->TextButton(onClick={runCatching{uriHandler.openUri(url)}}){Text(name)}}
                                         }
                                         "photos"->{Text(l.getValue(k));CustomPhotos(d.attachments[moistureId(id,k)].orEmpty(),store,{names->update{it.copy(attachments=it.attachments+(moistureId(id,k) to names))}},{message=common[24]},common,{started->imports=(imports+if(started)1 else -1).coerceAtLeast(0)})}
                                         else->MoistureText(l.getValue(k),v,enabled,k,set)
