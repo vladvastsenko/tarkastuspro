@@ -84,7 +84,8 @@ internal fun localWetOptions(profile:CountryProfileSnapshot?,materials:List<Mate
 }
 internal fun localWetSource(name:String)="Kiilto KeraSafe+ / Pro KeraSafe Project · 2026-05 · pp. 13–16 · $name · $SWEDISH_FOIL_GUIDE"
 internal fun localWetSource(profile:CountryProfileSnapshot?,name:String):String =
-    if(hasGermanWetCatalog(profile)) "ARDEX DE · $name · TDB 2026-07-17 · $GERMAN_ARDEX_S1 · $GERMAN_ARDEX_S7 · $GERMAN_TRICOM"
+    if(hasGermanWetCatalog(profile)) "ARDEX DE · $name · TDB 2026-07-17 · $GERMAN_ARDEX_S1 · $GERMAN_ARDEX_S7 · $GERMAN_TRICOM" +
+        (if(name in listOf("ARDEX SK-G","ARDEX SK-B"))" · https://www.ardex.de/produkte/abdichtungen/produktdetails/ardex-sk-g" else "")
     else localWetSource(name)
 internal fun localFireProducts(profile:CountryProfileSnapshot?):Map<String,List<String>> = when {
     profile?.countryCode=="SE" && profile.references.any{it.url==SWEDISH_D2_GUIDE}->
