@@ -17,6 +17,34 @@ internal const val GERMAN_ARDEX_S7="https://www.ardex.de/fileadmin/globalPimFile
 internal const val GERMAN_TRICOM="https://www.ardex.de/ardex/ardex-tricom-dichtset-das-perfekte-system"
 internal const val GERMAN_HILTI="https://www.hilti.de/c/CLS_FIRESTOP_PROTECTION_7131/CLS_FIRESTOP_COLLARS_WRAPS_BANDAGES_7131"
 internal const val GERMAN_CM_PROTOCOL="https://www.ardex.de/fileadmin/user_upload/CM-Messprotokolle/CM-Messung_FE_A58_A38_A60Flow.pdf"
+internal const val ESTONIAN_FIBERGUM="https://www.kiilto.ee/toote/kiilto-fibergum/"
+internal const val ESTONIAN_FIBERGUM_SYSTEM="https://www.kiilto.ee/ehitus/lahendused/hudroisoleerimine/kiilto-fibergum-susteem/"
+internal const val ESTONIAN_FIBERGUM_NAME="Kiilto Fibergum"
+internal fun hasEstonianWetCatalog(profile:CountryProfileSnapshot?):Boolean =
+    profile?.countryCode=="EE" && listOf(ESTONIAN_FIBERGUM,ESTONIAN_FIBERGUM_SYSTEM).all{url->profile.references.any{it.url==url}}
+private fun estonianWetOptions(materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
+    val category=entry.category.trim().lowercase(java.util.Locale.ROOT)
+    if(category=="vedeneriste")return if(entry.surface in listOf("Seinä","Lattia"))listOf(ESTONIAN_FIBERGUM_NAME)else emptyList()
+    val selected=materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}
+    if(selected.isEmpty() || selected.any{it.manufacturer!="Kiilto" || it.productName!=ESTONIAN_FIBERGUM_NAME})return emptyList()
+    return when(category){
+        "pohjuste (primer)"->listOf("Kiilto Pro Fibergum Primer")
+        "nurkkavahvike / vahvikenauha"->listOf("Kiilto Nurkkavahvikenauha","Kiilto Sisänurkkavahvike","Kiilto Ulkonurkkavahvike","Kiilto KeraSafe Saumanauha")
+        "läpivientivahvike"->listOf("Kiilto Läpivientivahvike")
+        "kaivolaippa / lattiakaivovahvike"->if(selected.any{it.surface=="Lattia"})listOf("Kiilto Iseliimuv Trapitugevdustükk","Kiilto Trapitugevdustükid (2 tk)")else emptyList()
+        "läpivientien tiivistysmassa"->listOf(ESTONIAN_FIBERGUM_NAME,"Kiilto XPU")
+        "kiinnityslaasti"->listOf("Kiilto Superfix DF","Kiilto Kerapid DF")
+        "tasoite"->when(entry.surface){
+            "Seinä"->listOf("Kiilto OT Light","Kiilto OT","Kiilto KL","Kiilto TT")
+            "Lattia"->listOf("Kiilto 70","Kestonit Optio","Kestonit Termo")
+            else->emptyList()
+        }
+        "seinäsaumaus"->listOf("Kiilto Pro Tile grout")
+        "lattiasaumaus"->listOf("Kiilto Pro Tile grout","Kiilto Pro Floor Tile grout")
+        "elastinen saumausmassa"->listOf("Kiilto Pro Sanitary Silicone")
+        else->emptyList()
+    }
+}
 internal val germanS1=listOf("ARDEX S 1-K PLUS","ARDEX S 1-K C PLUS")
 internal const val GERMAN_S7_NAME="ARDEX S 7 PLUS W"
 private val germanCommonTileAdhesives=listOf("ARDEX X 6","ARDEX X 7 G FLEX","ARDEX X 7 G S","ARDEX X 7 G Plus","ARDEX X 77","ARDEX X 78","ARDEX X 80","ARDEX X 80 S","ARDEX X 90","ARDEX X 32","ARDEX WA")
@@ -25,6 +53,7 @@ internal fun hasGermanWetCatalog(profile:CountryProfileSnapshot?):Boolean =
 internal fun localWetManufacturer(profile:CountryProfileSnapshot?):String=when{
     hasSwedishWetCatalog(profile)->"Kiilto"
     hasGermanWetCatalog(profile)->"ARDEX"
+    hasEstonianWetCatalog(profile)->"Kiilto"
     else->""
 }
 internal fun hasLocalWetCatalog(profile:CountryProfileSnapshot?)=localWetManufacturer(profile).isNotBlank()
@@ -54,6 +83,7 @@ private fun germanWetOptions(materials:List<MaterialEntry>,entry:MaterialEntry):
 }
 internal fun localWetOptions(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
     if(hasGermanWetCatalog(profile))return germanWetOptions(materials,entry)
+    if(hasEstonianWetCatalog(profile))return estonianWetOptions(materials,entry)
     // Require explicit Swedish profile. No automatic changes to old records or Finnish catalog.
     if(profile?.countryCode!="SE" || profile.references.none{it.url==SWEDISH_FOIL_GUIDE})return emptyList()
     val category=entry.category.trim().lowercase(java.util.Locale.ROOT)
@@ -86,6 +116,7 @@ internal fun localWetSource(name:String)="Kiilto KeraSafe+ / Pro KeraSafe Projec
 internal fun localWetSource(profile:CountryProfileSnapshot?,name:String):String =
     if(hasGermanWetCatalog(profile)) "ARDEX DE · $name · TDB 2026-07-17 · $GERMAN_ARDEX_S1 · $GERMAN_ARDEX_S7 · $GERMAN_TRICOM" +
         (if(name in listOf("ARDEX SK-G","ARDEX SK-B"))" · https://www.ardex.de/produkte/abdichtungen/produktdetails/ardex-sk-g" else "")
+    else if(hasEstonianWetCatalog(profile))"Kiilto EE · $name · $ESTONIAN_FIBERGUM · $ESTONIAN_FIBERGUM_SYSTEM"
     else localWetSource(name)
 internal fun localFireProducts(profile:CountryProfileSnapshot?):Map<String,List<String>> = when {
     profile?.countryCode=="SE" && profile.references.any{it.url==SWEDISH_D2_GUIDE}->
