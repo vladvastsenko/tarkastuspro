@@ -11,5 +11,5 @@ object MeasurementLabels {
         "add" to listOf("Lisää mittaus", "Add measurement", "Lägg till mätning", "Legg til måling", "Tilføj måling", "Lisa mõõtmine", "Pievienot mērījumu", "Pridėti matavimą", "Добавить измерение", "Ajouter une mesure", "Añadir medición", "Aggiungi misurazione", "Messung hinzufügen", "Dodaj pomiar")
     )
     fun text(key: String, language: String): String =
-        labels[key]?.get(languages.indexOf(language).takeIf { it >= 0 } ?: 0) ?: key
+        EuropeanReportText.inspection(language,"MeasurementLabels",key) ?: labels[key]?.get(languages.indexOf(language).takeIf { it >= 0 } ?: 0) ?: key
 }
