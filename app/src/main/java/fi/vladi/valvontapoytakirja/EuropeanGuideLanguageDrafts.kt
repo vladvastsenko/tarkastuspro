@@ -220,3 +220,61 @@ Brisanje poročil|Pred brisanjem preverite, da dokumenta ne potrebujete več. Lo
 Pogosta vprašanja|Račun je neobvezen za lokalno delo. Funkcije Premium preverite v aplikaciji. PDF se odpre brez aplikacije; deljeni podpis je viden prejemnikom. Pri menjavi telefona obnovite zasebno kopijo in ponovno izberite skupno mapo.
 Odgovornost|Aplikacija dokumentira delo, ne nadomešča pa strokovne presoje, predpisov ali navodil proizvajalcev. Uporabnik odgovarja za točnost podatkov.
 Priporočila|Preverjajte PDF-je, zaklepajte telefon, ne delite gesel, redno ustvarjajte zasebne kopije zunaj skupne mape in pred odstranitvijo aplikacije shranite podatke."""
+
+internal val pendingUkrainianUserGuide="""Контроль гідроізоляції|Виберіть спеціалізований звіт. Запишіть основи, умови, матеріали, витрату, товщину сухого шару, результат і фотографії. Перевірте актуальні інструкції виробника.
+Призначення|Tarkastus Pro створює, зберігає та поширює звіти про будівельні огляди.
+Перший запуск і мови|Виберіть мову інтерфейсу. Типова мова — англійська. Мову PDF можна змінювати окремо. Введений текст автоматично не перекладається. Країна об’єкта визначає довідкові профілі й каталоги незалежно від мови.
+Вхід|Для локальної роботи продовжуйте як гість або увійдіть через електронну пошту чи Google. Виконуйте запити на підтвердження електронної пошти. Хмарна синхронізація потребує облікового запису й відповідних дозволів.
+Пароль і безпека|Значок ока показує пароль. Забутий пароль можна відновити електронною поштою. Сумісні пристрої підтримують біометричний захист. Вихід не видаляє локальні дані.
+Головний екран|Виберіть тип звіту. Значок шестерні відкриває налаштування й синхронізацію.
+Протипожежні ущільнення|Виберіть монтаж або огляд і технічне обслуговування. Для кожної проходки документуйте проєкт, докази, фактичні вимірювання, фото до і після та нумеровані плани. Результат визначає інспектор. Каталог не підтверджує схвалення системи. Шаблони не копіюють фактичні вимірювання та схвалення.
+Вологість|Виберіть мету й метод. Додайте точки й повторні вимірювання зі шкалою, глибиною, приладом та умовами. Перед порівнянням RH перевірте джерело й невизначеність. Графіки порівнюють лише порівнянні серії. Колір на плані не означає схвалення.
+Початкове налаштування|Введіть дані підприємства й інспектора, контакти, логотип, підпис, колонтитули, замовників та об’єкти. Завантажте логотип і підпис із файлів. Порожні необов’язкові поля не відображаються в PDF.
+Замовники й об’єкти|Збережіть постійних замовників та об’єкти. Під час створення звіту виберіть об’єкт і змініть деталі, наприклад номер квартири.
+Фотографії|Використовуйте камеру або галерею. Перевірте, чи відповідають зображення об’єкту й зауваженням. Видаліть непотрібні фото зі звіту.
+PDF і зберігання|Перед експортом перевірте мову, дані й фотографії. Назва файлу містить тип звіту та уточнення об’єкта. PDF можна відкривати й поширювати через Android. Синхронізовані робочі PDF доступні учасникам спільної папки.
+Шаблони|Повторно використовуйте підготовлені дані. Перевірте об’єкт, дати, матеріали, мову й результат. Особисті шаблони не поширюються автоматично.
+Спільна папка Google Drive|Власник створює папку й надає колегам права читання та редагування. Кожен входить і вибирає папку в налаштуваннях синхронізації. Керуйте доступом у Google Drive.
+Синхронізація|Спільна папка синхронізує замовників, об’єкти, робочі звіти, фотографії та PDF. Особисті налаштування й підписи окремо не синхронізуються. Перевірте з’єднання й папку. Конфліктні версії зберігаються. Синхронізація не замінює резервну копію.
+Особисті резервні копії|Виберіть окрему приватну папку. Створіть ZIP. Відновлення може замінити локальні дані; спочатку створіть нову копію.
+Робота офлайн|Локальні звіти можна створювати без постійного з’єднання. Реєстрація, вхід, відновлення пароля й синхронізація потребують інтернету.
+Видалення звітів|Перед видаленням перевірте, чи документ більше не потрібен. Локальне видалення не обов’язково видаляє хмарну копію. Керуйте доступом колег у Google Drive.
+Поширені запитання|Обліковий запис необов’язковий для локальної роботи. Перевіряйте функції Premium у застосунку. PDF відкривається без застосунку; підпис у спільному PDF видимий отримувачам. Змінюючи телефон, відновіть приватну копію й знову виберіть спільну папку.
+Відповідальність|Застосунок документує роботу, але не замінює професійного судження, норм чи інструкцій виробників. За точність даних відповідає користувач.
+Рекомендації|Перевіряйте PDF, блокуйте телефон, не діліться паролями, регулярно створюйте приватні копії поза спільною папкою та збережіть дані перед видаленням застосунку."""
+
+internal val pendingIcelandicUserGuide="""Skoðun vatnsþéttingar|Veldu sérstaka vatnsþéttingarskýrslu. Skráðu undirlag, aðstæður, efni, efnismagn, þykkt þurrar himnu, niðurstöðu og ljósmyndir. Athugaðu gildandi leiðbeiningar framleiðanda.
+Tilgangur|Tarkastus Pro býr til, geymir og deilir skoðunarskýrslum vegna byggingarframkvæmda.
+Fyrsta ræsing og tungumál|Veldu tungumál viðmóts. Enska er sjálfgefin. Tungumáli PDF-skjals má breyta sjálfstætt. Innsláttur þýðist ekki sjálfkrafa. Land verkstaðar ræður viðmiðunarsniðum og vörulistum óháð tungumáli.
+Innskráning|Haltu áfram sem gestur við staðbundna vinnu eða skráðu þig inn með netfangi eða Google. Fylgdu beiðnum um staðfestingu netfangs. Skýjasamstilling krefst reiknings og viðeigandi heimilda.
+Lykilorð og öryggi|Augntáknið sýnir lykilorðið. Gleymt lykilorð má endurstilla með tölvupósti. Studd tæki bjóða lífkennissannvottun. Útskráning eyðir ekki staðbundnum gögnum.
+Heimaskjár|Veldu tegund skýrslu. Tannhjólið opnar stillingar og samstillingu.
+Brunaþéttingar|Veldu uppsetningu eða skoðun og viðhald. Skráðu hönnun, sönnunargögn, raunmælingar, ljósmyndir fyrir og eftir og númeraðar teikningar fyrir hvert gegnumtak. Eftirlitsmaður ákveður niðurstöðu. Vörulisti sannar ekki samþykki kerfis. Sniðmát afrita ekki raunmælingar eða samþykki.
+Raki|Veldu tilgang og mæliaðferð. Bættu við mælipunktum og endurteknum mælingum með kvarða, dýpt, tæki og aðstæðum. Athugaðu heimild og óvissu fyrir samanburð RH. Gröf bera aðeins saman samanburðarhæfar raðir. Litur á teikningu táknar ekki samþykki.
+Upphafsstillingar|Sláðu inn upplýsingar um fyrirtæki og eftirlitsmann, tengiliði, merki, undirskrift, haus, fót, verkkaupa og verkstaði. Hlaðið upp merki og undirskrift úr skrám. Auðum valfrjálsum reitum er sleppt í PDF.
+Verkkaupar og verkstaðir|Vistaðu reglulega verkkaupa og verkstaði. Veldu verkstað við skýrslugerð og breyttu nánari upplýsingum, til dæmis íbúðarnúmeri.
+Ljósmyndir|Notaðu myndavél eða myndasafn. Gakktu úr skugga um að myndir eigi við verkstað og athuganir. Fjarlægðu óþarfa myndir úr skýrslunni.
+PDF og geymsla|Athugaðu tungumál, gögn og myndir fyrir útflutning. Skráarheitið inniheldur tegund skýrslu og auðkenni verkstaðar. PDF má opna og deila í Android. Samstillt vinnuskjöl eru aðgengileg meðlimum sameiginlegu möppunnar.
+Sniðmát|Endurnýttu undirbúin gögn. Athugaðu verkstað, dagsetningar, efni, tungumál og niðurstöðu. Persónulegum sniðmátum er ekki deilt sjálfkrafa.
+Sameiginleg Google Drive-mappa|Eigandi býr til möppu og veitir samstarfsfólki les- og ritheimildir. Hver skráir sig inn og velur möppuna í samstillingarstillingum. Stjórnaðu aðgangi í Google Drive.
+Samstilling|Sameiginleg mappa samstillir verkkaupa, verkstaði, vinnuskýrslur, ljósmyndir og PDF. Persónulegar stillingar og undirskriftir samstillast ekki sérstaklega. Athugaðu tengingu og möppu. Útgáfur í árekstri eru varðveittar. Samstilling kemur ekki í stað öryggisafrits.
+Persónuleg öryggisafrit|Veldu sérstaka einkamöppu. Búðu til ZIP-afrit. Endurheimt getur komið í stað staðbundinna gagna; búðu fyrst til nýtt afrit.
+Notkun án nets|Staðbundnar skýrslur má búa til án stöðugrar nettengingar. Nýskráning, innskráning, endurstilling lykilorðs og samstilling þurfa internet.
+Eyðing skýrslna|Gakktu úr skugga um að skjalið sé ekki lengur nauðsynlegt áður en þú eyðir því. Staðbundin eyðing eyðir ekki endilega skýjaafritinu. Stjórnaðu aðgangi samstarfsfólks í Google Drive.
+Algengar spurningar|Reikningur er valfrjáls við staðbundna vinnu. Athugaðu Premium-eiginleika í forritinu. PDF opnast án forritsins og deild undirskrift er sýnileg viðtakendum. Við símaskipti skaltu endurheimta einkaafrit og velja sameiginlegu möppuna aftur.
+Ábyrgð|Forritið skráir vinnu en kemur ekki í stað faglegrar dómgreindar, byggingarreglna eða leiðbeininga framleiðenda. Notandi ber ábyrgð á réttmæti gagna.
+Ráðleggingar|Athugaðu PDF-skjöl, læstu símanum, deildu ekki lykilorðum, búðu reglulega til einkaafrit utan sameiginlegu möppunnar og vistaðu gögn fyrir fjarlægingu forritsins."""
+
+internal val pendingUserGuidesByLanguage=mapOf(
+    "pt" to pendingPortugueseUserGuide,
+    "cs" to pendingCzechUserGuide,
+    "ro" to pendingRomanianUserGuide,
+    "hu" to pendingHungarianUserGuide,
+    "el" to pendingGreekUserGuide,
+    "sk" to pendingSlovakUserGuide,
+    "bg" to pendingBulgarianUserGuide,
+    "hr" to pendingCroatianUserGuide,
+    "sl" to pendingSlovenianUserGuide,
+    "uk" to pendingUkrainianUserGuide,
+    "is" to pendingIcelandicUserGuide
+)
