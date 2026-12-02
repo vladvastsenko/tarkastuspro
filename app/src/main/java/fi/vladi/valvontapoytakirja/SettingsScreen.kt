@@ -83,6 +83,8 @@ fun SettingsScreen(
         }
 
         privacySettings()
+        CountryPicker(settings.defaultCountryCode) { onSettingsChange(settings.copy(defaultCountryCode=it)) }
+        Text(countryWords(fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context))[9],style=MaterialTheme.typography.bodySmall)
         SettingsSection(stringResource(R.string.settings_personal))
         SettingField(stringResource(R.string.settings_inspector), settings.inspectorName) {
             onSettingsChange(settings.copy(inspectorName = it))

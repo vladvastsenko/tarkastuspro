@@ -5,6 +5,12 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/plan-audit.yml'
+      - 'app/src/main/java/fi/vladi/valvontapoytakirja/CountryProfile*.kt'
+      - 'app/src/main/java/fi/vladi/valvontapoytakirja/CustomReportModel.kt'
+      - 'app/src/main/java/fi/vladi/valvontapoytakirja/model/InspectionReport.kt'
+      - 'app/src/main/java/fi/vladi/valvontapoytakirja/ValvontaEditor.kt'
+      - 'app/src/main/java/fi/vladi/valvontapoytakirja/pdf/ReportPdfGenerator.kt'
+      - 'app/src/test/java/fi/vladi/valvontapoytakirja/CountryProfileTest.kt'
       - 'app/src/main/java/fi/vladi/valvontapoytakirja/MoistureReport*.kt'
       - 'app/src/test/java/fi/vladi/valvontapoytakirja/MoistureReportTest.kt'
       - 'app/src/androidTest/java/fi/vladi/valvontapoytakirja/MoistureReportAndroidTest.kt'

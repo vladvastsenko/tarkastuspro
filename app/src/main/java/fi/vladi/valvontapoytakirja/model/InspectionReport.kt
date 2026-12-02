@@ -84,7 +84,8 @@ data class InspectionReport(
 
     // Valokuvat tallennetaan sovelluksen omaan tallennustilaan
     val photos: List<ReportPhoto> = emptyList(),
-    val planPages: List<fi.vladi.tarkastuspoytakirja.plans.ReportPlanPage> = emptyList()
+    val planPages: List<fi.vladi.tarkastuspoytakirja.plans.ReportPlanPage> = emptyList(),
+    val countryProfile: fi.vladi.valvontapoytakirja.CountryProfileSnapshot? = null
 )
 
 @Serializable
@@ -149,7 +150,8 @@ data class AppSettings(
     val inspectorPhone: String = "",
     val inspectorEmail: String = "",
     val signatureStrokes: List<SignatureStroke> = emptyList(),
-    val signatureImagePath: String = ""
+    val signatureImagePath: String = "",
+    val defaultCountryCode: String = ""
 )
 
 /** Shared inspector identity. Never overwrite the report's own inspector snapshot. */
