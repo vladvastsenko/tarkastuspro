@@ -61,7 +61,7 @@ internal fun hasSwedishWetCatalog(profile:CountryProfileSnapshot?):Boolean =
 internal fun localWetReviewNeeded(report:InspectionReport):Boolean {
     if(!hasSwedishWetCatalog(report.countryProfile))return false
     val entries=report.materials
-    if(entries.none{it.category.equals("Vedeneriste",true) && it.manufacturer=="Kiilto" && it.productName in swedishFoils})return false
+    if(entries.none{it.category.equals("Vedeneriste",true) && it.manufacturer=="Kiilto" && it.productName in swedishFoils})return entries.any{it.localCatalogSource.isNotBlank()}
     // Any manually recorded or previously selected product outside the current documented choices needs review.
     val knownCategories=setOf("vedeneriste","folielim","pohjuste (primer)","kaivolaippa / lattiakaivovahvike","nurkkavahvike / vahvikenauha",
         "läpivientivahvike","läpivientien tiivistysmassa","kiinnityslaasti","tasoite","seinäsaumaus","lattiasaumaus","elastinen saumausmassa")
