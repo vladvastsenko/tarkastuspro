@@ -84,3 +84,9 @@ internal fun moistureDeviceUnits(method:String,name:String):List<String>{
         else->if(method=="surface")listOf("index")else moistureUnits(method)
     }
 }
+
+/** Product-specific protocol suggestions, not a conversion table or an automatic readiness verdict. */
+internal fun localCmProtocols(profile:CountryProfileSnapshot?,method:String,unit:String):List<CountryReference> =
+    if(profile?.countryCode=="DE" && method=="carbide" && unit=="cmPct")
+        profile.references.filter{it.kind=="manufacturer" && "moisture" in it.domains && it.title.startsWith("ARDEX DE · CM protocol")}
+    else emptyList()
