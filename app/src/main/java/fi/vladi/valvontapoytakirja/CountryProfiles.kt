@@ -12,7 +12,7 @@ data class CountryProfileSnapshot(
     val references:List<CountryReference> = emptyList()
 )
 
-internal const val COUNTRY_PROFILE_VERSION="2026-12-02.7"
+internal const val COUNTRY_PROFILE_VERSION="2026-12-02.8"
 internal const val MANUAL_COUNTRY="ZZ"
 internal val europeanCountries="AL AD AM AT AZ BY BE BA BG HR CY CZ DK EE FI FR GE DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH TR UA GB VA".split(" ")
 private fun reference(title:String,url:String,vararg domains:String,kind:String="regulation",note:String="")=CountryReference(title,url,domains.toList(),kind,countryReferenceNotes[note].orEmpty())
@@ -28,6 +28,8 @@ private val referenceCatalog=mapOf(
         reference("Ehitisele esitatavad tuleohutusnõuded · määrus nr 17","https://www.riigiteataja.ee/akt/123022021013","fire")),
     "SE" to listOf(
         reference("Boverket · BFS 2024:8","https://www.boverket.se/en/start/laws-and-regulations/national-regulations/building-regulations/",*moistureAndWet),
+        reference("Kiilto SE · KeraSafe+ / Pro KeraSafe Project · May 2026 · system components and restrictions",SWEDISH_FOIL_GUIDE,"waterproofing",kind="manufacturer"),
+        reference("Sewatek SE · D2 · installation 2026-01-23 · ETA-12/0045 · verify exact drawing",SWEDISH_D2_GUIDE,"fire",kind="manufacturer"),
         reference("Kiilto SE · KeraSafe+ · local membrane instructions","https://www.kiilto.se/produkt/kiilto-kerasafe-vatrumsfolie/","waterproofing",kind="manufacturer"),
         reference("Kiilto SE · Pro KeraSafe Project · local membrane instructions","https://www.kiilto.se/produkt/kiilto-pro-kerasafe-project/","waterproofing",kind="manufacturer"),
         reference("Boverket · BFS 2024:7","https://www.boverket.se/en/start/laws-and-regulations/national-regulations/building-regulations/","fire"),
