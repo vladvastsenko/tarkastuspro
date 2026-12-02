@@ -1,0 +1,45 @@
+package fi.vladi.valvontapoytakirja
+
+import fi.vladi.tarkastuspoytakirja.AppLanguage
+import org.junit.Assert.*
+import org.junit.Test
+
+class EuropeanLanguageDraftsTest {
+    @Test fun pendingLocalesRemainHiddenUntilComplete(){
+        val expected=setOf("pt","cs","ro","hu","el","sk","bg","hr","sl","uk","is")
+        assertEquals(expected,pendingEuropeanLanguageNames.keys)
+        assertEquals(expected,pendingEuropeanLanguageFlags.keys)
+        assertTrue(expected.intersect(AppLanguage.supported).isEmpty())
+        assertEquals(14,AppLanguage.supported.size)
+    }
+
+    @Test fun everyStagedDictionaryHasAllFields(){
+        val expected=pendingEuropeanLanguageNames.keys
+        val dictionaries=listOf(
+            pendingCountryTranslations to countryWords("en").size,
+            pendingCustomTranslations to customLabels("en").size,
+            pendingFireTranslations to fireLabelKeys.size,
+            pendingMoistureTranslations to moistureKeys.size
+        )
+        for((dictionary,fieldCount) in dictionaries){
+            assertEquals(expected,dictionary.keys)
+            for((locale,row) in dictionary){
+                val fields=row.split("|")
+                assertEquals(locale,fieldCount,fields.size)
+                assertTrue(locale,fields.all{it.isNotBlank()})
+            }
+        }
+        for(locale in expected){
+            val fire=fireLabelKeys.zip(pendingFireTranslations.getValue(locale).split("|")).toMap()
+            val moisture=moistureKeys.zip(pendingMoistureTranslations.getValue(locale).split("|")).toMap()
+            assertTrue(locale,fire.getValue("requiredEi").contains("EI"))
+            assertTrue(locale,fire.getValue("documentedEi").contains("EI"))
+            assertEquals("CM-%",moisture.getValue("cmPct"))
+            assertTrue(locale,moisture.getValue("strict").contains("<"))
+            assertTrue(locale,moisture.getValue("inclusive").contains("≤"))
+            assertTrue(locale,moisture.getValue("rbkFinal").contains("RBK"))
+            assertTrue(locale,moisture.getValue("rbkNotice").contains("RBK"))
+            assertNotEquals(moisture.getValue("dryMassPct"),moisture.getValue("cmPct"))
+        }
+    }
+}
