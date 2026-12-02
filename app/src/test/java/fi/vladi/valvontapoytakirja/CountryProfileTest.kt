@@ -3,6 +3,7 @@ package fi.vladi.valvontapoytakirja
 import fi.vladi.tarkastuspoytakirja.AppLanguage
 import fi.vladi.valvontapoytakirja.model.AppSettings
 import fi.vladi.valvontapoytakirja.model.InspectionReport
+import fi.vladi.valvontapoytakirja.model.MaterialEntry
 import fi.vladi.valvontapoytakirja.cloud.CloudSyncManager
 import fi.vladi.valvontapoytakirja.cloud.writeBackupArchive
 import fi.vladi.valvontapoytakirja.cloud.extractBackup
@@ -22,7 +23,7 @@ class CountryProfileTest {
         assertEquals(AppLanguage.supported,countryTranslations.keys)
         countryTranslations.keys.forEach{lang->assertEquals(10,countryWords(lang).size)}
         assertEquals(europeanCountries.size,europeanCountries.distinct().size)
-        for(code in listOf("FI","EE","SE","NO","DK","DE","AT","ES","PL","NL","GB","LT","IE","PT","CZ","FR","BE","HU","SK","SI"))for(domain in listOf("fire","waterproofing","moisture")){
+        for(code in listOf("FI","EE","SE","NO","DK","DE","AT","ES","PL","NL","GB","LT","IE","PT","CZ","FR","BE","HU","SK","SI","IS"))for(domain in listOf("fire","waterproofing","moisture")){
             val p=newCountrySnapshot(code,domain)
             assertTrue(p.references.isNotEmpty())
             validateCountryProfile(p,domain)
@@ -36,7 +37,10 @@ class CountryProfileTest {
         assertTrue(newCountrySnapshot("LV","fire").references.isNotEmpty())
         assertEquals(2,newCountrySnapshot("IE","fire").references.size)
         assertTrue(newCountrySnapshot("LT","waterproofing").references.single().title.contains("floor waterproofing only"))
-        assertTrue(newCountrySnapshot("IS","moisture").references.isEmpty())
+        assertTrue(newCountrySnapshot("IS","moisture").references.isNotEmpty())
+        assertTrue(newCountrySnapshot("GR","fire").references.isNotEmpty())
+        assertTrue(newCountrySnapshot("GR","moisture").references.isEmpty())
+        assertTrue(newCountrySnapshot("BG","waterproofing").references.isNotEmpty())
         for(code in europeanCountries)for(domain in listOf("fire","waterproofing","moisture")){
             val snapshot=newCountrySnapshot(code,domain)
             validateCountryProfile(snapshot,domain)
@@ -138,5 +142,42 @@ class CountryProfileTest {
         assertEquals(COUNTRY_PROFILE_VERSION,updated.countryProfile!!.version)
         assertEquals("0.5",updated.wallDryFilmThicknessMm)
         assertNotEquals(old,updated.countryProfile)
+    }
+
+    @Test fun swedishMaterialCatalogPreservesRolesAndHistoricalData(){
+        val se=newCountrySnapshot("SE","waterproofing")
+        val membrane=MaterialEntry(category="Vedeneriste",manufacturer="Kiilto",productName=swedishFoils.first(),surface="Seinä")
+        val mount=MaterialEntry(category=LOCAL_FOIL_ADHESIVE,manufacturer="Kiilto",productName="Kiilto M1000 ECO")
+        val primer=MaterialEntry(category="Pohjuste (primer)")
+        val seam=MaterialEntry(category="Läpivientien tiivistysmassa")
+        val rows=listOf(membrane,mount,primer,seam)
+        assertEquals(2,localWetOptions(se,rows,membrane).size)
+        assertTrue(localWetOptions(se,rows,primer).isEmpty())
+        assertFalse("Kiilto M1000 ECO" in localWetOptions(se,rows,seam))
+        assertFalse("Kiilto K2" in localWetOptions(se,rows,seam))
+        assertTrue("Kiilto KeraSeal" in localWetOptions(se,rows,seam))
+        val primed=mount.copy(productName="Kiilto Pro KeraSafe Foil Attach")
+        assertTrue("Kiilto PrimerOne" in localWetOptions(se,listOf(membrane,primed,primer,seam),primer))
+        val selectedPrimer=primer.copy(manufacturer="Kiilto",productName="Kiilto PrimerOne")
+        assertFalse("Kiilto M1000 ECO" in localWetOptions(se,listOf(membrane,mount,selectedPrimer,seam),mount))
+        val report=InspectionReport(countryProfile=se,materials=listOf(membrane.copy(localCatalogSource=localWetSource(membrane.productName)),mount,selectedPrimer),
+            inspectionResult="HYVÄKSYTTY",wallRequiredMinimumThicknessMm="0.5",wallDryFilmThicknessMm="0.6")
+        assertTrue(localWetReviewNeeded(report))
+        val revised=changeLocalWetMaterials(report,listOf(membrane,primed,selectedPrimer))
+        assertFalse(localWetReviewNeeded(revised))
+        assertEquals("",revised.inspectionResult)
+        assertEquals("",revised.wallRequiredMinimumThicknessMm)
+        assertEquals("0.6",revised.wallDryFilmThicknessMm)
+        assertTrue(localWetOptions(newCountrySnapshot("FI","waterproofing"),rows,primer).isEmpty())
+        assertTrue(localWetOptions(se.copy(references=emptyList()),rows,seam).isEmpty())
+        assertEquals(4,localFireProducts(newCountrySnapshot("SE","fire"))["Sewatek"]!!.size)
+        assertNull(localFireSource(newCountrySnapshot("FI","fire"),"Sewatek","D2-40"))
+        assertEquals(SWEDISH_D2_GUIDE,localFireSource(newCountrySnapshot("SE","fire"),"Sewatek","D2-40"))
+        val json=Json{ignoreUnknownKeys=true;encodeDefaults=true}
+        assertEquals(report,json.decodeFromString<InspectionReport>(json.encodeToString(report)))
+        assertEquals("",json.decodeFromString<MaterialEntry>("""{"category":"Vedeneriste"}""").localCatalogSource)
+        val changedCountry=changeValvontaCountry(report,newCountrySnapshot("NO","waterproofing"))
+        assertEquals(report.materials,changedCountry.materials)
+        assertTrue(AppLanguage.supported.all{localFoilLabel(it).isNotBlank() && localWetReviewNotice(it).isNotBlank()})
     }
 }
