@@ -46,7 +46,7 @@ object ReportPdfGenerator {
 
             writer.title("VALVONTAPÖYTÄKIRJA")
             report.countryProfile?.let{profile->
-                writer.field(fi.vladi.valvontapoytakirja.countryWords(language)[0],fi.vladi.valvontapoytakirja.countrySummary(profile,language).joinToString("\n"),translateLabel=false)
+                writer.field(fi.vladi.valvontapoytakirja.countryWords(language)[0],fi.vladi.valvontapoytakirja.countrySummary(profile,language).joinToString("\n"),translateLabel=false,wrapLongTokens=true)
             }
             if (report.folderPath.isNotBlank()) {
                 writer.field("Kansio / alikansio", report.folderPath)
@@ -300,14 +300,19 @@ object ReportPdfGenerator {
             y += 22f
         }
 
-        fun field(label: String, value: String, translateLabel: Boolean = true) {
+        fun field(label: String, value: String, translateLabel: Boolean = true, wrapLongTokens:Boolean=false) {
             if (label.isBlank() || value.isBlank()) return
-            drawWrapped("${if (translateLabel) labels.text(label) else label}: $value", bodyPaint, 14f)
+            drawWrapped("${if (translateLabel) labels.text(label) else label}: $value", bodyPaint, 14f,wrapLongTokens)
         }
 
-        private fun drawWrapped(value: String, paint: Paint, lineHeight: Float) {
+        private fun drawWrapped(value: String, paint: Paint, lineHeight: Float,wrapLongTokens:Boolean=false) {
             val maxWidth = pageWidth - margin * 2
-            val words = value.replace("\n", " ").split(Regex("\\s+"))
+            val rawWords = value.replace("\n", " ").split(Regex("\\s+"))
+            val words = if(!wrapLongTokens)rawWords else rawWords.flatMap{word->
+                val chunks=mutableListOf<String>(); var rest=word
+                while(rest.isNotEmpty()) { val n=paint.breakText(rest,true,maxWidth.toFloat(),null).coerceAtLeast(1); chunks+=rest.take(n);rest=rest.drop(n) }
+                chunks
+            }
             val lines = mutableListOf<String>()
             var line = ""
             for (word in words) {

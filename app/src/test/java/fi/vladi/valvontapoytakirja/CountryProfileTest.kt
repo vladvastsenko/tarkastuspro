@@ -98,4 +98,16 @@ class CountryProfileTest {
             assertEquals(fire,docs[fire.id])
         }finally{temp.deleteRecursively()}
     }
+    @Test fun previousCatalogVersionRemainsInSerializedReportUntilExplicitUpdate(){
+        val old=CountryProfileSnapshot("NO","2026-01-01.1",listOf(CountryReference("Old source","https://www.dibk.no/",listOf("waterproofing"))))
+        val wet=InspectionReport(countryProfile=old,wallDryFilmThicknessMm="0.5")
+        val json=Json{ignoreUnknownKeys=true}
+        val restored=json.decodeFromString<InspectionReport>(json.encodeToString(wet))
+        assertEquals(old,restored.countryProfile)
+        assertFalse(countrySummary(old,"fi").any{it.contains("1:50")})
+        val updated=changeValvontaCountry(restored,newCountrySnapshot("NO","waterproofing"))
+        assertEquals(COUNTRY_PROFILE_VERSION,updated.countryProfile!!.version)
+        assertEquals("0.5",updated.wallDryFilmThicknessMm)
+        assertNotEquals(old,updated.countryProfile)
+    }
 }

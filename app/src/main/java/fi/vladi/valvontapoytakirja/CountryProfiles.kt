@@ -19,7 +19,8 @@ private fun reference(title:String,url:String,vararg domains:String,kind:String=
 private val moistureAndWet=arrayOf("waterproofing","moisture")
 private val referenceCatalog=mapOf(
     "FI" to listOf(
-        reference("YM 782/2017 · Rakennusten kosteustekninen toimivuus","https://www.finlex.fi/fi/lainsaadanto/2017/782",*moistureAndWet,note="fiWet"),
+        reference("YM 782/2017 · Rakennusten kosteustekninen toimivuus","https://www.finlex.fi/fi/lainsaadanto/2017/782","waterproofing",note="fiWet"),
+        reference("YM 782/2017 · Rakennusten kosteustekninen toimivuus","https://www.finlex.fi/fi/lainsaadanto/2017/782","moisture"),
         reference("YM 848/2017 · Rakennusten paloturvallisuus","https://www.finlex.fi/fi/lainsaadanto/2017/848","fire",note="fiFire"),
         reference("Eurofins · Hyvä kosteudenmittausraportti","https://rakentamisensertifikaatti.fi/uutiset/hyvakosteudenmittausraportti","moisture",kind="guidance")),
     "EE" to listOf(

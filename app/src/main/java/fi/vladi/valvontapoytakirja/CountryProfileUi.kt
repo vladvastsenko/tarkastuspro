@@ -32,7 +32,7 @@ internal fun CountryReportProfile(snapshot:CountryProfileSnapshot?,domain:String
     val words=countryWords(language)
     val uriHandler=LocalUriHandler.current
     var pending by remember{mutableStateOf<String?>(null)}
-    CountryPicker(snapshot?.countryCode.orEmpty(),enabled){code->if(code!=snapshot?.countryCode)pending=code}
+    CountryPicker(snapshot?.countryCode.orEmpty(),enabled){code->if(countrySnapshot(code,domain)!=snapshot)pending=code}
     if(snapshot!=null){
         Text(words[2]+": "+snapshot.version,style=MaterialTheme.typography.bodySmall)
         Text(words[3],style=MaterialTheme.typography.bodySmall)
