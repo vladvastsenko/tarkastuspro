@@ -13,7 +13,7 @@ internal val rbkMethods = setOf("rbkConcrete","rbkScreed")
 internal val moistureMethods = listOf("surface","borehole","sample","pin","monitor","carbide","hood","gravimetric")+rbkMethods
 internal val moistureProjectFields = listOf("purpose","customer","site","inspector","certificate","date","reason","structure","thickness","casting","dryDirection","scope","limitations","conclusion","action","signature")
 internal val moisturePointFields = listOf("location","material","notes","photos")
-internal val moistureReadingFields = listOf("date","material","method","unit","instrument","serial","calibration","scale","depth","assessmentDepth","screedThickness","sampleRange","sampleMass","pressure","wetMass","dryMass","ovenTemp","heating","coveringType","testMinutes","protocol","dryEnd","prepared","probeTime","seal","requiredWait","stabilized","airTemp","airRh","sampleTemp","rbkRaw","rbkCalibrated","rbkTempCorrection","rbkCapacityCorrection","uncertainty","value","rbkEvidence","reference","limit","scope","source","conditions","reviewed","series","notes","photos")
+internal val moistureReadingFields = listOf("date","material","method","unit","instrument","serial","calibration","scale","depth","assessmentDepth","screedThickness","sampleRange","sampleMass","pressure","wetMass","dryMass","ovenTemp","heating","coveringType","testMinutes","protocol","dryEnd","prepared","probeTime","seal","requiredWait","stabilized","airTemp","airRh","sampleTemp","rbkRaw","rbkCalibrated","rbkTempCorrection","rbkCapacityCorrection","uncertainty","value","reference","limit","scope","source","conditions","rbkEvidence","reviewed","series","notes","photos")
 private val moistureJson = Json { ignoreUnknownKeys=true }
 internal fun isMoistureReport(d:CustomDocument)=d.template.id==MOISTURE_TEMPLATE
 internal fun moistureId(s:String,k:String)="$s/$k"
@@ -434,6 +434,7 @@ internal fun moistureFieldVisible(key:String,method:String,unit:String):Boolean 
     "depth"->method !in listOf("hood","rbkScreed")
     "assessmentDepth"->unit=="rh" && method in listOf("borehole","sample","monitor")
     "limit","scope","source","reviewed"->unit in listOf("rh","cmPct")
+    "series","reference"->method !in rbkMethods
     "scale"->unit !in listOf("rh","cmPct","dryMassPct","rbkFinal")
     else->true
 }
