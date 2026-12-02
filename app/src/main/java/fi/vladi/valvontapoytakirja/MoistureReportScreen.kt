@@ -355,7 +355,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                             TextButton(onClick={runCatching{uriHandler.openUri(reference)}}){Text(name)}
                                             localCmProtocols(d.countryProfile,method,unit).forEach{ref->
                                                 TextButton(onClick={runCatching{uriHandler.openUri(ref.url)}}){Text(ref.title)}
-                                                OutlinedButton(enabled=enabled,onClick={set(listOf(ref.title,ref.url).joinToString("\\n"))}){Text(l.getValue("protocol")+" · "+ref.title)}
+                                                OutlinedButton(enabled=enabled,onClick={set(listOf(ref.title,ref.url).joinToString("\n"))}){Text(l.getValue("protocol")+" · "+ref.title)}
                                             }
                                         }
                                         "source"->{
