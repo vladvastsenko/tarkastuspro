@@ -30,7 +30,8 @@ class MoistureReportTest {
     private fun reading(d:CustomDocument,id:String,date:String,value:String,unit:String="rh",method:String="borehole"):CustomDocument {
         val fields=mapOf("date" to date,"value" to value,"unit" to unit,"method" to method,"series" to "A","depth" to "40",
             "instrument" to "SHM40","serial" to "123","calibration" to "2026-10-01","conditions" to "Verified procedure","sampleTemp" to "20",
-            "source" to "Technical data","limit" to "90","uncertainty" to "2","scope" to "strict","scale" to "A")
+            "source" to "Technical data","limit" to "90","uncertainty" to "2","scope" to "strict","scale" to "A",
+            "assessmentDepth" to "40","reviewed" to "yes","prepared" to "2026-10-25T10:00:00","probeTime" to "2026-10-25T11:00:00","stabilized" to "2026-10-29T10:00:00")
         return d.copy(values=d.values+fields.mapKeys{moistureId(id,it.key)})
     }
     @Test fun distinctUnitsHistoryAndUncertainty(){
@@ -39,7 +40,7 @@ class MoistureReportTest {
         val first=moistureReadings(d,p).single().id
         d=reading(d,first,"2026-11-01T10:00:00","87,5")
         assertEquals("below",moistureComparison(d,first))
-        val border=moistureUpdate(d,first,"value","88")
+        val border=moistureUpdate(moistureUpdate(d,first,"value","88"),first,"reviewed","yes")
         assertEquals("borderline",moistureComparison(border,first))
         val surface=reading(d,first,"2026-11-01T10:00:00","87","index","surface")
         assertEquals("unknown",moistureComparison(surface,first))
@@ -108,5 +109,26 @@ class MoistureReportTest {
         assertTrue(moistureValue(withReference,id,"source").contains(ref.url))
         assertTrue(runCatching{moistureApplyReference(d,id,moistureLimitReferences.first{it.historical})}.isFailure)
         assertEquals(1,moistureReadings(deleteMoistureReading(d,second),p).size)
+    }
+    @Test fun depthAndTimingMustBeVerifiedBeforeComparison(){
+        assertEquals(40.0,simpleSlabDepth(100.0,1)!!,0.001)
+        assertEquals(20.0,simpleSlabDepth(100.0,2)!!,0.001)
+        assertNull(simpleSlabDepth(-10.0,1))
+        var d=newMoisture("fi");val p=moisturePoints(d).single().id
+        d=moistureUpdate(d,p,"material","Concrete")
+        val id=moistureReadings(d,p).single().id
+        d=reading(d,id,"2026-11-01T10:00:00","87")
+        assertEquals("below",moistureComparison(d,id))
+        assertEquals("unknown",moistureComparison(moistureUpdate(d,id,"reviewed","no"),id))
+        assertEquals("unknown",moistureComparison(moistureUpdate(d,id,"assessmentDepth","25"),id))
+        val early=moistureUpdate(moistureUpdate(d,id,"prepared","2026-10-31T10:00:00"),id,"reviewed","yes")
+        assertTrue(moistureTimingIssue(early,id))
+        assertEquals("unknown",moistureComparison(early,id))
+        val page=ReportPlanPage("${UUID.randomUUID()}_0.png","Plan",0)
+        val marked=moistureWithPin(moistureWithPages(d,listOf(page)),p,page.pin(.5f,.5f))
+        assertEquals("moisture-below",moisturePins(marked).single().status)
+        assertTrue(moisturePlanLegend(moistureProjection(marked),moisturePins(marked),page.snapshotName,"ru").single().contains("87"))
+        val next=addMoistureReading(marked,p,"fi")
+        assertEquals("moisture-unknown",moisturePins(next).single().status)
     }
 }

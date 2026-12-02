@@ -52,7 +52,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
         return
     }
     val initialLibrary = initial.getOrThrow()
-    var reports by remember { mutableStateOf(initialLibrary.documents.filter(::isMoistureReport)) }
+    var reports by remember { mutableStateOf(initialLibrary.documents.filter(::isMoistureReport).map{normalizeMoisture(it,language)}) }
     var editorId by rememberSaveable { mutableStateOf<String?>(null) }
     var draft by remember { mutableStateOf(reports.firstOrNull { it.id == editorId }) }
     var expanded by rememberSaveable { mutableStateOf("project") }
@@ -297,14 +297,22 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                     Text(moistureValue(d,id,"date")+" · "+moistureValue(d,id,"value")+" "+l[unit].orEmpty())
                                 }
                                 Text(l.getValue(moistureComparison(d,id)))
+                                if(reading==id && moistureTimingIssue(d,id))Text(l.getValue("timeWarning"),style=MaterialTheme.typography.bodySmall)
                                 if(reading==id)for(k in moistureReadingFields)key(k){
-                                    if(k in listOf("prepared","stabilized") && method !in listOf("borehole","sample","monitor"))return@key
-                                    if(k in listOf("limit","scope","source") && unit!="rh")return@key
-                                    if(k=="scale" && unit !in listOf("index","wme"))return@key
+                                    if(k in listOf("prepared","probeTime","stabilized") && method !in listOf("borehole","sample","monitor"))return@key
+                                    if(k=="probeTime" && method!="borehole")return@key
+                                    if(k in listOf("limit","scope","source","assessmentDepth","reviewed") && unit!="rh")return@key
+                                    if(k=="scale" && unit !in listOf("index","wme","deviceMass"))return@key
                                     val v=moistureValue(d,id,k);val set:(String)->Unit={change(id,k,it)}
                                     when(k){
+                                        "reviewed"->MoistureChoice(l.getValue(k),l[v]?:l.getValue("no"),listOf("yes","no").map{it to l.getValue(it)},enabled,set)
                                         "method"->MoistureChoice(l.getValue(k),l[v].orEmpty(),moistureMethods.map{it to l.getValue(it)},enabled,set)
                                         "unit"->MoistureChoice(l.getValue(k),l[v].orEmpty(),moistureUnits(method).map{it to l.getValue(it)},enabled,set)
+                                        "assessmentDepth"->{
+                                            MoistureText(l.getValue(k),v,enabled,k,set)
+                                            val thickness=moistureDecimal(moistureValue(d,"project","thickness"))
+                                            if(thickness!=null)for(sides in 1..2)simpleSlabDepth(thickness,sides)?.let{depth->Text(l.getValue("depthHint")+" · "+l.getValue(if(sides==1)"oneSide" else "twoSides")+": "+java.math.BigDecimal.valueOf(depth).setScale(1,java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()+" mm",style=MaterialTheme.typography.bodySmall)}
+                                        }
                                         "scope"->MoistureChoice(l.getValue("limit"),l[v].orEmpty(),listOf("strict","inclusive").map{it to l.getValue(it)},enabled,set)
                                         "instrument"->{
                                             val devices=moistureDevices.filter{method in it.methods}
@@ -347,7 +355,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
 }
 @Composable
 private fun MoistureText(label:String,value:String,enabled:Boolean,key:String,onChange:(String)->Unit){
-    if(key in listOf("date","prepared","stabilized","casting","calibration")) {
+    if(key in listOf("date","prepared","probeTime","stabilized","casting","calibration")) {
         Text(label,style=MaterialTheme.typography.bodySmall)
         if(enabled)CustomDateTime(value.replace('T',' ')){ onChange(it.replace(' ','T')) } else Text(value)
         return

@@ -109,6 +109,10 @@ object PlanPinStore {
             ?: load(context, reportId, attachment.snapshotName, root, maxSide)
 
     fun color(status: String): Int = when(status) {
+        "moisture-below" -> android.graphics.Color.rgb(20,125,68)
+        "moisture-above" -> android.graphics.Color.rgb(195,36,44)
+        "moisture-borderline" -> android.graphics.Color.rgb(180,110,0)
+        "moisture-unknown" -> android.graphics.Color.rgb(90,99,110)
         "progress" -> android.graphics.Color.rgb(180, 110, 0)
         "resolved", "verified" -> android.graphics.Color.rgb(20, 125, 68)
         else -> android.graphics.Color.rgb(195, 36, 44)

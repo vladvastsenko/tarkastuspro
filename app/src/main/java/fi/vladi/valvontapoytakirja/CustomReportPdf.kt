@@ -254,7 +254,7 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
                     val x = left + marker.pin.x * width
                     val cy = y + marker.pin.y * height
                     val markerText = marker.number.toString()
-                    val radius = if (fireReport) maxOf(7.5f,markerPaint.measureText(markerText)/2f+3f) else 7.5f
+                    val radius = if (fireReport || moistureReport) maxOf(7.5f,markerPaint.measureText(markerText)/2f+3f) else 7.5f
                     markerPaint.color = Color.WHITE
                     page.canvas.drawCircle(x,cy,radius+1.5f,markerPaint)
                     markerPaint.color = fi.vladi.tarkastuspoytakirja.plans.PlanPinStore.color(marker.status)
@@ -267,8 +267,8 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
             if (attachment.comment.isNotBlank()) {
                 line(fi.vladi.tarkastuspoytakirja.plans.planCardLabels(planLanguage).comment + ": " + attachment.comment)
             }
-            if (fireReport) {
-                val legend = firePlanLegend(report,attachment.snapshotName,planLanguage)
+            if (fireReport || moistureReport) {
+                val legend = if(moistureReport) moisturePlanLegend(report,planPins,attachment.snapshotName,planLanguage) else firePlanLegend(report,attachment.snapshotName,planLanguage)
                 if (legend.isNotEmpty()) {
                     space(44f)
                     line(attachment.title + " · " + (attachment.page + 1),true)
