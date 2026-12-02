@@ -256,7 +256,8 @@ internal fun moistureProjection(d:CustomDocument):CustomDocument {
             // Legacy methods retain their original export fields; only new methods use the new method-specific form.
             val relevant=if(method in listOf("carbide","hood","gravimetric") || method in rbkMethods)r.copy(fields=r.fields.filter{moistureFieldVisible(moistureKey(it),method,unit)})else r
             val projected=project(relevant,title+" · "+l.getValue("reading")+" "+(index+1))
-            sections+=projected.copy(fields=projected.fields+CustomField(id=moistureId(r.id,"comparison"),label=l.getValue("comparison"),defaultValue=l.getValue(comparison)))
+            sections+=projected.copy(fields=projected.fields+CustomField(id=moistureId(r.id,"comparison"),label=l.getValue("comparison"),defaultValue=l.getValue(comparison))+
+                (if(method in rbkMethods)listOf(CustomField(id=moistureId(r.id,"rbkNotice"),kind=CustomKind.HEADING,label=l.getValue("rbkNotice")))else emptyList()))
         }
     }
     sections+=CustomSection("notice","",listOf(CustomField(id="notice/warning",kind=CustomKind.HEADING,label=l.getValue("warning"))))
