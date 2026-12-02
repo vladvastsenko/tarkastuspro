@@ -305,6 +305,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                     Text(moistureValue(d,id,"date")+" · "+moistureValue(d,id,"value")+" "+l[unit].orEmpty())
                                 }
                                 Text(l.getValue(moistureComparison(d,id)))
+                                if(method in rbkMethods)Text(l.getValue("rbkNotice"),style=MaterialTheme.typography.bodySmall)
                                 if(reading==id && moistureTimingIssue(d,id))Text(l.getValue("timeWarning"),style=MaterialTheme.typography.bodySmall)
                                 if(reading==id)for(k in moistureReadingFields)key(k){
                                     if(!moistureFieldVisible(k,method,unit))return@key
