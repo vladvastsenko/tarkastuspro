@@ -7,6 +7,7 @@ on:
       - '.github/workflows/plan-audit.yml'
       - 'app/src/main/java/fi/vladi/valvontapoytakirja/MoistureReport*.kt'
       - 'app/src/test/java/fi/vladi/valvontapoytakirja/MoistureReportTest.kt'
+      - 'app/src/androidTest/java/fi/vladi/valvontapoytakirja/MoistureReportAndroidTest.kt'
       - 'app/src/main/java/fi/vladi/valvontapoytakirja/FireReport*.kt'
       - 'app/src/test/java/fi/vladi/valvontapoytakirja/FireReportTest.kt'
       - 'app/src/test/java/fi/vladi/valvontapoytakirja/FireReportBackupTest.kt'

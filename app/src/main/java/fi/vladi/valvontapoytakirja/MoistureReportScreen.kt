@@ -57,6 +57,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
     var draft by remember { mutableStateOf(reports.firstOrNull { it.id == editorId }) }
     var expanded by rememberSaveable { mutableStateOf("project") }
     var reading by rememberSaveable { mutableStateOf("") }
+    var pointSearch by rememberSaveable { mutableStateOf("") }
     var graphs by rememberSaveable { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var imports by remember { mutableIntStateOf(0) }
@@ -120,6 +121,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
         editorId = value.id
         expanded = "project"
         reading = ""
+        pointSearch = ""
         draft = value
         message = ""
     }
@@ -276,10 +278,15 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                 }
                 ReportPlanAttachments(d.siteId,d.id,d.planPages,root="custom_reports",pins=moisturePins(d),onWorkingChange={planWorking=it}){pages->update{moistureWithPages(it,pages)}}
                 Button(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={
-                    update{addMoisturePoint(it,language)};expanded=draft?.let{moisturePoints(it).last().id}.orEmpty()
+                    pointSearch="";update{addMoisturePoint(it,language)};expanded=draft?.let{moisturePoints(it).last().id}.orEmpty()
                     reading=draft?.let{moistureReadings(it,expanded).last().id}.orEmpty()
                 }){Text(l.getValue("addPoint"))}
-                for(p in moisturePoints(d))key(p.id){
+                OutlinedTextField(pointSearch,{pointSearch=it},label={Text(l.getValue("searchPoint"))},enabled=enabled,
+                    modifier=Modifier.fillMaxWidth(),singleLine=true)
+                val matches=matchingMoisturePoints(d,pointSearch)
+                Text("${matches.size} / ${moisturePoints(d).size}",style=MaterialTheme.typography.bodySmall)
+                if(matches.isEmpty())Text(l.getValue("noPoints"))
+                for(p in moisturePoints(d).filter{it.id==expanded || matches.any{m->m.id==it.id}})key(p.id){
                     Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                         val n=moistureNumber(d,p.id)
                         OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={expanded=if(expanded==p.id)"" else p.id;reading=""}){Text(l.getValue("point")+" #"+n)}
@@ -336,6 +343,10 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                         else->MoistureText(l.getValue(k),v,enabled,k,set)
                                     }
                                 }
+                                if(reading==id)OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={
+                                    update{repeatMoistureSetup(it,p.id,id,language)}
+                                    reading=draft?.let{moistureReadings(it,p.id).last().id}.orEmpty()
+                                }){Text(l.getValue("repeatSetup"))}
                                 if(reading==id && moistureReadings(d,p.id).size>1)
                                     TextButton(enabled=enabled,onClick={deleteReading=id}){Text(common[17]+" · "+l.getValue("reading"))}
                             }

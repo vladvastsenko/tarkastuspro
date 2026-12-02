@@ -151,7 +151,7 @@ internal fun moistureTrends(d:CustomDocument,p:String):List<MoistureTrend> {
     // Explicit user-confirmed series plus exact method, unit, depth, instrument and material.
     return moistureReadings(d,p).filter { moistureReadingValid(d,it.id) && listOf("series","instrument","serial","depth","material").all { k->moistureValue(d,it.id,k).isNotBlank() } }
         .groupBy { r->listOf("series","method","unit","depth","instrument","serial","material","scale","calibration").map { moistureValue(d,r.id,it) } }
-        .filterValues { rows->rows.map{moistureValue(d,it.id,"date")}.distinct().size>=2 }.map { (key,rows)->
+        .filterValues { rows->rows.map{LocalDateTime.parse(moistureValue(d,it.id,"date"))}.distinct().size>=2 }.map { (key,rows)->
             val sorted=rows.sortedBy { LocalDateTime.parse(moistureValue(d,it.id,"date")) }
             MoistureTrend(key[2],key[0],sorted.map { moistureValue(d,it.id,"date") },sorted.map { moistureDecimal(moistureValue(d,it.id,"value"))!! })
         }
@@ -283,4 +283,19 @@ internal fun moistureExportIssues(d:CustomDocument,lang:String):List<String>{
         moistureReadings(d,p.id).forEachIndexed{i,r->if(!moistureReadingValid(d,r.id))issues+="$label · "+l.getValue("reading")+" "+(i+1)+" · "+l.getValue("invalid")}
     }
     return issues
+}
+
+/** Explicit repeat action copies setup, never measured evidence or review. */
+internal fun repeatMoistureSetup(d:CustomDocument,p:String,id:String,lang:String):CustomDocument {
+    require(moistureReadings(d,p).any{it.id==id})
+    val next=addMoistureReading(d,p,lang)
+    val fresh=moistureReadings(next,p).last().id
+    val keys=listOf("material","method","unit","instrument","serial","scale","depth")
+    val copied=keys.associate{moistureId(fresh,it) to moistureValue(d,id,it)}
+    return next.copy(values=next.values+copied)
+}
+internal fun matchingMoisturePoints(d:CustomDocument,query:String):List<CustomSection>{
+    val term=query.trim()
+    return moisturePoints(d).filter{term.isBlank() || term.removePrefix("#")==moistureNumber(d,it.id).toString() ||
+        moistureValue(d,it.id,"location").contains(term,ignoreCase=true)}
 }

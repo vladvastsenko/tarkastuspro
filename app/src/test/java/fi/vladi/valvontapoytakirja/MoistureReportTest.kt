@@ -168,4 +168,22 @@ class MoistureReportTest {
         assertTrue(moistureExportIssues(d,"fi").contains(moistureLabels("fi").getValue("site")))
         assertNull(moistureLatestReading(moistureUpdate(d,second,"date","invalid"),p))
     }
+    @Test fun repeatSetupPreservesActualReadingsAndSearchDoesNotRenumber(){
+        var d=newMoisture("fi");val p=moisturePoints(d).single().id
+        d=moistureUpdate(d,p,"material","Concrete")
+        d=moistureUpdate(d,p,"location","Bathroom A42")
+        val id=moistureReadings(d,p).single().id
+        d=reading(d,id,"2026-11-01T10:00:00","87")
+        val copy=repeatMoistureSetup(d,p,id,"fi")
+        val fresh=moistureReadings(copy,p).last().id
+        assertEquals("87",moistureValue(copy,id,"value"))
+        assertEquals("SHM40",moistureValue(copy,fresh,"instrument"))
+        assertEquals("rh",moistureValue(copy,fresh,"unit"))
+        assertEquals("40",moistureValue(copy,fresh,"depth"))
+        for(k in listOf("value","limit","source","series","reviewed","prepared","probeTime","calibration","uncertainty"))
+            assertTrue(moistureValue(copy,fresh,k).isBlank())
+        assertEquals(listOf(p),matchingMoisturePoints(copy,"#1").map{it.id})
+        assertEquals(listOf(p),matchingMoisturePoints(copy,"a42").map{it.id})
+        assertTrue(matchingMoisturePoints(copy,"Other room").isEmpty())
+    }
 }
