@@ -12,7 +12,48 @@ internal val swedishFoils=listOf("Kiilto KeraSafe+","Kiilto Pro KeraSafe Project
 internal val swedishFoilAdhesives=listOf("Kiilto Pro KeraSafe Foil Attach","Kiilto Pro KeraSafe Speed A+X","Kiilto M1000 ECO","Kiilto K2","Kiilto KeraSeal")
 private val swedishPrimedAdhesives=swedishFoilAdhesives.filter{it !in listOf("Kiilto M1000 ECO","Kiilto KeraSeal")}
 private val swedishSeamAdhesives=swedishFoilAdhesives.filter{it !in listOf("Kiilto M1000 ECO","Kiilto K2")}
+internal const val GERMAN_ARDEX_S1="https://www.ardex.de/fileadmin/globalPimFiles/2026/Context/smart/TDS/DE/ARDEX_S_1-K_PLUS-S_1-K_C_PLUS_TDB_DE_2026-07-17.pdf"
+internal const val GERMAN_ARDEX_S7="https://www.ardex.de/fileadmin/globalPimFiles/2026/Context/smart/TDS/DE/ARDEX_S7_PLUS_W_TDB_DE_2026-07-17.pdf"
+internal const val GERMAN_TRICOM="https://www.ardex.de/ardex/ardex-tricom-dichtset-das-perfekte-system"
+internal const val GERMAN_HILTI="https://www.hilti.de/c/CLS_FIRESTOP_PROTECTION_7131/CLS_FIRESTOP_COLLARS_WRAPS_BANDAGES_7131"
+internal const val GERMAN_CM_PROTOCOL="https://www.ardex.de/fileadmin/user_upload/CM-Messprotokolle/CM-Messung_FE_A58_A38_A60Flow.pdf"
+internal val germanS1=listOf("ARDEX S 1-K PLUS","ARDEX S 1-K C PLUS")
+internal const val GERMAN_S7_NAME="ARDEX S 7 PLUS W"
+private val germanCommonTileAdhesives=listOf("ARDEX X 6","ARDEX X 7 G FLEX","ARDEX X 7 G S","ARDEX X 7 G Plus","ARDEX X 77","ARDEX X 78","ARDEX X 80","ARDEX X 80 S","ARDEX X 90","ARDEX X 32","ARDEX WA")
+internal fun hasGermanWetCatalog(profile:CountryProfileSnapshot?):Boolean =
+    profile?.countryCode=="DE" && listOf(GERMAN_ARDEX_S1,GERMAN_ARDEX_S7,GERMAN_TRICOM).all{url->profile.references.any{it.url==url}}
+internal fun localWetManufacturer(profile:CountryProfileSnapshot?):String=when{
+    hasSwedishWetCatalog(profile)->"Kiilto"
+    hasGermanWetCatalog(profile)->"ARDEX"
+    else->""
+}
+internal fun hasLocalWetCatalog(profile:CountryProfileSnapshot?)=localWetManufacturer(profile).isNotBlank()
+private fun germanWetOptions(materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
+    val category=entry.category.trim().lowercase(java.util.Locale.ROOT)
+    // No water-exposure-class field yet: deliberately restrict S1 to wall catalog choices.
+    if(category=="vedeneriste")return if(entry.surface=="Seinä")germanS1+GERMAN_S7_NAME else if(entry.surface=="Lattia")listOf(GERMAN_S7_NAME)else emptyList()
+    val selected=materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}
+    if(selected.isEmpty() || selected.any{it.manufacturer!="ARDEX" || it.productName !in germanWetOptions(emptyList(),it)})return emptyList()
+    val s1=selected.any{it.productName in germanS1}
+    val s7=selected.any{it.productName==GERMAN_S7_NAME}
+    return when(category){
+        "pohjuste (primer)"->listOf("ARDEX P 51")
+        "nurkkavahvike / vahvikenauha"->listOf("ARDEX SK 12","ARDEX SK 90","ARDEX SK 270")
+        "läpivientivahvike"->listOf("ARDEX SK-M 15/30","ARDEX SK-M 40/65","ARDEX SK-M 70/100","ARDEX SK-M 75/130")
+        // Drain detail must use a suitable cementitious polymer mortar and approved drain geometry.
+        "kaivolaippa / lattiakaivovahvike"->if(selected.any{it.surface=="Lattia" && it.productName==GERMAN_S7_NAME})listOf("ARDEX SK-G","ARDEX SK-B")else emptyList()
+        "kiinnityslaasti"->germanCommonTileAdhesives+
+            (if(s1 && !s7)listOf("ARDEX X 77 W")else emptyList())+
+            (if(s7 && !s1)listOf("ARDEX X 80 W",GERMAN_S7_NAME)else emptyList())
+        // TRICOM example system lists these as an assembly with S7, not a universal substitute.
+        "tasoite"->if(s7 && !s1)listOf("ARDEX AM 100","ARDEX A 46")else emptyList()
+        "seinäsaumaus","lattiasaumaus"->if(s7 && !s1)listOf("ARDEX RG 12 1-6")else emptyList()
+        "elastinen saumausmassa"->if(s7 && !s1)listOf("ARDEX SE")else emptyList()
+        else->emptyList()
+    }
+}
 internal fun localWetOptions(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
+    if(hasGermanWetCatalog(profile))return germanWetOptions(materials,entry)
     // Require explicit Swedish profile. No automatic changes to old records or Finnish catalog.
     if(profile?.countryCode!="SE" || profile.references.none{it.url==SWEDISH_FOIL_GUIDE})return emptyList()
     val category=entry.category.trim().lowercase(java.util.Locale.ROOT)
@@ -42,12 +83,20 @@ internal fun localWetOptions(profile:CountryProfileSnapshot?,materials:List<Mate
     }
 }
 internal fun localWetSource(name:String)="Kiilto KeraSafe+ / Pro KeraSafe Project · 2026-05 · pp. 13–16 · $name · $SWEDISH_FOIL_GUIDE"
-internal fun localFireProducts(profile:CountryProfileSnapshot?):Map<String,List<String>> =
-    if(profile?.countryCode=="SE" && profile.references.any{it.url==SWEDISH_D2_GUIDE})
+internal fun localWetSource(profile:CountryProfileSnapshot?,name:String):String =
+    if(hasGermanWetCatalog(profile)) "ARDEX DE · $name · TDB 2026-07-17 · $GERMAN_ARDEX_S1 · $GERMAN_ARDEX_S7 · $GERMAN_TRICOM"
+    else localWetSource(name)
+internal fun localFireProducts(profile:CountryProfileSnapshot?):Map<String,List<String>> = when {
+    profile?.countryCode=="SE" && profile.references.any{it.url==SWEDISH_D2_GUIDE}->
         mapOf("Sewatek" to listOf("D2-40","D2-60","D2-75","D2-90"))
-    else emptyMap()
-internal fun localFireSource(profile:CountryProfileSnapshot?,maker:String,product:String):String? =
-    SWEDISH_D2_GUIDE.takeIf{product in localFireProducts(profile)[maker].orEmpty()}
+    profile?.countryCode=="DE" && profile.references.any{it.url==GERMAN_HILTI}->
+        mapOf("Hilti" to listOf("CFS-TB ISO","CFS-CC","CFS-C EL","CP 644","CP 648-E","CP 648-S","CFS-B","CFS-RCC"))
+    else->emptyMap()
+}
+internal fun localFireSource(profile:CountryProfileSnapshot?,maker:String,product:String):String? {
+    if(product !in localFireProducts(profile)[maker].orEmpty())return null
+    return when(profile?.countryCode){"SE"->SWEDISH_D2_GUIDE;"DE"->GERMAN_HILTI;else->null}
+}
 internal fun localFoilLabel(language:String)=mapOf(
     "en" to "Membrane mounting adhesive","fi" to "Vedeneristekankaan kiinnitysliima","ru" to "Монтажный клей для мембраны",
     "sv" to "Monteringslim för folie","nb" to "Monteringslim for membran","da" to "Monteringslim til membran",
@@ -59,19 +108,20 @@ internal fun localFoilLabel(language:String)=mapOf(
 internal fun hasSwedishWetCatalog(profile:CountryProfileSnapshot?):Boolean =
     profile?.countryCode=="SE" && profile.references.any{it.url==SWEDISH_FOIL_GUIDE}
 internal fun localWetReviewNeeded(report:InspectionReport):Boolean {
-    if(!hasSwedishWetCatalog(report.countryProfile))return false
+    val maker=localWetManufacturer(report.countryProfile)
+    if(maker.isBlank())return false
     val entries=report.materials
-    if(entries.none{it.category.equals("Vedeneriste",true) && it.manufacturer=="Kiilto" && it.productName in swedishFoils})return entries.any{it.localCatalogSource.isNotBlank()}
+    if(entries.none{it.category.equals("Vedeneriste",true) && it.manufacturer==maker && it.productName in localWetOptions(report.countryProfile,entries,it)})return entries.any{it.localCatalogSource.isNotBlank()}
     // Any manually recorded or previously selected product outside the current documented choices needs review.
     val knownCategories=setOf("vedeneriste","folielim","pohjuste (primer)","kaivolaippa / lattiakaivovahvike","nurkkavahvike / vahvikenauha",
         "läpivientivahvike","läpivientien tiivistysmassa","kiinnityslaasti","tasoite","seinäsaumaus","lattiasaumaus","elastinen saumausmassa")
     return entries.any{e->e.productName.isNotBlank() && e.category.trim().lowercase(java.util.Locale.ROOT) in knownCategories &&
-        (e.manufacturer!="Kiilto" || e.productName !in localWetOptions(report.countryProfile,entries,e))}
+        (e.manufacturer!=maker || e.productName !in localWetOptions(report.countryProfile,entries,e))}
 }
 internal fun changeLocalWetMaterials(report:InspectionReport,materials:List<MaterialEntry>):InspectionReport {
     if(report.materials==materials)return report
     val next=report.copy(materials=materials)
-    if(!hasSwedishWetCatalog(report.countryProfile))return next
+    if(!hasLocalWetCatalog(report.countryProfile))return next
     val contextCategories=setOf("vedeneriste","folielim","pohjuste (primer)")
     fun context(items:List<MaterialEntry>)=items.filter{it.category.trim().lowercase(java.util.Locale.ROOT) in contextCategories}
         .map{listOf(it.id,it.manufacturer,it.productName,it.surface)}
