@@ -213,6 +213,7 @@ class CountryProfileTest {
         assertTrue("ARDEX X 80 W" in localWetOptions(de,listOf(floor,glue),glue))
         assertTrue(localWetOptions(de,listOf(wall,drain),drain).isEmpty())
         assertTrue("ARDEX SK-G" in localWetOptions(de,listOf(floor,drain),drain))
+        assertTrue(localWetReviewNeeded(InspectionReport(countryProfile=de,materials=listOf(wall,floor))))
         val wrongFloor=floor.copy(productName=germanS1.first())
         assertTrue(localWetReviewNeeded(InspectionReport(countryProfile=de,materials=listOf(wrongFloor))))
         assertTrue(localWetOptions(de,listOf(wrongFloor,glue),glue).isEmpty())
