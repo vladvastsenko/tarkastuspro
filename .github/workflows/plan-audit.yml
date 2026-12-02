@@ -8,6 +8,8 @@ on:
       - 'app/src/main/java/fi/vladi/valvontapoytakirja/CountryProfile*.kt'
       - 'app/src/main/java/fi/vladi/valvontapoytakirja/European*LanguageDrafts.kt'
       - 'app/src/test/java/fi/vladi/valvontapoytakirja/EuropeanLanguageDraftsTest.kt'
+      - 'localization/pending/**'
+      - 'scripts/audit-european-locales.py'
       - 'app/src/main/java/fi/vladi/valvontapoytakirja/CustomReportModel.kt'
       - 'app/src/main/java/fi/vladi/valvontapoytakirja/model/InspectionReport.kt'
       - 'app/src/main/java/fi/vladi/valvontapoytakirja/ValvontaEditor.kt'
@@ -69,6 +71,8 @@ jobs:
               "$manager" --sdk_root="$sdk" 'platforms;android-36'
             fi
           fi
+      - name: Audit staged European locale resources
+        run: python3 scripts/audit-european-locales.py
       - name: Validate Firebase configuration
         env:
           FIREBASE_CONFIG: ${{ secrets.PRO_GOOGLE_SERVICES_JSON }}
