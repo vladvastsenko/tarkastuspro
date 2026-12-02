@@ -78,11 +78,17 @@ internal fun moistureUpdate(d:CustomDocument,s:String,k:String,v:String):CustomD
     if(s.startsWith("r-") && k !in listOf("reviewed","series","notes")) next=next.copy(values=next.values-moistureId(s,"reviewed"))
     return next
 }
-internal fun moistureRevise(before:CustomDocument,after:CustomDocument):CustomDocument =
-    if(before.values!=after.values || before.template!=after.template || before.planPages!=after.planPages ||
-       before.attachments-"project/signature"!=after.attachments-"project/signature" ||
-       before.siteId!=after.siteId || before.customerId!=after.customerId || before.inspectorId!=after.inspectorId)
-        after.copy(attachments=after.attachments-"project/signature") else after
+internal fun moistureRevise(before:CustomDocument,after:CustomDocument):CustomDocument {
+    val contextChanged=before.siteId!=after.siteId || before.customerId!=after.customerId ||
+        listOf("site","structure","thickness","dryDirection","purpose").any { moistureValue(before,"project",it)!=moistureValue(after,"project",it) }
+    val affected=moisturePoints(after).filter{p->contextChanged || listOf("location","material").any{
+        moistureValue(before,p.id,it)!=moistureValue(after,p.id,it)}}.flatMap{p->moistureReadings(after,p.id)}.map{moistureId(it.id,"reviewed")}.toSet()
+    val next=after.copy(values=after.values-affected)
+    return if(before.values!=next.values || before.template!=next.template || before.planPages!=next.planPages ||
+       before.attachments-"project/signature"!=next.attachments-"project/signature" ||
+       before.siteId!=next.siteId || before.customerId!=next.customerId || before.inspectorId!=next.inspectorId)
+        next.copy(attachments=next.attachments-"project/signature") else next
+}
 internal fun moisturePin(d:CustomDocument,p:String):PlanPin? = runCatching { moistureJson.decodeFromString<PlanPin>(moistureValue(d,p,"pin")) }.getOrNull()
     ?.takeIf { it.valid() }?.let { pin -> d.planPages.firstOrNull { it.valid() && it.snapshotName==pin.snapshotName }?.pin(pin.x,pin.y) }
 internal fun moistureWithPin(d:CustomDocument,p:String,pin:PlanPin?):CustomDocument {

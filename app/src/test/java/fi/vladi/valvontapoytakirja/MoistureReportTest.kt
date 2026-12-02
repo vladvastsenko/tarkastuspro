@@ -128,7 +128,15 @@ class MoistureReportTest {
         val marked=moistureWithPin(moistureWithPages(d,listOf(page)),p,page.pin(.5f,.5f))
         assertEquals("moisture-below",moisturePins(marked).single().status)
         assertTrue(moisturePlanLegend(moistureProjection(marked),moisturePins(marked),page.snapshotName,"ru").single().contains("87"))
-        val next=addMoistureReading(marked,p,"fi")
+        val new=addMoistureReading(marked,p,"fi")
+        val next=moistureUpdate(new,moistureReadings(new,p).last().id,"date","2026-11-06T10:00:00")
         assertEquals("moisture-unknown",moisturePins(next).single().status)
+        assertEquals("unknown",moistureComparison(moistureRevise(d,moistureUpdate(d,"project","thickness","200")),id))
+    }
+    @Test fun distinctSchonoxSystemsAndRenovationLimits(){
+        val refs=moistureLimitReferences.filter{it.name.startsWith("SCHÖNOX")}
+        assertEquals(6,refs.size)
+        assertEquals(listOf(90,85,95,90,85,80),refs.map{it.rh})
+        assertTrue(refs.all{it.operator=="inclusive" && it.conditions.contains("arviointisyvyys A")})
     }
 }
