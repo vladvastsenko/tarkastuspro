@@ -816,7 +816,7 @@ private fun EditorScreen(
                     val updatedMaterials = report.materials.toMutableList()
                     updatedMaterials[index] = changed
                     // Manual product edits cannot inherit an unrelated catalog source.
-                    if(changed.localCatalogSource.isNotBlank() && (changed.manufacturer!="Kiilto" || changed.productName !in localWetOptions(report.countryProfile,report.materials,material)))
+                    if(changed.localCatalogSource!=material.localCatalogSource && changed.localCatalogSource.isNotBlank() && (changed.manufacturer!="Kiilto" || changed.productName !in localWetOptions(report.countryProfile,report.materials,material)))
                         updatedMaterials[index]=changed.copy(localCatalogSource="")
 
                     val selectedFamilyManufacturer = when {
