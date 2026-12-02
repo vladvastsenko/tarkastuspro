@@ -18,7 +18,7 @@ internal fun UserGuideScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val language = AppLanguage.selected(context)
-    val guide = UserGuideTexts.content[language] ?: UserGuideTexts.content["en"].orEmpty()
+    val guide = UserGuideTexts.content[language] ?: pendingUserGuidesByLanguage[language] ?: UserGuideTexts.content["en"].orEmpty()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("← " + stringResource(R.string.back)) }
@@ -26,7 +26,7 @@ internal fun UserGuideScreen(onBack: () -> Unit) {
             onClick = { uriHandler.openUri("https://vladi.fi/tarkastus/manual/") },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(when (language) {
+            Text(pendingGuideAndCatalogLabels[language]?.fullGuide ?: when (language) {
                 "ru" -> "Полное руководство пользователя"
                 "fi" -> "Täydellinen käyttöopas"
                 "sv" -> "Fullständig användarhandbok"
@@ -43,7 +43,7 @@ internal fun UserGuideScreen(onBack: () -> Unit) {
                 else -> "Full user guide"
             })
         }
-        Text(when (language) {
+        Text(pendingGuideAndCatalogLabels[language]?.quickGuide ?: when (language) {
             "ru" -> "Краткая инструкция"
             "fi" -> "Pikaohje"
             "sv" -> "Snabbguide"
