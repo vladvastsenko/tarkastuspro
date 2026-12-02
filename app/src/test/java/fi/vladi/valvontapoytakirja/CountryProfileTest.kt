@@ -22,7 +22,7 @@ class CountryProfileTest {
         assertEquals(AppLanguage.supported,countryTranslations.keys)
         countryTranslations.keys.forEach{lang->assertEquals(10,countryWords(lang).size)}
         assertEquals(europeanCountries.size,europeanCountries.distinct().size)
-        for(code in listOf("FI","EE","SE","NO","DK"))for(domain in listOf("fire","waterproofing","moisture")){
+        for(code in listOf("FI","EE","SE","NO","DK","DE","AT","ES","PL","NL","GB"))for(domain in listOf("fire","waterproofing","moisture")){
             val p=newCountrySnapshot(code,domain)
             assertTrue(p.references.isNotEmpty())
             validateCountryProfile(p,domain)
@@ -31,7 +31,11 @@ class CountryProfileTest {
         val norway=newCountrySnapshot("NO","waterproofing")
         assertTrue(countrySummary(norway,"ru").any{it.contains("1:50")})
         assertTrue(norway.references.single().notes.keys.containsAll(AppLanguage.supported))
-        assertTrue(newCountrySnapshot("DE","moisture").references.isEmpty())
+        assertTrue(newCountrySnapshot("LT","moisture").references.isEmpty())
+        assertTrue(newCountrySnapshot("FR","fire").references.isNotEmpty())
+        assertTrue(newCountrySnapshot("FR","waterproofing").references.isEmpty())
+        assertTrue(newCountrySnapshot("BE","moisture").references.isNotEmpty())
+        assertTrue(newCountrySnapshot("GB","fire").references.all{it.title.contains("England ONLY")})
         assertFalse(permitsFinnishProductCatalog(newCountrySnapshot("EE","waterproofing")))
         assertFalse(permitsFinnishProductCatalog(newCountrySnapshot("","waterproofing")))
         assertTrue(permitsFinnishProductCatalog(newCountrySnapshot("FI","waterproofing")))

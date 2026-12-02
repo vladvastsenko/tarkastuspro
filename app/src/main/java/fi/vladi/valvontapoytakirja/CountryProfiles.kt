@@ -12,7 +12,7 @@ data class CountryProfileSnapshot(
     val references:List<CountryReference> = emptyList()
 )
 
-internal const val COUNTRY_PROFILE_VERSION="2026-12-02.2"
+internal const val COUNTRY_PROFILE_VERSION="2026-12-02.3"
 internal const val MANUAL_COUNTRY="ZZ"
 internal val europeanCountries="AL AD AM AT AZ BY BE BA BG HR CY CZ DK EE FI FR GE DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH TR UA GB VA".split(" ")
 private fun reference(title:String,url:String,vararg domains:String,kind:String="regulation",note:String="")=CountryReference(title,url,domains.toList(),kind,countryReferenceNotes[note].orEmpty())
@@ -36,7 +36,32 @@ private val referenceCatalog=mapOf(
     "DK" to listOf(
         reference("BR18 § 339 · Vådrum","https://www.bygningsreglementet.dk/Tekniske-bestemmelser/14/Krav/339","waterproofing",note="dkWet"),
         reference("BR18 · Fugt og vådrum","https://www.bygningsreglementet.dk/Tekniske-bestemmelser/14/Krav/?Layout=ShowAll","moisture"),
-        reference("BR18 § 114 · Brandadskillende bygningsdele","https://www.bygningsreglementet.dk/Tekniske-bestemmelser/05/Krav/110_119","fire",note="dkFire"))
+        reference("BR18 § 114 · Brandadskillende bygningsdele","https://www.bygningsreglementet.dk/Tekniske-bestemmelser/05/Krav/110_119","fire",note="dkFire")),
+    "DE" to listOf(
+        reference("Musterbauordnung · Länderrecht prüfen","https://www.bauministerkonferenz.de/suchen.aspx?id=1623&o=1623&s=musterbauordnung","waterproofing","moisture",kind="model"),
+        reference("MLAR · Landesfassung prüfen","https://www.bauministerkonferenz.de/suchen.aspx?id=1623&o=1623&s=MLAR","fire",kind="model"),
+        reference("DIN EN 13892-10:2025-11 · bibliografischer Nachweis","https://www.dinmedia.de/de/norm/din-en-13892-10/394474679","moisture",kind="standard-index"),
+        reference("ARDEX · CM-Messprotokoll / technische Downloads","https://www.ardex.de/service/downloads","moisture","waterproofing",kind="manufacturer")),
+    "AT" to listOf(
+        reference("OIB-Richtlinie 3 · 2023 · Landesrecht / Ausgabe prüfen","https://www.oib.or.at/kernaufgaben/oib-richtlinien1/richtlinien/oib-richtlinien-2023/","waterproofing","moisture",kind="model"),
+        reference("OIB-Richtlinie 2 · 2023 · Landesrecht / Ausgabe prüfen","https://www.oib.or.at/kernaufgaben/oib-richtlinien1/richtlinien/oib-richtlinien-2023/","fire",kind="model")),
+    "ES" to listOf(
+        reference("CTE · RD 314/2006 · DB HS 1 (ámbito de aplicación)","https://www.boe.es/buscar/act.php?id=BOE-A-2006-5515","waterproofing","moisture"),
+        reference("CTE · RD 314/2006 · DB SI","https://www.boe.es/buscar/act.php?id=BOE-A-2006-5515","fire")),
+    "PL" to listOf(
+        reference("Warunki techniczne · Dz.U. 2022 poz. 1225 · sprawdź zmiany i przepisy przejściowe","https://eli.gov.pl/eli/DU/2022/1225/ogl","waterproofing","fire","moisture"),
+        reference("Warunki techniczne · Dz.U. 2026 poz. 1579 · sprawdź daty i zakres stosowania","https://eli.gov.pl/eli/DU/2026/1579/ogl","waterproofing","fire","moisture")),
+    "NL" to listOf(
+        reference("Bbl · Wering van vocht · bestaande bouw","https://iplo.nl/regelgeving/regels-voor-activiteiten/in-stand-houden-bestaand-bouwwerk/rijksregels/wering-vocht/","waterproofing","moisture",kind="guidance"),
+        reference("Bbl · Wbdbo van een brandcompartiment · nieuwbouw","https://iplo.nl/regelgeving/regels-voor-activiteiten/technische-bouwactiviteit/nieuwbouw/rijksregels/brandcompartiment/wbdbo-brandcompartiment/","fire",kind="guidance")),
+    "GB" to listOf(
+        reference("England ONLY · Approved Document C · check jurisdiction and applicable edition","https://www.gov.uk/government/publications/site-preparation-and-resistance-to-contaminates-and-moisture-approved-document-c","waterproofing","moisture",kind="guidance"),
+        reference("England ONLY · Approved Document B · check jurisdiction and applicable edition","https://www.gov.uk/government/publications/fire-safety-approved-document-b","fire",kind="guidance"),
+        reference("Tramex MRH III · RH Hood Method · instrument guidance","https://tramexmeters.com/perch/resources/downloads/user-guides/mrh3-online-user-guide.pdf","moisture",kind="manufacturer")),
+    "FR" to listOf(
+        reference("Arrêté du 31 janvier 1986 · bâtiments d'habitation · art. 45","https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000006828479","fire")),
+    "BE" to listOf(
+        reference("Buildwise · chape ciment non chauffée / parquet · FAQ (specific scope)","https://www.buildwise.be/fr/help-center/faq/quel-est-le-taux-dhumidite-maximum-dune-chape-a-base-de-ciment-destinee-a-recevoir-un-parquet/","moisture",kind="guidance"))
 )
 internal fun countrySnapshot(code:String,domain:String):CountryProfileSnapshot? {
     if(code.isBlank())return null
