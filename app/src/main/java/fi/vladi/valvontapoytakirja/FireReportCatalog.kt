@@ -12,7 +12,9 @@ internal fun fireCatalogReferences(manufacturer: String, product: String): List<
     "Sewatek" -> when(product) {
         "SWT-100","SWT-105" -> listOf(acrylic)
         "Multiläpivienti","Multiläpivienti ja metallilaippa","Wrap","Palokatkomansetti","Muunnosmansetti" -> listOf(multi)
-        "LVP" -> listOf(lvp)
+        "LVP","S-sarja","S-sarja metalli- ja komposiittiputkille","S-sarja muoviputkille ja kaapeleille",
+        "H-sarja","H-sarja metalli- ja komposiittiputkille","H-sarjan välipohjamoduulit","H2-läpivienti","D2-läpivienti",
+        "Vuodonilmaisin palokatkolla" -> listOf(lvp)
         else -> emptyList()
     }
     "Hilti" -> when(product) {

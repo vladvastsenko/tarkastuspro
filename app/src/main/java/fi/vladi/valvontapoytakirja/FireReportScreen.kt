@@ -64,7 +64,6 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
     var deleteSection by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val writer = remember { Mutex() }
-    val latest by rememberUpdatedState(draft)
     val lastWritten = remember { java.util.concurrent.atomic.AtomicReference<CustomDocument?>(null) }
     fun update(transform: (CustomDocument) -> CustomDocument) {
         draft?.let { if (!busy) { draft = reviseFireDocument(it,transform(it)); message = "" } }
@@ -81,7 +80,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
             writer.withLock {
                 withContext(Dispatchers.IO) {
                     CustomStore.withStorageLock {
-                        if (latest == value && lastWritten.get() != value) {
+                        if (draft == value && lastWritten.get() != value) {
                             store.saveDocument(value)
                             lastWritten.set(value)
                         }
@@ -97,7 +96,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
     DisposableEffect(owner,store) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
-                val value = latest
+                val value = draft
                 if (value != null && lastWritten.get() != value) {
                     try {
                         CustomStore.withStorageLock {

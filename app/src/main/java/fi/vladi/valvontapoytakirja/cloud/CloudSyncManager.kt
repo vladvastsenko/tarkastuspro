@@ -70,13 +70,22 @@ object CloudSyncManager {
     }
 
     internal fun validateCustomRecord(path: String, bytes: ByteArray, root: File) {
-        for (relative in customReferences(path, bytes)) {
+        val references = customReferences(path, bytes)
+        val document = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+            .decodeFromString(fi.vladi.valvontapoytakirja.CustomDocument.serializer(), bytes.decodeToString())
+        val fireReport = fi.vladi.valvontapoytakirja.isFireDocument(document)
+        for (relative in references) {
             val image = File(root.canonicalFile, relative)
             require(image.isFile && image.canonicalFile == image.absoluteFile &&
                 image.length() in 1..(50L * 1024 * 1024)) { "Missing or invalid custom attachment: $relative" }
             val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
             android.graphics.BitmapFactory.decodeFile(image.path, bounds)
             require(bounds.outWidth > 0 && bounds.outHeight > 0) { "Invalid custom image: $relative" }
+            if (fireReport) {
+                val bitmap = fi.vladi.valvontapoytakirja.decodeCustomImage(image,1200)
+                require(bitmap != null) { "Unreadable firestop evidence: $relative" }
+                bitmap.recycle()
+            }
         }
     }
 

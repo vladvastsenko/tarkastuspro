@@ -18,10 +18,5 @@ internal fun validateStagedFireReports(staging: File) {
         require(file.isFile && file.length() in 1..16L*1024*1024) { "Invalid firestop record" }
         val bytes = file.readBytes()
         CloudSyncManager.validateCustomRecord(record,bytes,staging)
-        for (path in CloudSyncManager.customReferences(record,bytes)) {
-            val bitmap = decodeCustomImage(File(staging,path),1200)
-            require(bitmap != null) { "Unreadable firestop evidence: $path" }
-            bitmap.recycle()
-        }
     }
 }
