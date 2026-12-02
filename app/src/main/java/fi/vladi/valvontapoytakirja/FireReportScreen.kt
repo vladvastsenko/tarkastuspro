@@ -50,6 +50,9 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
     }
     val initialLibrary = initial.getOrThrow()
     var reports by remember { mutableStateOf(initialLibrary.documents.filter(::isFireDocument)) }
+    var templates by remember { mutableStateOf(initialLibrary.templates.filter(::isFireTemplate)) }
+    var templateName by rememberSaveable { mutableStateOf<String?>(null) }
+    var deleteTemplateId by remember { mutableStateOf<String?>(null) }
     var editorId by rememberSaveable { mutableStateOf<String?>(null) }
     var draft by remember { mutableStateOf(reports.firstOrNull { it.id == editorId }) }
     var expanded by rememberSaveable { mutableStateOf("project") }
@@ -85,11 +88,11 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
         draft = value
         message = ""
     }
-    fun create() {
+    fun create(template: CustomTemplate? = null) {
         busy = true
         scope.launch {
             try {
-                val value = newFireDocument(language)
+                val value = if (template == null) newFireDocument(language) else newFireFromTemplate(template,language)
                 persist(value)
                 open(value)
             } catch (_: Exception) { message = common[24] }
@@ -124,7 +127,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                 persist(value)
                 if (export) {
                     val uri = withContext(Dispatchers.IO) {
-                        exportCustomPdf(context, store, firePdfProjection(value), "palokatkopoytakirja_", firePins(value))
+                        exportCustomPdf(context, store, firePdfProjection(value), "palokatkopoytakirja_", firePins(value), includeSharedIdentity = false)
                     }
                     message = common[23]
                     runCatching {
@@ -137,6 +140,41 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
         }
     }
     BackHandler { close() }
+    templateName?.let { name ->
+        AlertDialog(onDismissRequest = { templateName = null }, title = { Text(common[12]) },
+            text = { OutlinedTextField(name,{ templateName = it },label = { Text(common[4]) }) },
+            confirmButton = { TextButton(enabled = name.isNotBlank() && !busy, onClick = {
+                val value = draft ?: return@TextButton
+                val template = makeFireTemplate(value,name)
+                templateName = null
+                busy = true
+                scope.launch {
+                    try {
+                        writer.withLock { withContext(Dispatchers.IO) { store.saveTemplate(template) } }
+                        templates = listOf(template) + templates
+                        message = common[23]
+                    } catch (_: Exception) { message = common[24] }
+                    finally { busy = false }
+                }
+            }) { Text(common[12]) } },
+            dismissButton = { TextButton(onClick = { templateName = null }) { Text(common[16]) } })
+    }
+    deleteTemplateId?.let { id ->
+        AlertDialog(onDismissRequest = { deleteTemplateId = null }, title = { Text(common[17]) },
+            text = { Text(templates.firstOrNull { it.id == id }?.title.orEmpty()) },
+            confirmButton = { TextButton(onClick = {
+                deleteTemplateId = null
+                busy = true
+                scope.launch {
+                    try {
+                        writer.withLock { withContext(Dispatchers.IO) { store.deleteTemplate(id) } }
+                        templates = templates.filterNot { it.id == id }
+                    } catch (_: Exception) { message = common[24] }
+                    finally { busy = false }
+                }
+            }) { Text(common[17]) } },
+            dismissButton = { TextButton(onClick = { deleteTemplateId = null }) { Text(common[16]) } })
+    }
     deleteId?.let { id ->
         AlertDialog(onDismissRequest = { deleteId = null }, title = { Text(common[17]) },
             text = { Text(l.getValue("title")) },
@@ -172,10 +210,19 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
         if (message.isNotBlank()) Text(message)
         if (d == null) {
             reportListEffect()
-            Button(enabled = !busy, onClick = ::create, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_new_report)) }
-            Text(common[3], style = MaterialTheme.typography.titleMedium)
-            if (reports.isEmpty()) Text(stringResource(R.string.ui_no_reports))
+            Button(enabled = !busy, onClick = { create() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_new_report)) }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (templates.isNotEmpty()) {
+                    Text(common[2], style = MaterialTheme.typography.titleMedium)
+                    templates.forEach { template -> key(template.id) {
+                        Row(Modifier.fillMaxWidth()) {
+                            OutlinedButton(enabled = !busy, onClick = { create(template) }, modifier = Modifier.weight(1f)) { Text(template.title) }
+                            TextButton(enabled = !busy, onClick = { deleteTemplateId = template.id }) { Text(common[17]) }
+                        }
+                    } }
+                }
+                Text(common[3], style = MaterialTheme.typography.titleMedium)
+                if (reports.isEmpty()) Text(stringResource(R.string.ui_no_reports))
                 reports.forEach { report -> key(report.id) {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp)) {
@@ -228,7 +275,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                 }
                 if (d.values["project/inspector"].isNullOrBlank() && settings.inspectorName.isNotBlank()) {
                     TextButton(enabled = !busy, onClick = {
-                        update { it.copy(values = it.values + ("project/inspector" to settings.inspectorName)) }
+                        update { updateFireField(it,"project","inspector",settings.inspectorName) }
                     }) { Text(l.getValue("inspector") + ": " + settings.inspectorName) }
                 }
                 ReportPlanAttachments(d.siteId,d.id,d.planPages,root = "custom_reports", pins = firePins(d)) { pages ->
@@ -253,15 +300,10 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                 }
                                 for (f in section.fields) key(f.id) {
                                     val field = fireFieldKey(f)
-                                    val label = l[field] ?: f.label
+                                    val label = if (field == "signature") common[33] else l[field] ?: f.label
                                     val value = d.values[f.id].orEmpty()
                                     val change: (String) -> Unit = { v ->
-                                        update { old ->
-                                            val next = old.values + (f.id to v)
-                                            val changed = if (field == "manufacturer" && old.values[f.id] != v)
-                                                next - fireFieldId(section.id,"product") else next
-                                            old.copy(values = changed)
-                                        }
+                                        update { updateFireField(it,section.id,field,v) }
                                     }
                                     when {
                                         field == "mode" || field == "result" -> {
@@ -287,6 +329,12 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                                 update { it.copy(attachments = it.attachments + (f.id to names)) }
                                             },{ message = common[24] },common,{ started -> imports = (imports + if (started) 1 else -1).coerceAtLeast(0) })
                                         }
+                                        f.kind == CustomKind.SIGNATURE -> {
+                                            Text(label)
+                                            if (!busy) CustomSignature(d.attachments[f.id].orEmpty(),store,{ names ->
+                                                update { it.copy(attachments = it.attachments + (f.id to names)) }
+                                            },{ message = common[24] },common)
+                                        }
                                         f.kind == CustomKind.DATE_TIME -> {
                                             Text(label)
                                             CustomDateTime(value,change)
@@ -305,6 +353,8 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                     expanded = draft?.template?.sections?.lastOrNull()?.id.orEmpty()
                 }) { Text(l.getValue("add")) }
             }
+            OutlinedButton(enabled = !busy && imports == 0, modifier = Modifier.fillMaxWidth(),
+                onClick = { templateName = "" }) { Text(common[12]) }
             Button(enabled = !busy && imports == 0, modifier = Modifier.fillMaxWidth(), onClick = { save(true) }) { Text(common[15]) }
         }
     }

@@ -7,7 +7,8 @@ import fi.vladi.tarkastuspoytakirja.storage.SharedDocumentsArchive
 import java.io.File
 
 internal fun exportCustomPdf(context: Context, store: CustomStore, report: CustomDocument,
-    filePrefix: String = "custom_", planPins: List<fi.vladi.tarkastuspoytakirja.plans.NumberedPlanPin> = emptyList()): android.net.Uri {
+    filePrefix: String = "custom_", planPins: List<fi.vladi.tarkastuspoytakirja.plans.NumberedPlanPin> = emptyList(),
+    includeSharedIdentity: Boolean = true): android.net.Uri {
     require(filePrefix in setOf("custom_", "palokatkopoytakirja_"))
     val settings = fi.vladi.valvontapoytakirja.data.ReportRepository(context).loadSettings()
     val labels = customLabels(report.pdfLanguage.ifBlank { fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context) })
@@ -129,7 +130,7 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
         }
         if (report.useSharedSettings && settings.headerText.isNotBlank()) line(settings.headerText)
         line(report.template.title,true)
-        if (report.useSharedSettings) {
+        if (report.useSharedSettings && includeSharedIdentity) {
             listOf(report.customerText, report.siteText, report.inspectorText.ifBlank { listOf(settings.inspectorName, settings.inspectorCertificateNumber, settings.inspectorPhone, settings.inspectorEmail).filter { it.isNotBlank() }.joinToString("\n") }).filter { it.isNotBlank() }.forEach { line(it) }
         }
         for (s in report.template.sections) {
@@ -159,7 +160,7 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
                 }
             }
         }
-        if (report.useSharedSettings) {
+        if (report.useSharedSettings && includeSharedIdentity) {
             val inspector = fi.vladi.valvontapoytakirja.data.ReportRepository(context).listInspectors().firstOrNull { it.id == report.inspectorId }
             val signaturePath = if (report.inspectorId.isBlank()) settings.signatureImagePath else inspector?.signatureImagePath.orEmpty()
             val strokes = if (report.inspectorId.isBlank()) settings.signatureStrokes else inspector?.signatureStrokes.orEmpty()

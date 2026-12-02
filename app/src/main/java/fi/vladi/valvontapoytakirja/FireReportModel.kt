@@ -8,6 +8,7 @@ import java.time.LocalDate
 
 // Reuse the atomic, per-record CustomStore and existing ZIP/Drive attachment validation.
 internal const val FIRE_TEMPLATE_ID = "tarkastuspro-palokatko-v1"
+private const val FIRE_SAVED_TEMPLATE_PREFIX = "palokatko-template-"
 internal val fireManufacturers = linkedMapOf(
     "Sewatek" to listOf("S-sarja", "H-sarja", "LVP", "D2-läpivienti", "Multiläpivienti", "Wrap", "Palokatkomansetti", "SWT-100"),
     "Hilti" to listOf("CFS-C P", "CFS-C EL", "CFS-B", "CFS-W SG", "CFS-W EL", "CFS-CC", "CFS-M RG"),
@@ -21,8 +22,8 @@ internal val fireSources = mapOf(
     "Soudal" to "https://www.soudal.co.uk/pro/applications/fireproof-cable-ducts-and-pipe-penetrations",
     "Bison" to "https://www.bison.net/en-en/"
 )
-internal val fireGeneralKeys = listOf("mode", "customer", "site", "contractor", "installer", "inspector", "date", "notes")
-internal val fireEntryKeys = listOf("location", "detail", "construction", "thickness", "service", "diameter", "opening", "depth", "manufacturer", "product", "additional", "batch", "eta", "dop", "rating", "conditions", "marking", "concealed", "result", "correction", "notes", "next", "before", "after")
+internal val fireGeneralKeys = listOf("mode", "customer", "site", "contractor", "installer", "inspector", "date", "notes", "signature")
+internal val fireEntryKeys = listOf("location", "date", "installer", "inspector", "detail", "construction", "thickness", "service", "diameter", "opening", "depth", "manufacturer", "product", "additional", "batch", "eta", "dop", "rating", "conditions", "marking", "concealed", "result", "correction", "notes", "next", "before", "after")
 private val fireJson = Json { ignoreUnknownKeys = true }
 internal fun isFireDocument(d: CustomDocument) = d.template.id == FIRE_TEMPLATE_ID
 internal fun isFireEntry(section: CustomSection) = section.id != "project"
@@ -31,9 +32,10 @@ internal fun fireFieldKey(field: CustomField) = field.id.substringAfterLast('/')
 internal fun fireSection(id: String, keys: List<String>, language: String, title: String): CustomSection {
     val words = fireLabels(language)
     return CustomSection(id, title, keys.map { key ->
-        CustomField(id = fireFieldId(id,key), label = words.getValue(key),
+        CustomField(id = fireFieldId(id,key), label = if (key == "signature") customLabels(language)[33] else words.getValue(key),
             kind = when (key) {
                 "before", "after" -> CustomKind.PHOTOS
+                "signature" -> CustomKind.SIGNATURE
                 "date", "next" -> CustomKind.DATE_TIME
                 else -> CustomKind.TEXT
             }, photoColumns = 2, photoRows = 2)
@@ -80,8 +82,56 @@ internal fun withFirePages(d: CustomDocument, pages: List<fi.vladi.tarkastuspoyt
 internal fun missingFireEvidence(d: CustomDocument): Boolean =
     d.template.sections.filter(::isFireEntry).any { s ->
         d.values[fireFieldId(s.id,"result")] == "accepted" &&
-            listOf("location","detail","construction","service","manufacturer","product","eta","rating").any { d.values[fireFieldId(s.id,it)].isNullOrBlank() }
+            (d.values["project/site"].isNullOrBlank() ||
+                (d.values["project/inspector"].isNullOrBlank() && d.values[fireFieldId(s.id,"inspector")].isNullOrBlank()) ||
+                listOf("location","detail","construction","service","manufacturer","product","eta","rating").any { d.values[fireFieldId(s.id,it)].isNullOrBlank() })
     }
+
+internal fun updateFireField(d: CustomDocument, sectionId: String, key: String, value: String): CustomDocument {
+    val fieldId = fireFieldId(sectionId,key)
+    if (d.values[fieldId].orEmpty() == value) return d
+    var next = d.copy(values = d.values + (fieldId to value))
+    if (sectionId != "project") {
+        val resultId = fireFieldId(sectionId,"result")
+        if (key == "manufacturer") next = next.copy(values = next.values - fireFieldId(sectionId,"product"))
+        if (key != "result" && d.values[resultId] == "accepted") next = next.copy(values = next.values + (resultId to "pending"))
+    } else when (key) {
+        "customer" -> next = withFirePages(next.copy(customerId="",customerText=value,siteId="",siteText="",
+            values=next.values+("project/site" to "")),next.planPages.filter { it.standalone })
+        "site" -> next = withFirePages(next.copy(siteId="",siteText=value),next.planPages.filter { it.standalone })
+        "inspector" -> next = next.copy(inspectorId="",inspectorText=value)
+    }
+    return next
+}
+
+internal fun isFireTemplate(t: CustomTemplate) = t.id.startsWith(FIRE_SAVED_TEMPLATE_PREFIX)
+private val fireReusableKeys = setOf("mode","detail","construction","service","manufacturer","product","additional","eta","dop")
+/** Templates carry design/product hints, never observations, measurements, signatures, evidence photos or approvals. */
+internal fun makeFireTemplate(d: CustomDocument, name: String): CustomTemplate {
+    require(isFireDocument(d) && name.isNotBlank())
+    return CustomTemplate(FIRE_SAVED_TEMPLATE_PREFIX + customId(), name.trim(),
+        d.template.sections.map { section ->
+            section.copy(fields=section.fields.map { f ->
+                f.copy(defaultValue = if (fireFieldKey(f) in fireReusableKeys) d.values[f.id].orEmpty() else "")
+            })
+        })
+}
+internal fun newFireFromTemplate(t: CustomTemplate, language: String): CustomDocument {
+    require(isFireTemplate(t))
+    var d = newFireDocument(language)
+    d = deleteFireEntry(d,d.template.sections.last().id)
+    for (old in t.sections) {
+        val section = if (old.id == "project") d.template.sections.first() else {
+            d = addFireEntry(d,language)
+            d.template.sections.last()
+        }
+        val allowed = old.fields.filter { fireFieldKey(it) in fireReusableKeys && it.defaultValue.isNotBlank() }
+        val values = allowed.associate { fireFieldId(section.id,fireFieldKey(it)) to it.defaultValue }
+        d = d.copy(values=d.values+values)
+    }
+    if (d.template.sections.none(::isFireEntry)) d = addFireEntry(d,language)
+    return d
+}
 internal fun firePdfProjection(d: CustomDocument): CustomDocument {
     val l = fireLabels(d.pdfLanguage)
     var index = 0
@@ -93,7 +143,7 @@ internal fun firePdfProjection(d: CustomDocument): CustomDocument {
             val v = values[f.id]
             if ((key == "result" && v in listOf("accepted","rejected","pending")) ||
                 (key == "mode" && v in listOf("installation","inspection"))) values[f.id] = l.getValue(requireNotNull(v))
-            f.copy(label = l[key] ?: f.label)
+            f.copy(label = if (key == "signature") customLabels(d.pdfLanguage)[33] else l[key] ?: f.label)
         })
     }
     val notice = CustomSection("notice", "", listOf(CustomField(id="notice/warning", label=l.getValue("warning"), kind=CustomKind.HEADING)))
