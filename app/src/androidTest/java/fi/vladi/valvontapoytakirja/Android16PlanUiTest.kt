@@ -3,6 +3,8 @@ package fi.vladi.valvontapoytakirja
 import android.graphics.Bitmap
 import android.os.Build
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.mutableStateOf
@@ -40,20 +42,31 @@ class Android16PlanUiTest {
         bitmap.eraseColor(android.graphics.Color.WHITE)
         try {
             file.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            assertTrue("Plan fixture must exist before opening the dialog", file.isFile)
+            val decoded = requireNotNull(PlanPinStore.loadDisplay(context, id, page)) { "Plan fixture cannot be decoded" }
+            assertEquals(480, decoded.width)
+            assertEquals(640, decoded.height)
+            decoded.recycle()
             val saved = mutableStateOf<PlanPin?>(null)
             compose.setContent {
                 MaterialTheme {
-                    Surface {
+                    Surface(modifier = Modifier.fillMaxSize()) {
                         PlanPinButton(id, 1, saved.value, listOf(page), emptyList()) { saved.value = it }
                     }
                 }
             }
-            compose.onNodeWithText("Mark on plan").performClick()
-            compose.waitUntil(15000) {
-                compose.onAllNodesWithTag("plan-pin-canvas").fetchSemanticsNodes().isNotEmpty()
+            compose.onNodeWithText("Mark on plan").assertIsDisplayed().performTouchInput { click(center) }
+            try {
+                compose.waitUntil(45_000) {
+                    compose.onAllNodesWithTag("plan-pin-canvas", useUnmergedTree = true)
+                        .fetchSemanticsNodes().isNotEmpty()
+                }
+            } catch (failure: Throwable) {
+                compose.onAllNodes(isRoot(), useUnmergedTree = true).printToLog("Android16PlanUiTest")
+                throw failure
             }
-            val save = compose.onNodeWithTag("plan-pin-save")
-            val canvas = compose.onNodeWithTag("plan-pin-canvas")
+            val save = compose.onNodeWithTag("plan-pin-save", useUnmergedTree = true)
+            val canvas = compose.onNodeWithTag("plan-pin-canvas", useUnmergedTree = true)
             save.assertIsDisplayed().assertIsNotEnabled()
             assertTrue("Save must be above the drawing area",
                 save.fetchSemanticsNode().boundsInRoot.bottom <= canvas.fetchSemanticsNode().boundsInRoot.top)

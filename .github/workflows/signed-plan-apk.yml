@@ -97,13 +97,18 @@ jobs:
           api-level: 36
           arch: x86_64
           target: google_apis
-          script: gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=false -PpremiumCheckout=false -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.CustomPdfExportTest,fi.vladi.valvontapoytakirja.ValvontaRepositoryTest,fi.vladi.valvontapoytakirja.Android16PlanUiTest
+          script: |
+            gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=false -PpremiumCheckout=false -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.Android16PlanUiTest
+            cp -a app/build/outputs/androidTest-results app/build/plan-ui-test-results
+            gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=false -PpremiumCheckout=false -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.CustomPdfExportTest,fi.vladi.valvontapoytakirja.ValvontaRepositoryTest
       - name: Publish Android test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: android-test-results
-          path: app/build/outputs/androidTest-results/
+          path: |
+            app/build/outputs/androidTest-results/
+            app/build/plan-ui-test-results/
           if-no-files-found: warn
       - name: Verify APK signature and record certificate
         run: |
