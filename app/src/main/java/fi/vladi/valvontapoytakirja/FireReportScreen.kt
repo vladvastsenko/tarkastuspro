@@ -371,12 +371,13 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                             OutlinedTextField(value,change,label = { Text(label) },modifier = Modifier.fillMaxWidth(),enabled = !busy)
                                         }
                                         field == "manufacturer" -> {
-                                            if(permitsFinnishProductCatalog(d.countryProfile)) FireChoice(label,value,fireManufacturers.keys.map { it to it },!busy,change)
+                                            val makers=if(permitsFinnishProductCatalog(d.countryProfile))fireManufacturers.keys else localFireProducts(d.countryProfile).keys
+                                            if(makers.isNotEmpty()) FireChoice(label,value,makers.map { it to it },!busy,change)
                                             OutlinedTextField(value,change,label = { Text(label) },modifier = Modifier.fillMaxWidth(),enabled = !busy)
                                         }
                                         field == "product" -> {
                                             val maker = d.values[fireFieldId(section.id,"manufacturer")].orEmpty()
-                                            val options = if(permitsFinnishProductCatalog(d.countryProfile))fireManufacturers[maker].orEmpty()else emptyList()
+                                            val options = if(permitsFinnishProductCatalog(d.countryProfile))fireManufacturers[maker].orEmpty()else localFireProducts(d.countryProfile)[maker].orEmpty()
                                             if (options.isNotEmpty()) FireChoice(label,value,options.map { it to it },!busy,change)
                                             OutlinedTextField(value,change,label = { Text(label) },modifier = Modifier.fillMaxWidth(),enabled = !busy)
                                             val references = if(permitsFinnishProductCatalog(d.countryProfile))fireCatalogReferences(maker,value)else emptyList()
@@ -385,6 +386,9 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                                 references.forEach { reference ->
                                                     TextButton(onClick = { runCatching { uriHandler.openUri(reference.url) }.onFailure { message = common[24] } }) { Text(reference.title) }
                                                 }
+                                            }
+                                            localFireSource(d.countryProfile,maker,value)?.let{url->
+                                                TextButton(onClick={runCatching{uriHandler.openUri(url)}}){Text(l.getValue("source")+" · 2026-01-23 · ETA-12/0045")}
                                             }
                                             fireSources[maker]?.takeIf{permitsFinnishProductCatalog(d.countryProfile)}?.let { url ->
                                                 TextButton(onClick = { runCatching { uriHandler.openUri(url) }.onFailure { message = common[24] } }) { Text(l.getValue("source")) }
