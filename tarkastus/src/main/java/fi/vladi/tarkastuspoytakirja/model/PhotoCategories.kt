@@ -11,5 +11,6 @@ object PhotoCategories {
     )
     fun normalize(id: String): String = if (id in ids) id else ""
     fun text(id: String, language: String): String =
+        EuropeanReportText.inspection(language,"PhotoCategories",id.takeIf{it in labels}?:"") ?:
         (labels[id] ?: labels.getValue(""))[languages.indexOf(language).takeIf { it >= 0 } ?: 0]
 }
