@@ -175,6 +175,19 @@ class CountryProfileTest {
         assertEquals(SWEDISH_D2_GUIDE,localFireSource(newCountrySnapshot("SE","fire"),"Sewatek","D2-40"))
         val json=Json{ignoreUnknownKeys=true;encodeDefaults=true}
         assertEquals(report,json.decodeFromString<InspectionReport>(json.encodeToString(report)))
+        val temp=java.nio.file.Files.createTempDirectory("local-material-zip").toFile()
+        try{
+            val root=File(temp,"files").apply{mkdirs()}
+            val restored=File(temp,"restored").apply{mkdirs()}
+            val path="reports/${report.id}.json"
+            File(root,path).apply{parentFile!!.mkdirs();writeText(json.encodeToString(report))}
+            val zip=File(temp,"backup.zip")
+            writeBackupArchive(root,zip)
+            extractBackup(zip.inputStream(),restored)
+            val imported=json.decodeFromString<InspectionReport>(File(restored,path).readText())
+            assertEquals(report,imported)
+            assertEquals(report.materials.first().localCatalogSource,imported.materials.first().localCatalogSource)
+        }finally{temp.deleteRecursively()}
         assertEquals("",json.decodeFromString<MaterialEntry>("""{"category":"Vedeneriste"}""").localCatalogSource)
         val changedCountry=changeValvontaCountry(report,newCountrySnapshot("NO","waterproofing"))
         assertEquals(report.materials,changedCountry.materials)
