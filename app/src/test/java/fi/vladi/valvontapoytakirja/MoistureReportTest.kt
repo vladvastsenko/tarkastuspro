@@ -20,7 +20,7 @@ import java.util.UUID
 class MoistureReportTest {
     @Test fun allLanguagesAndPurposes(){
         assertEquals(AppLanguage.supported,moistureTranslations.keys)
-        assertEquals(5,moisturePurposes.size);assertEquals(8,moistureMethods.size)
+        assertEquals(5,moisturePurposes.size);assertEquals(10,moistureMethods.size)
         moistureTranslations.keys.forEach{lang->
             assertEquals(moistureKeys.size,moistureLabels(lang).size)
             assertTrue(moistureLabels(lang).values.all(String::isNotBlank))
@@ -333,5 +333,67 @@ class MoistureReportTest {
                 assertFalse(pdf.template.sections.single{it.id==id}.fields.any{it.id==moistureId(id,"pressure")})
             }
         }finally{tmp.deleteRecursively()}
+    }
+
+    @Test fun rbkFinalValueIsSeparateAndUncertaintyIsNotAddedAgain(){
+        var d=newMoisture("sv").copy(countryProfile=newCountrySnapshot("SE","moisture"))
+        val p=moisturePoints(d).single().id
+        val id=moistureReadings(d,p).single().id
+        val setup=linkedMapOf("method" to "rbkConcrete","material" to "Concrete","instrument" to "Vaisala HMP40S (RBK)",
+            "serial" to "Test 123","calibration" to "2026-10-01","depth" to "40","protocol" to "RBK flik 11 / 28 7:2",
+            "prepared" to "2026-11-01T10:00:00","probeTime" to "2026-11-04T10:00:00","stabilized" to "2026-11-07T10:00:00",
+            "date" to "2026-11-07T10:00:00","sampleTemp" to "23.5","rbkRaw" to "90.5","rbkCalibrated" to "89.0",
+            "rbkTempCorrection" to "-0.4","rbkCapacityCorrection" to "0.5","uncertainty" to "2.4",
+            "conditions" to "External documented conditions","rbkEvidence" to "Signed external protocol 123")
+        for((k,v) in setup)d=moistureUpdate(d,id,k,v)
+        assertEquals("rbkFinal",moistureValue(d,id,"unit"))
+        assertEquals("91.5",moistureValue(d,id,"value"))
+        assertTrue(moistureReadingValid(d,id))
+        assertEquals("unknown",moistureComparison(d,id))
+        assertFalse(moistureFieldVisible("limit","rbkConcrete","rbkFinal"))
+        assertFalse(moistureFieldVisible("series","rbkConcrete","rbkFinal"))
+        val changed=moistureUpdate(d,id,"uncertainty","3.0")
+        assertEquals("92.1",moistureValue(changed,id,"value"))
+        assertEquals("",moistureValue(changed,id,"rbkEvidence"))
+        assertFalse(moistureReadingValid(changed,id))
+        val early=moistureUpdate(moistureUpdate(d,id,"date","2026-11-07T09:59:59"),id,"rbkEvidence","External")
+        assertFalse(moistureReadingValid(early,id))
+        val badTemperature=moistureUpdate(moistureUpdate(d,id,"sampleTemp","25.1"),id,"rbkEvidence","External")
+        assertFalse(moistureReadingValid(badTemperature,id))
+        assertNull(rbkFinalReading(moistureUpdate(d,id,"rbkTempCorrection","-100"),id))
+        assertFalse(moistureReadingValid(d.copy(values=d.values+(moistureId(id,"value") to "90")),id))
+        val next=repeatMoistureSetup(d,p,id,"sv")
+        val n=moistureReadings(next,p).last().id
+        assertEquals("rbkFinal",moistureValue(next,n,"unit"))
+        assertEquals("",moistureValue(next,n,"rbkCalibrated"))
+        assertEquals("",moistureValue(next,n,"rbkEvidence"))
+        val tmp=java.nio.file.Files.createTempDirectory("rbk-record").toFile()
+        try {
+            val root=File(tmp,"files").apply{mkdirs()}
+            val restored=File(tmp,"restored").apply{mkdirs()}
+            CustomStore(File(root,"custom_reports")).saveDocument(d)
+            validateStagedMoistureReports(root)
+            assertEquals(1,CloudSyncManager.referencedCustomPaths(root).size)
+            val zip=File(tmp,"data.zip");writeBackupArchive(root,zip);extractBackup(zip.inputStream(),restored)
+            validateStagedMoistureReports(restored)
+            val result=CustomStore(File(restored,"custom_reports")).load().documents.single()
+            assertEquals(d,result)
+            for(lang in AppLanguage.supported){
+                val pdf=moistureProjection(result.copy(pdfLanguage=lang))
+                assertEquals(moistureLabels(lang).getValue("rbkFinal"),pdf.values[moistureId(id,"unit")])
+                assertTrue(pdf.template.sections.single{it.id==id}.fields.any{it.id==moistureId(id,"rbkEvidence")})
+                assertFalse(pdf.template.sections.single{it.id==id}.fields.any{it.id==moistureId(id,"limit")})
+            }
+        }finally{tmp.deleteRecursively()}
+        var screed=moistureUpdate(d,id,"method","rbkScreed")
+        val inputs=linkedMapOf("instrument" to "External lab RH sensor","serial" to "Sensor 2","calibration" to "2026-10-01",
+            "screedThickness" to "25","sampleRange" to "Whole layer","protocol" to "RBK sample method",
+            "prepared" to "2026-11-01T10:00:00","stabilized" to "2026-11-07T10:00:00","date" to "2026-11-07T10:00:00",
+            "sampleTemp" to "20.7","rbkRaw" to "90.5","rbkCalibrated" to "89.0","rbkTempCorrection" to "-0.1",
+            "rbkCapacityCorrection" to "0.5","uncertainty" to "2.9","conditions" to "External conditions","rbkEvidence" to "Signed external protocol")
+        for((k,v) in inputs)screed=moistureUpdate(screed,id,k,v)
+        assertEquals("92",moistureValue(screed,id,"value"))
+        assertTrue(moistureReadingValid(screed,id))
+        assertEquals("unknown",moistureComparison(screed,id))
     }
 }
