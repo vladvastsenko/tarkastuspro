@@ -121,8 +121,9 @@ internal fun fireEvidenceIssues(d: CustomDocument, id: String): List<String> = b
     if (required != null && documented != null && documented < required) add("eiBelow")
     // This particular ETA is for linear joints only, not a penetration assessment.
     val eta = value("eta").trim()
-    if (value("manufacturer").equals("Soudal",true) && value("product").equals("Firecryl FR",true) &&
-        Regex("^(?:ETA[ -]*)?13[/ -]0335$",RegexOption.IGNORE_CASE).matches(eta)) add("linearEta")
+    val onlyEta = Regex("^(?:ETA[ -]*)?(\\d{2})\\s*[/ -]\\s*(\\d{4})$",RegexOption.IGNORE_CASE)
+        .matchEntire(eta)?.let { it.groupValues[1]+"/"+it.groupValues[2] }
+    if (onlyEta in setOf("13/0335","10/0389","24/0967")) add("linearEta")
 }
 internal fun missingFireEvidence(d: CustomDocument): Boolean =
     d.template.sections.filter(::isFireEntry).any { s ->
@@ -151,7 +152,7 @@ internal fun updateFireField(d: CustomDocument, sectionId: String, key: String, 
 }
 
 internal fun isFireTemplate(t: CustomTemplate) = t.id.startsWith(FIRE_SAVED_TEMPLATE_PREFIX)
-private val fireReusableKeys = setOf("mode","detail","construction","service","manufacturer","product","additional","eta","dop","revision","requiredEi")
+private val fireReusableKeys = setOf("mode","detail","construction","service","manufacturer","product","additional","eta","etaDetail","dop","revision","requiredEi")
 /** Templates carry design/product hints, never observations, measurements, signatures, evidence photos or approvals. */
 internal fun makeFireTemplate(d: CustomDocument, name: String): CustomTemplate {
     require(isFireDocument(d) && name.isNotBlank())
@@ -253,4 +254,29 @@ internal fun validateFireReferences(d: CustomDocument) {
         val result = d.values[fireFieldId(entry.id,"result")]
         require(result == null || result in setOf("accepted","rejected","pending"))
     }
+}
+
+
+/** Search by stable number, drawing ID or location; never mutate the original list. */
+internal fun matchingFireEntries(d: CustomDocument, query: String, result: String = ""): List<CustomSection> {
+    val term = query.trim()
+    return d.template.sections.filter(::isFireEntry).filter { section ->
+        val id = section.id
+        val number = fireNumber(d,id).toString()
+        val status = d.values[fireFieldId(id,"result")] ?: "pending"
+        (result.isBlank() || status == result) &&
+            (term.isBlank() || term.removePrefix("#") == number ||
+             listOf("drawingId","location").any { d.values[fireFieldId(id,it)].orEmpty().contains(term,ignoreCase=true) })
+    }
+}
+
+/** Duplicate only reusable design/product hints, with new ID and number, not evidence. */
+internal fun duplicateFireEntry(d: CustomDocument, id: String, language: String): CustomDocument {
+    require(d.template.sections.any { it.id == id && isFireEntry(it) })
+    val next = addFireEntry(d,language)
+    val newId = next.template.sections.last().id
+    val reusable = fireReusableKeys.minus("mode").mapNotNull { key ->
+        d.values[fireFieldId(id,key)]?.takeIf { it.isNotBlank() }?.let { fireFieldId(newId,key) to it }
+    }.toMap()
+    return next.copy(values=next.values+reusable)
 }

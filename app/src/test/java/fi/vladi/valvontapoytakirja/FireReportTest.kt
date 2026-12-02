@@ -178,4 +178,39 @@ class FireReportTest {
         assertFalse(projection.template.sections.first().fields.any { fireFieldKey(it)=="signature" })
         assertTrue(projection.template.sections[1].fields.single { fireFieldKey(it)=="before" }.label.contains("#1"))
     }
+    @Test fun catalogReferencesDistinguishTransitionCollarsAndLinearJoints() {
+        assertTrue(fireCatalogReferences("Sewatek","Muunnosmansetti").any { it.title.contains("24/0670") })
+        assertFalse(fireCatalogReferences("Sewatek","Muunnosmansetti").any { it.title.contains("20/0260") })
+        assertTrue(fireCatalogReferences("Hilti","CFS-C EL").single().title.contains("14/0085"))
+        assertTrue(fireCatalogReferences("Hilti","CFS-W SG").single().title.contains("10/0405"))
+        val d=newFireDocument("en")
+        val id=d.template.sections.last().id
+        val invalid=d.copy(values=d.values+(fireFieldId(id,"eta") to "ETA 10/0389"))
+        assertTrue("linearEta" in fireEvidenceIssues(invalid,id))
+    }
+    @Test fun searchAndDuplicateDoNotCopyObservationsOrRenumber() {
+        val d=newFireDocument("en")
+        val id=d.template.sections.last().id
+        val page=ReportPlanPage("${UUID.randomUUID()}_0.png","Plan",0)
+        val edited=withFirePin(withFirePages(d,listOf(page)),id,page.pin(.3f,.6f)).let {
+            it.copy(values=it.values+mapOf(fireFieldId(id,"location") to "Room A42",
+                fireFieldId(id,"drawingId") to "PK-9",fireFieldId(id,"manufacturer") to "Hilti",
+                fireFieldId(id,"product") to "CFS-C EL",fireFieldId(id,"etaDetail") to "Annex A",
+                fireFieldId(id,"depth") to "35",fireFieldId(id,"result") to "accepted"),
+                attachments=mapOf(fireFieldId(id,"before") to listOf("${UUID.randomUUID()}.png")))
+        }
+        val copy=duplicateFireEntry(edited,id,"en")
+        val newId=copy.template.sections.last().id
+        assertEquals(2,fireNumber(copy,newId))
+        assertEquals("CFS-C EL",copy.values[fireFieldId(newId,"product")])
+        assertEquals("Annex A",copy.values[fireFieldId(newId,"etaDetail")])
+        assertEquals("pending",copy.values[fireFieldId(newId,"result")])
+        assertNull(copy.values[fireFieldId(newId,"location")])
+        assertNull(copy.values[fireFieldId(newId,"depth")])
+        assertNull(firePin(copy,newId))
+        assertNull(copy.attachments[fireFieldId(newId,"before")])
+        assertEquals(listOf(id),matchingFireEntries(copy,"a42").map { it.id })
+        assertEquals(listOf(id),matchingFireEntries(copy,"PK-9").map { it.id })
+        assertEquals(listOf(newId),matchingFireEntries(copy,"#2","pending").map { it.id })
+    }
 }

@@ -56,6 +56,8 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
     var editorId by rememberSaveable { mutableStateOf<String?>(null) }
     var draft by remember { mutableStateOf(reports.firstOrNull { it.id == editorId }) }
     var expanded by rememberSaveable { mutableStateOf("project") }
+    var entrySearch by rememberSaveable { mutableStateOf("") }
+    var entryFilter by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var imports by remember { mutableIntStateOf(0) }
     var planWorking by remember { mutableStateOf(false) }
@@ -113,6 +115,8 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
     fun open(value: CustomDocument) {
         editorId = value.id
         expanded = "project"
+        entrySearch = ""
+        entryFilter = ""
         draft = value
         message = ""
     }
@@ -315,7 +319,22 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                 ReportPlanAttachments(d.siteId,d.id,d.planPages,root = "custom_reports", pins = firePins(d), onWorkingChange = { planWorking = it }) { pages ->
                     update { withFirePages(it,pages) }
                 }
-                for (section in d.template.sections) key(section.id) {
+                val canNavigate = !busy && imports == 0 && !planWorking
+                OutlinedTextField(entrySearch, { entrySearch = it }, label = { Text(l.getValue("search")) },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = canNavigate,
+                    trailingIcon = { if (entrySearch.isNotEmpty()) TextButton(enabled = canNavigate,onClick = { entrySearch = "" }) { Text("×") } })
+                FireChoice(l.getValue("result"),l[entryFilter] ?: l.getValue("all"),
+                    listOf("" to l.getValue("all")) + listOf("pending","accepted","rejected").map { it to l.getValue(it) },canNavigate) { entryFilter = it }
+                val matching = matchingFireEntries(d,entrySearch,entryFilter)
+                Text("${matching.size} / ${d.template.sections.count(::isFireEntry)}",style=MaterialTheme.typography.bodySmall)
+                Button(enabled = canNavigate,modifier = Modifier.fillMaxWidth(),onClick = {
+                    entrySearch = ""; entryFilter = ""
+                    update { addFireEntry(it,language) }
+                    expanded = draft?.template?.sections?.lastOrNull()?.id.orEmpty()
+                }) { Text(l.getValue("add")) }
+                if (matching.isEmpty()) Text(l.getValue("noMatches"))
+                val visibleSections = d.template.sections.filter { !isFireEntry(it) || it.id == expanded || matching.any { match -> match.id == it.id } }
+                for (section in visibleSections) key(section.id) {
                     val entry = isFireEntry(section)
                     val index = if (entry) fireNumber(d,section.id) else 0
                     val title = if (entry) l.getValue("entry") + " #" + index else l.getValue("project")
@@ -325,6 +344,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                             OutlinedButton(enabled = !busy && imports == 0 && !planWorking, modifier = Modifier.fillMaxWidth(),
                                 onClick = { expanded = if (open) "" else section.id }) { Text(title + if (open) " ▴" else " ▾") }
                             if (entry) Text(listOf(d.values[fireFieldId(section.id,"drawingId")].orEmpty(),d.values[fireFieldId(section.id,"location")].orEmpty()).filter { it.isNotBlank() }.joinToString(" · "))
+                            if (entry) Text(l[d.values[fireFieldId(section.id,"result")]] ?: l.getValue("pending"),style=MaterialTheme.typography.bodySmall)
                             if (open) {
                                 if (entry) {
                                     PlanPinButton(d.id,index,firePin(d,section.id),d.planPages,firePins(d),root = "custom_reports") { pin ->
@@ -388,12 +408,20 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                             enabled = !busy, singleLine = field !in setOf("notes","correction","additional","conditions","detail","eta","dop","concealed"))
                                     }
                                 }
-                                if (entry) TextButton(enabled = !busy && imports == 0 && !planWorking, onClick = { deleteSection = section.id }) { Text(common[17]) }
+                                if (entry) {
+                                    OutlinedButton(enabled = canNavigate,modifier = Modifier.fillMaxWidth(),onClick = {
+                                        entrySearch = ""; entryFilter = ""
+                                        update { duplicateFireEntry(it,section.id,language) }
+                                        expanded = draft?.template?.sections?.lastOrNull()?.id.orEmpty()
+                                    }) { Text(l.getValue("copyEntry")) }
+                                    TextButton(enabled = canNavigate, onClick = { deleteSection = section.id }) { Text(common[17]) }
+                                }
                             }
                         }
                     }
                 }
                 Button(enabled = !busy && imports == 0 && !planWorking, modifier = Modifier.fillMaxWidth(), onClick = {
+                    entrySearch = ""; entryFilter = ""
                     update { addFireEntry(it,language) }
                     expanded = draft?.template?.sections?.lastOrNull()?.id.orEmpty()
                 }) { Text(l.getValue("add")) }
