@@ -84,12 +84,13 @@ object ReportPdfGenerator {
                     .filter { it.isNotBlank() }
                     .joinToString(" – ")
                 val localizer = PdfLabels(language)
-                val label = if (material.surface.isNotBlank()) "${localizer.text(material.category)} – ${localizer.text(material.surface)}" else localizer.text(material.category)
+                val categoryLabel=if(material.category==fi.vladi.valvontapoytakirja.LOCAL_FOIL_ADHESIVE)fi.vladi.valvontapoytakirja.localFoilLabel(language) else localizer.text(material.category)
+                val label = if (material.surface.isNotBlank()) "$categoryLabel – ${localizer.text(material.surface)}" else categoryLabel
                 val specs = listOf(
                     material.consumptionPerM2.takeIf { it.isNotBlank() }?.let { "${localizer.text("Menekki")}: $it" },
                     material.dryFilmThicknessMm.takeIf { it.isNotBlank() }?.let { "${localizer.text("Kuivakalvo")}: $it mm" }
                 ).filterNotNull()
-                writer.field(label, (listOf(product, material.notes, material.localCatalogSource) + specs).filter { it.isNotBlank() }.joinToString(" | "))
+                writer.field(label, (listOf(product, material.notes, material.localCatalogSource) + specs).filter { it.isNotBlank() }.joinToString(" | "),wrapLongTokens=material.localCatalogSource.isNotBlank())
             }
     
             writer.section("RAKENTEET JA MITAT")
