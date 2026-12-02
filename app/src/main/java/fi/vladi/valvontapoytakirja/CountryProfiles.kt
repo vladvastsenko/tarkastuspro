@@ -12,7 +12,7 @@ data class CountryProfileSnapshot(
     val references:List<CountryReference> = emptyList()
 )
 
-internal const val COUNTRY_PROFILE_VERSION="2026-12-02.10"
+internal const val COUNTRY_PROFILE_VERSION="2026-12-02.11"
 internal const val MANUAL_COUNTRY="ZZ"
 internal val europeanCountries="AL AD AM AT AZ BY BE BA BG HR CY CZ DK EE FI FR GE DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH TR UA GB VA".split(" ")
 private fun reference(title:String,url:String,vararg domains:String,kind:String="regulation",note:String="")=CountryReference(title,url,domains.toList(),kind,countryReferenceNotes[note].orEmpty())
@@ -57,6 +57,7 @@ private val referenceCatalog=mapOf(
         reference("ARDEX DE · S1-K/C PLUS · TDB 2026-07-17 · W2-I walls only; no walk-in shower floor",GERMAN_ARDEX_S1,"waterproofing",kind="manufacturer",note="deArdexS1"),
         reference("ARDEX DE · S7 PLUS W · TDB 2026-07-17 · W3-I without additional chemical load",GERMAN_ARDEX_S7,"waterproofing",kind="manufacturer",note="deArdexS7"),
         reference("ARDEX DE · TRICOM system components",GERMAN_TRICOM,"waterproofing",kind="manufacturer"),
+        reference("ARDEX DE · SK-G / SK-B · 125 mm drains with clamping ring","https://www.ardex.de/produkte/abdichtungen/produktdetails/ardex-sk-g","waterproofing",kind="manufacturer"),
         reference("ARDEX DE · CM protocol FE/A58/A38/A60 Flow · 03/2023 · product-specific",GERMAN_CM_PROTOCOL,"moisture",kind="manufacturer"),
         reference("ARDEX DE · CM protocol A35/A38 and MIX · 07.10.2021 · check current product-specific procedure","https://www.ardex.de/fileadmin/user_upload/CM-Messprotokolle/CM-Messprotokoll_fuer_ARDEX-A-35_A-38_und_MIX.pdf","moisture",kind="manufacturer"),
         reference("ARDEX DE · S 1-K PLUS / S 1-K C PLUS · product scope and restrictions","https://www.ardex.de/produkte/abdichtungen/ardex-s-1-k-plus-s-1-k-c-plus/","waterproofing",kind="manufacturer"),
