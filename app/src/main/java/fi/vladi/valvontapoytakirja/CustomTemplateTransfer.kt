@@ -17,6 +17,17 @@ private data class TemplateExchange(val version: Int = 1, val templates: List<Cu
 
 private val languages = linkedMapOf("en" to "English","fi" to "Suomi","sv" to "Svenska","nb" to "Norsk","da" to "Dansk","et" to "Eesti","lv" to "Latviešu","lt" to "Lietuvių","ru" to "Русский","fr" to "Français","es" to "Español","it" to "Italiano","de" to "Deutsch","pl" to "Polski")
 private fun transferLabels(language: String) = (mapOf(
+"pt" to "Idioma do PDF|Importar modelos|Exportar / copiar modelos",
+"cs" to "Jazyk PDF|Importovat šablony|Exportovat / zálohovat šablony",
+"ro" to "Limba PDF|Importați șabloane|Exportați / salvați șabloanele",
+"hu" to "PDF nyelve|Sablonok importálása|Sablonok exportálása / mentése",
+"el" to "Γλώσσα PDF|Εισαγωγή προτύπων|Εξαγωγή / αντίγραφο προτύπων",
+"sk" to "Jazyk PDF|Importovať šablóny|Exportovať / zálohovať šablóny",
+"bg" to "Език на PDF|Импортиране на шаблони|Експортиране / архивиране на шаблони",
+"hr" to "Jezik PDF-a|Uvezi predloške|Izvezi / sigurnosno kopiraj predloške",
+"sl" to "Jezik PDF-ja|Uvozi predloge|Izvozi / varnostno kopiraj predloge",
+"uk" to "Мова PDF|Імпортувати шаблони|Експортувати / копіювати шаблони",
+"is" to "PDF-tungumál|Flytja inn sniðmát|Flytja út / taka afrit af sniðmátum",
 "en" to "PDF language|Import templates|Export / backup templates",
 "fi" to "PDF:n kieli|Tuo mallipohjat|Vie / varmuuskopioi mallipohjat",
 "sv" to "PDF-språk|Importera mallar|Exportera / säkerhetskopiera mallar",
