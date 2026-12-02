@@ -30,7 +30,7 @@ class MoistureReportTest {
     private fun reading(d:CustomDocument,id:String,date:String,value:String,unit:String="rh",method:String="borehole"):CustomDocument {
         val fields=mapOf("date" to date,"value" to value,"unit" to unit,"method" to method,"series" to "A","depth" to "40",
             "instrument" to "SHM40","serial" to "123","calibration" to "2026-10-01","conditions" to "Verified procedure","sampleTemp" to "20",
-            "source" to "Technical data","limit" to "90","uncertainty" to "2","scope" to "strict")
+            "source" to "Technical data","limit" to "90","uncertainty" to "2","scope" to "strict","scale" to "A")
         return d.copy(values=d.values+fields.mapKeys{moistureId(id,it.key)})
     }
     @Test fun distinctUnitsHistoryAndUncertainty(){
@@ -91,5 +91,22 @@ class MoistureReportTest {
             val next=addMoisturePoint(deleteMoisturePoint(d,p),"fi")
             assertEquals(2,moistureNumber(next,moisturePoints(next).single().id))
         }finally{tmp.deleteRecursively()}
+    }
+    @Test fun pointMaterialChangeDoesNotRewriteMeasuredHistoryAndReferencesStayExplicit(){
+        var d=newMoisture("fi");val p=moisturePoints(d).single().id
+        d=moistureUpdate(d,p,"material","Concrete")
+        val id=moistureReadings(d,p).single().id
+        d=reading(d,id,"2026-11-01T10:00:00","87")
+        d=moistureUpdate(d,p,"material","Wood")
+        assertEquals("Concrete",moistureValue(d,id,"material"))
+        d=addMoistureReading(d,p,"fi")
+        val second=moistureReadings(d,p).last().id
+        assertEquals("Wood",moistureValue(d,second,"material"))
+        val ref=moistureLimitReferences.first()
+        val withReference=moistureApplyReference(d,id,ref)
+        assertEquals(ref.rh.toString(),moistureValue(withReference,id,"limit"))
+        assertTrue(moistureValue(withReference,id,"source").contains(ref.url))
+        assertTrue(runCatching{moistureApplyReference(d,id,moistureLimitReferences.first{it.historical})}.isFailure)
+        assertEquals(1,moistureReadings(deleteMoistureReading(d,second),p).size)
     }
 }

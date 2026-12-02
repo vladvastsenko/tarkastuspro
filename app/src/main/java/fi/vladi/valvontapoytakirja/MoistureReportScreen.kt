@@ -64,6 +64,8 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
     var message by remember { mutableStateOf("") }
     var deleteId by remember { mutableStateOf<String?>(null) }
     var deleteSection by remember { mutableStateOf<String?>(null) }
+    var deleteReading by remember { mutableStateOf<String?>(null) }
+    var pendingReference by remember { mutableStateOf<Pair<String,MoistureLimitReference>?>(null) }
     val scope = rememberCoroutineScope()
     val writer = remember { Mutex() }
     val lastWritten = remember { java.util.concurrent.atomic.AtomicReference<CustomDocument?>(null) }
@@ -175,6 +177,18 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
         }
     }
     BackHandler { close() }
+    deleteReading?.let { id ->
+        AlertDialog(onDismissRequest={deleteReading=null},title={Text(common[17])},text={Text(l.getValue("reading"))},
+            confirmButton={TextButton(onClick={update{deleteMoistureReading(it,id)};reading="";deleteReading=null}){Text(common[17])}},
+            dismissButton={TextButton(onClick={deleteReading=null}){Text(common[16])}})
+    }
+    pendingReference?.let { (id,ref) ->
+        AlertDialog(onDismissRequest={pendingReference=null},title={Text(l.getValue("applyReference"))},
+            text={Column{Text(ref.name+" "+(if(ref.operator=="inclusive")"≤" else "<")+" "+ref.rh+"% RH");Text(ref.conditions);Text(l.getValue("warning"))
+                TextButton(onClick={runCatching{uriHandler.openUri(ref.url)}}){Text(l.getValue("source"))}}},
+            confirmButton={TextButton(onClick={update{moistureApplyReference(it,id,ref)};pendingReference=null}){Text(l.getValue("applyReference"))}},
+            dismissButton={TextButton(onClick={pendingReference=null}){Text(common[16])}})
+    }
     deleteId?.let { id ->
         AlertDialog(onDismissRequest = { deleteId = null }, title = { Text(common[17]) },
             text = { Text(l.getValue("title")) },
@@ -286,6 +300,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                 if(reading==id)for(k in moistureReadingFields)key(k){
                                     if(k in listOf("prepared","stabilized") && method !in listOf("borehole","sample","monitor"))return@key
                                     if(k in listOf("limit","scope","source") && unit!="rh")return@key
+                                    if(k=="scale" && unit !in listOf("index","wme"))return@key
                                     val v=moistureValue(d,id,k);val set:(String)->Unit={change(id,k,it)}
                                     when(k){
                                         "method"->MoistureChoice(l.getValue(k),l[v].orEmpty(),moistureMethods.map{it to l.getValue(it)},enabled,set)
@@ -299,7 +314,10 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                         }
                                         "limit"->{
                                             Text(l.getValue("catalog"))
-                                            moistureLimitReferences.forEach{ref->TextButton(onClick={runCatching{uriHandler.openUri(ref.url)}}){Text(ref.name+" < "+ref.rh+"% RH")}}
+                                            moistureLimitReferences.forEach{ref->
+                                                    TextButton(onClick={runCatching{uriHandler.openUri(ref.url)}}){Text(ref.name+" "+(if(ref.operator=="inclusive")"≤" else "<")+" "+ref.rh+"% RH")}
+                                                    if(!ref.historical)OutlinedButton(enabled=enabled,onClick={pendingReference=id to ref}){Text(l.getValue("applyReference"))}
+                                                }
                                             MoistureText(l.getValue(k),v,enabled,k,set)
                                         }
                                         "source"->{
@@ -310,6 +328,8 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                         else->MoistureText(l.getValue(k),v,enabled,k,set)
                                     }
                                 }
+                                if(reading==id && moistureReadings(d,p.id).size>1)
+                                    TextButton(enabled=enabled,onClick={deleteReading=id}){Text(common[17]+" · "+l.getValue("reading"))}
                             }
                             Button(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={update{addMoistureReading(it,p.id,language)};reading=draft?.let{moistureReadings(it,p.id).last().id}.orEmpty()}){Text(l.getValue("addReading"))}
                             moistureTrends(d,p.id).forEach{trend->MoistureChart(trend,l)}
@@ -327,8 +347,12 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
 }
 @Composable
 private fun MoistureText(label:String,value:String,enabled:Boolean,key:String,onChange:(String)->Unit){
+    if(key in listOf("date","prepared","stabilized","casting","calibration")) {
+        Text(label,style=MaterialTheme.typography.bodySmall)
+        if(enabled)CustomDateTime(value.replace('T',' ')){ onChange(it.replace(' ','T')) } else Text(value)
+        return
+    }
     OutlinedTextField(value,onChange,label={Text(label)},modifier=Modifier.fillMaxWidth(),enabled=enabled,
-        placeholder=if(key=="date") ({ Text("YYYY-MM-DDThh:mm:ss") }) else null,
         singleLine=key !in listOf("notes","reason","structure","limitations","conclusion","action","conditions","source","scope"))
 }
 @Composable

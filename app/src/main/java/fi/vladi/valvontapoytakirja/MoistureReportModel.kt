@@ -12,7 +12,7 @@ internal val moisturePurposes = listOf("survey","measurement","covering","drying
 internal val moistureMethods = listOf("surface","borehole","sample","pin","monitor")
 internal val moistureProjectFields = listOf("purpose","customer","site","inspector","certificate","date","reason","structure","thickness","casting","dryDirection","scope","limitations","conclusion","action","signature")
 internal val moisturePointFields = listOf("location","material","notes","photos")
-internal val moistureReadingFields = listOf("date","method","unit","value","depth","instrument","serial","calibration","airTemp","airRh","sampleTemp","prepared","stabilized","uncertainty","reference","limit","scope","source","conditions","series","notes","photos")
+internal val moistureReadingFields = listOf("date","material","method","unit","scale","value","depth","instrument","serial","calibration","airTemp","airRh","sampleTemp","prepared","stabilized","uncertainty","reference","limit","scope","source","conditions","series","notes","photos")
 private val moistureJson = Json { ignoreUnknownKeys=true }
 internal fun isMoistureReport(d:CustomDocument)=d.template.id==MOISTURE_TEMPLATE
 internal fun moistureId(s:String,k:String)="$s/$k"
@@ -49,7 +49,8 @@ internal fun addMoistureReading(d:CustomDocument,p:String,lang:String):CustomDoc
     // New readings are empty; no actual values or dates from previous measurements are overwritten.
     return d.copy(template=d.template.copy(sections=d.template.sections+moistureSection(id,moistureReadingFields,lang,"reading")),
         values=d.values+mapOf(moistureId(id,"parent") to p,moistureId(id,"date") to LocalDateTime.now().withNano(0).toString(),
-            moistureId(id,"method") to "surface",moistureId(id,"unit") to "index",moistureId(id,"scope") to "strict"))
+            moistureId(id,"method") to "surface",moistureId(id,"unit") to "index",moistureId(id,"scope") to "strict",
+            moistureId(id,"material") to moistureValue(d,p,"material")) )
 }
 internal fun deleteMoisturePoint(d:CustomDocument,p:String):CustomDocument {
     val ids=(moistureReadings(d,p).map { it.id }+p).toSet()
@@ -59,7 +60,12 @@ internal fun deleteMoisturePoint(d:CustomDocument,p:String):CustomDocument {
 internal fun moistureUpdate(d:CustomDocument,s:String,k:String,v:String):CustomDocument {
     if(moistureValue(d,s,k)==v)return d
     var next=d.copy(values=d.values+(moistureId(s,k) to v))
-    if(k in listOf("method","unit","depth","instrument","serial","calibration","series")){
+    if(s.startsWith("p-") && k=="material") {
+        // Fill only empty material snapshots of as-yet unmeasured records.
+        for (r in moistureReadings(d,s)) if (moistureValue(d,r.id,"material").isBlank() && moistureValue(d,r.id,"value").isBlank())
+            next=next.copy(values=next.values+(moistureId(r.id,"material") to v))
+    }
+    if(k in listOf("method","unit","depth","instrument","serial","calibration","series","material","scale") && s.startsWith("r-")){
         val remove=(when(k){
             "method","unit"->listOf("value","limit","source","uncertainty","reference","series")
             "series"->emptyList()
@@ -93,7 +99,8 @@ internal fun moistureReadingValid(d:CustomDocument,id:String):Boolean {
     val unit=moistureValue(d,id,"unit")
     val v=moistureDecimal(moistureValue(d,id,"value"))?:return false
     return unit in moistureUnits(moistureValue(d,id,"method")) && v>=0 && (unit!="rh" || v<=100) &&
-        moistureValue(d,id,"instrument").isNotBlank() &&
+        moistureValue(d,id,"material").isNotBlank() && moistureValue(d,id,"instrument").isNotBlank() &&
+        (unit !in listOf("index","wme") || moistureValue(d,id,"scale").isNotBlank()) &&
         runCatching { LocalDateTime.parse(moistureValue(d,id,"date")) }.isSuccess
 }
 internal fun moistureComparison(d:CustomDocument,id:String):String {
@@ -113,8 +120,8 @@ internal fun moistureComparison(d:CustomDocument,id:String):String {
 internal data class MoistureTrend(val unit:String,val label:String,val dates:List<String>,val values:List<Double>)
 internal fun moistureTrends(d:CustomDocument,p:String):List<MoistureTrend> {
     // Explicit user-confirmed series plus exact method, unit, depth, instrument and material.
-    return moistureReadings(d,p).filter { moistureReadingValid(d,it.id) && listOf("series","instrument","serial","depth").all { k->moistureValue(d,it.id,k).isNotBlank() } && moistureValue(d,p,"material").isNotBlank() }
-        .groupBy { r->listOf("series","method","unit","depth","instrument","serial").map { moistureValue(d,r.id,it) } }
+    return moistureReadings(d,p).filter { moistureReadingValid(d,it.id) && listOf("series","instrument","serial","depth","material").all { k->moistureValue(d,it.id,k).isNotBlank() } }
+        .groupBy { r->listOf("series","method","unit","depth","instrument","serial","material","scale").map { moistureValue(d,r.id,it) } }
         .filterValues { it.size>=2 }.map { (key,rows)->
             val sorted=rows.sortedBy { LocalDateTime.parse(moistureValue(d,it.id,"date")) }
             MoistureTrend(key[2],key[0],sorted.map { moistureValue(d,it.id,"date") },sorted.map { moistureDecimal(moistureValue(d,it.id,"value"))!! })
@@ -153,7 +160,7 @@ internal fun moistureProjection(d:CustomDocument):CustomDocument {
         moistureReadings(d,p.id).forEachIndexed { index,r->
             val comparison=moistureComparison(d,r.id)
             val projected=project(r,title+" · "+l.getValue("reading")+" "+(index+1))
-            sections+=projected.copy(fields=projected.fields+CustomField(id=moistureId(r.id,"comparison"),label=l.getValue("limit"),defaultValue=l.getValue(comparison)))
+            sections+=projected.copy(fields=projected.fields+CustomField(id=moistureId(r.id,"comparison"),label=l.getValue("comparison"),defaultValue=l.getValue(comparison)))
         }
     }
     sections+=CustomSection("notice","",listOf(CustomField(id="notice/warning",kind=CustomKind.HEADING,label=l.getValue("warning"))))
@@ -167,4 +174,11 @@ internal fun moistureTimeFractions(trend:MoistureTrend):List<Float>{
     val start=times.first()
     val span=(times.last()-start).coerceAtLeast(1)
     return times.map { ((it-start).toDouble()/span).toFloat() }
+}
+
+internal fun deleteMoistureReading(d:CustomDocument,id:String):CustomDocument {
+    val p=moistureValue(d,id,"parent")
+    require(moistureReadings(d,p).size>1 && moistureReadings(d,p).any{it.id==id})
+    return d.copy(template=d.template.copy(sections=d.template.sections.filterNot{it.id==id}),
+        values=d.values.filterKeys{!it.startsWith("$id/")},attachments=d.attachments.filterKeys{!it.startsWith("$id/")})
 }
