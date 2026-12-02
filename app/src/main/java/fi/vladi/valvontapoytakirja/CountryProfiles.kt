@@ -24,7 +24,7 @@ private val referenceCatalog=mapOf(
         reference("YM 848/2017 · Rakennusten paloturvallisuus","https://www.finlex.fi/fi/lainsaadanto/2017/848","fire",note="fiFire"),
         reference("Eurofins · Hyvä kosteudenmittausraportti","https://rakentamisensertifikaatti.fi/uutiset/hyvakosteudenmittausraportti","moisture",kind="guidance")),
     "EE" to listOf(
-        reference("Kiilto EE · Fibergum · concrete <90% RH; wall 0.4 mm, floor 0.5 mm; no continuous immersion",ESTONIAN_FIBERGUM,"waterproofing","moisture",kind="manufacturer"),
+        reference("Kiilto EE · Fibergum · concrete <90% RH; wall 0.4 mm, floor 0.5 mm; no continuous immersion",ESTONIAN_FIBERGUM,"waterproofing","moisture",kind="manufacturer",note="eeFibergum"),
         reference("Kiilto EE · Fibergum system components",ESTONIAN_FIBERGUM_SYSTEM,"waterproofing",kind="manufacturer"),
         reference("Ehitusseadustik · § 11","https://www.riigiteataja.ee/akt/102102025014","waterproofing","fire","moisture"),
         reference("Ehitisele esitatavad tuleohutusnõuded · määrus nr 17","https://www.riigiteataja.ee/akt/123022021013","fire")),
