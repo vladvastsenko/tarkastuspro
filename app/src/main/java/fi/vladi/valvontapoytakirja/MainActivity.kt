@@ -188,7 +188,7 @@ private fun FirstLaunchLanguageScreen(onContinue: (String) -> Unit) {
                     }
                 }
                 Button(onClick = { onContinue(selected) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("START")
+                    Text((guideReminderTranslations[selected] ?: pendingGuideAndCatalogLabels[selected]?.reminder ?: guideReminderTranslations.getValue("en")).proceed)
                 }
             }
         }
