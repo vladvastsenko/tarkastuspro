@@ -79,6 +79,7 @@ object ReportPdfGenerator {
             writer.field("Alustan kosteus (%)", report.substrateMoisturePercent)
     
             writer.section("KÄYTETYT MATERIAALIT")
+            if(fi.vladi.valvontapoytakirja.localWetReviewNeeded(report))writer.field(fi.vladi.valvontapoytakirja.countryWords(language)[3],fi.vladi.valvontapoytakirja.localWetReviewNotice(language),translateLabel=false)
             report.materials.forEach { material ->
                 val product = listOf(material.manufacturer, ProductDisplay.name(material.productName, language))
                     .filter { it.isNotBlank() }
