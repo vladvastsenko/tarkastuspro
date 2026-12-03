@@ -12,7 +12,7 @@ data class CountryProfileSnapshot(
     val references:List<CountryReference> = emptyList()
 )
 
-internal const val COUNTRY_PROFILE_VERSION="2026-12-03.3"
+internal const val COUNTRY_PROFILE_VERSION="2026-12-03.4"
 internal const val MANUAL_COUNTRY="ZZ"
 internal val europeanCountries="AL AD AM AT AZ BY BE BA BG HR CY CZ DK EE FI FR GE DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH TR UA GB VA".split(" ")
 private fun reference(title:String,url:String,vararg domains:String,kind:String="regulation",note:String="")=CountryReference(title,url,domains.toList(),kind,countryReferenceNotes[note].orEmpty()+pendingCountryReferenceNotes[note].orEmpty())
@@ -65,7 +65,9 @@ private val referenceCatalog=mapOf(
         reference("Weber DE · weber.tec 825 · TDB 2025-05-05",GERMAN_WEBER_FOIL_TDS,"waterproofing",kind="manufacturer",note="deWeberFoil"),
         reference("Weber DE · 824/825/828 · application guide",GERMAN_WEBER_FOIL_GUIDE,"waterproofing",kind="manufacturer"),
         reference("Weber DE · abP P-83631801.201 · 2024-03-22 / 2029-03-21",GERMAN_WEBER_FOIL_ABP,"waterproofing",kind="manufacturer"),
-        reference("MAPEI DE · Mapegum WPS · official product documentation library; system verification pending","https://www.mapei.com/de/de-de/tools-und-downloads/dokumentation/produktbibliothek","waterproofing",kind="manufacturer"),
+        reference("MAPEI DE · Mapegum WPS · TDB · W2-I wall only",GERMAN_MAPEI_TDS,"waterproofing",kind="manufacturer",note="deDispersionWall"),
+        reference("MAPEI DE · Gesamtkatalog 2025 · pp. 57, 62 · named system products; verify current project evidence",GERMAN_MAPEI_CATALOG,"waterproofing",kind="manufacturer"),
+        reference("MAPEI DE · official product documentation library","https://www.mapei.com/de/de-de/tools-und-downloads/dokumentation/produktbibliothek","waterproofing",kind="manufacturer"),
         reference("MAPEI DE · Shower System Decor · decorative wall covering system; not tile system approval","https://www.mapei.com/de/de-de/produkte-und-loesungen/produkthighlights/shower-system-decor","waterproofing",kind="manufacturer"),
         reference("Weber DE · weber.tec 822 · TDB 2026-07-15 · W2-I wall only; 0.5 mm; approx. 1.2 kg/m²",GERMAN_WEBER_822,"waterproofing",kind="manufacturer",note="deDispersionWall"),
         reference("Weber DE · residential wet-room installation system",GERMAN_WEBER_SYSTEM,"waterproofing",kind="manufacturer"),
