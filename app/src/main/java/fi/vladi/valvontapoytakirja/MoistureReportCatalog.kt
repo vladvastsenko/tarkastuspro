@@ -61,11 +61,18 @@ internal val swedishMoistureReferences=listOf(
 internal val estonianMoistureReferences=listOf(
     MoistureLimitReference("Kiilto Fibergum · betoon",90,ESTONIAN_FIBERGUM,conditions="Betoon; +15…25 °C; kontrollida aluspinna sobivust ja tootejuhist.")
 )
+private val balticDanishMoistureReferences=mapOf(
+    "LV" to MoistureLimitReference("Kiilto Fibergum · betons",90,LATVIAN_FIBERGUM,conditions="Betons; +15–25 °C; pārbaudīt pamatni un produkta norādījumus."),
+    "LT" to MoistureLimitReference("Kiilto Fibergum · betonas",90,LITHUANIAN_FIBERGUM,conditions="Betonas; +15–25 °C; tikrinti pagrindą ir produkto instrukcijas."),
+    "DK" to MoistureLimitReference("Kiilto Kerafiber · beton",90,DANISH_KERAFIBER,conditions="Betonunderlag; kontrollér produktanvisning og aktuel systemgodkendelse.")
+)
 internal fun moistureReferencesFor(profile:CountryProfileSnapshot?):List<MoistureLimitReference> = when {
     profile?.countryCode=="EE" && profile.references.any{it.url==ESTONIAN_FIBERGUM}->estonianMoistureReferences
     permitsFinnishProductCatalog(profile)->moistureLimitReferences
     profile?.countryCode=="SE" && profile.references.any{it.url==SWEDISH_FOIL_GUIDE}->swedishMoistureReferences
-    else->emptyList()
+    else->balticDanishMoistureReferences[profile?.countryCode]?.takeIf{ref->
+        profile?.references?.any{it.url==ref.url && "moisture" in it.domains && it.kind=="manufacturer"}==true
+    }?.let(::listOf).orEmpty()
 }
 internal fun moistureReferenceAvailable(d:CustomDocument,id:String,ref:MoistureLimitReference):Boolean =
     ref in moistureReferencesFor(d.countryProfile) && !ref.historical && moistureValue(d,id,"unit")=="rh" &&
@@ -73,7 +80,10 @@ internal fun moistureReferenceAvailable(d:CustomDocument,id:String,ref:MoistureL
 /** A reference is deliberately selected by a specialist after checking the linked instructions. */
 internal fun moistureApplyReference(d:CustomDocument,id:String,ref:MoistureLimitReference):CustomDocument {
     require(moistureReferenceAvailable(d,id,ref))
-    val source=listOf(ref.name,ref.conditions,ref.url,SWEDISH_FOIL_GUIDE.takeIf{ref in swedishMoistureReferences}.orEmpty(),"2026-12-02").filter(String::isNotBlank).joinToString("\n")
+    val profileNote=d.countryProfile?.references?.firstOrNull{it.url==ref.url}?.notes?.let{
+        it[d.pdfLanguage.substringBefore('-')]?:it["en"]
+    }.orEmpty()
+    val source=listOf(ref.name,ref.conditions,profileNote,ref.url,SWEDISH_FOIL_GUIDE.takeIf{ref in swedishMoistureReferences}.orEmpty(),"2026-12-03").filter(String::isNotBlank).distinct().joinToString("\n")
     return d.copy(values=d.values+mapOf(moistureId(id,"limit") to ref.rh.toString(),moistureId(id,"scope") to ref.operator,moistureId(id,"source") to source)-moistureId(id,"reviewed")-moistureId(id,"assessmentDepth"))
 }
 

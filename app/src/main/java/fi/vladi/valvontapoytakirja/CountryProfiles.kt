@@ -12,7 +12,7 @@ data class CountryProfileSnapshot(
     val references:List<CountryReference> = emptyList()
 )
 
-internal const val COUNTRY_PROFILE_VERSION="2026-12-03.7"
+internal const val COUNTRY_PROFILE_VERSION="2026-12-03.8"
 internal const val MANUAL_COUNTRY="ZZ"
 internal val europeanCountries="AL AD AM AT AZ BY BE BA BG HR CY CZ DK EE FI FR GE DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH TR UA GB VA".split(" ")
 private fun reference(title:String,url:String,vararg domains:String,kind:String="regulation",note:String="")=CountryReference(title,url,domains.toList(),kind,countryReferenceNotes[note].orEmpty()+pendingCountryReferenceNotes[note].orEmpty())
@@ -36,6 +36,7 @@ private val referenceCatalog=mapOf(
         reference("Boverket · BFS 2024:8","https://www.boverket.se/en/start/laws-and-regulations/national-regulations/building-regulations/",*moistureAndWet),
         reference("Kiilto SE · KeraSafe+ / Pro KeraSafe Project · May 2026 · system components and restrictions",SWEDISH_FOIL_GUIDE,"waterproofing","moisture",kind="manufacturer"),
         reference("Sewatek SE · D2 · installation 2026-01-23 · ETA-12/0045 · verify exact drawing",SWEDISH_D2_GUIDE,"fire",kind="manufacturer"),
+        reference("Sewatek SE · D2-40 / 60 / 75 / 90 · product dimensions · ETA-12/0045 · EI depends on assembly",SWEDISH_D2_PRODUCT_PAGE,"fire",kind="manufacturer"),
         reference("Kiilto SE · KeraSafe+ · local membrane instructions","https://www.kiilto.se/produkt/kiilto-kerasafe-vatrumsfolie/","waterproofing",kind="manufacturer"),
         reference("Kiilto SE · Pro KeraSafe Project · local membrane instructions","https://www.kiilto.se/produkt/kiilto-pro-kerasafe-project/","waterproofing",kind="manufacturer"),
         reference("Boverket · BFS 2024:7","https://www.boverket.se/en/start/laws-and-regulations/national-regulations/building-regulations/","fire"),
@@ -66,7 +67,7 @@ private val referenceCatalog=mapOf(
         reference("ARDEX DK · 8+9 · TDS 07/2026 · 2 layers / 1 mm / 1.8 kg/m² mixed · verify MK approval",DANISH_ARDEX_89,"waterproofing",kind="manufacturer"),
         reference("ARDEX DK · STA · drain detail",DANISH_ARDEX_STA,"waterproofing",kind="manufacturer"),
         reference("ARDEX DK · SK 12 TRICOM · system tape",DANISH_ARDEX_SK12,"waterproofing",kind="manufacturer"),
-        reference("Kiilto DK · Kerafiber · MK/TGA versus ETAG thickness",DANISH_KERAFIBER,"waterproofing",kind="manufacturer",note="dkKerafiber"),
+        reference("Kiilto DK · Kerafiber · MK/TGA versus ETAG thickness",DANISH_KERAFIBER,"waterproofing","moisture",kind="manufacturer",note="dkKerafiber"),
         reference("Kiilto DK · Kerafiber vådrumssystem",DANISH_KERAFIBER_SYSTEM,"waterproofing",kind="manufacturer"),
         reference("BR18 § 339 · Vådrum","https://www.bygningsreglementet.dk/Tekniske-bestemmelser/14/Krav/339","waterproofing",note="dkWet"),
         reference("BR18 · Fugt og vådrum","https://www.bygningsreglementet.dk/Tekniske-bestemmelser/14/Krav/?Layout=ShowAll","moisture"),
@@ -133,14 +134,14 @@ private val referenceCatalog=mapOf(
         reference("England ONLY · Approved Document B · check jurisdiction and applicable edition","https://www.gov.uk/government/publications/fire-safety-approved-document-b","fire",kind="guidance"),
         reference("Tramex MRH III · RH Hood Method · instrument guidance","https://tramexmeters.com/perch/resources/downloads/user-guides/mrh3-online-user-guide.pdf","moisture",kind="manufacturer")),
     "LT" to listOf(
-        reference("Kiilto LT · Fibergum · indoor tiled wet-area product data",LITHUANIAN_FIBERGUM,"waterproofing",kind="manufacturer",note="eeFibergum"),
+        reference("Kiilto LT · Fibergum · indoor tiled wet-area product data",LITHUANIAN_FIBERGUM,"waterproofing","moisture",kind="manufacturer",note="eeFibergum"),
         reference("Kiilto LT · Fibergum sistema",LITHUANIAN_FIBERGUM_SYSTEM,"waterproofing",kind="manufacturer"),
         reference("STR 2.05.13:2004 · Statinių konstrukcijos. Grindys · VII skyrius (floor waterproofing only)","https://e-seimas.lrs.lt/portal/legalAct/lt/TAD/TAIS.230957","waterproofing"),
         reference("STR 2.05.13:2004 · Grindys · floor construction, not a measurement protocol","https://e-seimas.lrs.lt/portal/legalAct/lt/TAD/TAIS.230957","moisture"),
         reference("Gaisrinės saugos pagrindiniai reikalavimai · Nr. 1-338 · applicable edition","https://www.e-tar.lt/portal/lt/legalAct/TAR.61BD22D4FB5B/asr","fire")),
     "LV" to listOf(
         reference("LBN 221-15 · 226–228 · shower room drainage and slope; apartment bathroom drain exception; check scope","https://likumi.lv/ta/id/275001","waterproofing"),
-        reference("Kiilto LV · Fibergum · indoor tiled wet-area product data",LATVIAN_FIBERGUM,"waterproofing",kind="manufacturer",note="eeFibergum"),
+        reference("Kiilto LV · Fibergum · indoor tiled wet-area product data",LATVIAN_FIBERGUM,"waterproofing","moisture",kind="manufacturer",note="eeFibergum"),
         reference("Kiilto LV · Fibergum sistēma",LATVIAN_FIBERGUM_SYSTEM,"waterproofing",kind="manufacturer"),
         reference("LBN 201-15 · Būvju ugunsdrošība · applicable edition","https://likumi.lv/ta/id/275006","fire"),
         reference("LBN 002-19 · Ēku norobežojošo konstrukciju siltumtehnika · envelope moisture and condensation only","https://likumi.lv/ta/id/307966","moisture")),

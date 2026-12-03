@@ -44,3 +44,27 @@ internal fun fireCatalogReferences(manufacturer: String, product: String): List<
     }
     else -> emptyList()
 }
+
+internal const val SWEDISH_D2_PRODUCT_PAGE="https://sewatek.se/product/d2-plast-kablar/"
+
+/** Manufacturer's nominal product dimensions, not a permitted assembly or fire class. */
+internal data class FireProductDimensions(val product:String,val opening:String,val serviceDiameter:String,val reference:CountryReference)
+internal fun fireProductDimensions(profile:CountryProfileSnapshot?,maker:String,product:String):FireProductDimensions?{
+    if(profile?.countryCode!="SE" || maker!="Sewatek" || product !in localFireProducts(profile)[maker].orEmpty())return null
+    val ref=profile.references.firstOrNull{it.url==SWEDISH_D2_PRODUCT_PAGE && it.kind=="manufacturer" && "fire" in it.domains}?:return null
+    val sizes=when(product){
+        "D2-40"->"40–45 mm" to "10–22 mm"
+        "D2-60"->"60–65 mm" to "23–40 mm"
+        "D2-75"->"75–80 mm" to "32–54 mm"
+        "D2-90"->"90–95 mm" to "44–64 mm"
+        else->return null
+    }
+    return FireProductDimensions(product,sizes.first,sizes.second,ref)
+}
+/** ETA is documentary evidence only. Preserve measured dimensions and designed/documented EI. */
+internal fun applyFireProductEta(d:CustomDocument,sectionId:String,dimensions:FireProductDimensions):CustomDocument{
+    val maker=d.values[fireFieldId(sectionId,"manufacturer")].orEmpty()
+    val product=d.values[fireFieldId(sectionId,"product")].orEmpty()
+    if(fireProductDimensions(d.countryProfile,maker,product)!=dimensions || d.template.sections.none{it.id==sectionId && isFireEntry(it)})return d
+    return reviseFireDocument(d,updateFireField(d,sectionId,"eta","ETA 12/0045\n"+dimensions.reference.url))
+}

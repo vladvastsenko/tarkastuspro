@@ -192,7 +192,8 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
     }
     pendingReference?.takeIf{(id,ref)->draft?.let{moistureReferenceAvailable(it,id,ref)}==true}?.let { (id,ref) ->
         AlertDialog(onDismissRequest={pendingReference=null},title={Text(l.getValue("applyReference"))},
-            text={Column{Text(ref.name+" "+(if(ref.operator=="inclusive")"≤" else "<")+" "+ref.rh+"% RH");Text(ref.conditions);Text(l.getValue("warning"))
+            text={Column(Modifier.verticalScroll(rememberScrollState())){Text(ref.name+" "+(if(ref.operator=="inclusive")"≤" else "<")+" "+ref.rh+"% RH");Text(ref.conditions);Text(l.getValue("warning"))
+                draft?.countryProfile?.references?.firstOrNull{it.url==ref.url && it.notes.isNotEmpty()}?.let{CountryEvidenceCard(it,language)}
                 TextButton(onClick={runCatching{uriHandler.openUri(ref.url)}}){Text(l.getValue("source"))}}},
             confirmButton={TextButton(onClick={update{moistureApplyReference(it,id,ref)};pendingReference=null}){Text(l.getValue("applyReference"))}},
             dismissButton={TextButton(onClick={pendingReference=null}){Text(common[16])}})

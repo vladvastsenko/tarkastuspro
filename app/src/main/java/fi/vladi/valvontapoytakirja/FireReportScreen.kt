@@ -371,6 +371,27 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                                 d.countryProfile?.references?.filter{it.url==url && "fire" in it.domains}?.forEach{CountryEvidenceCard(it,language)}
                                                 Text(l.getValue("warning"),style=MaterialTheme.typography.bodySmall)
                                             }
+                                            fireProductDimensions(d.countryProfile,maker,value)?.let{spec->
+                                                var confirmEta by remember(section.id,value){mutableStateOf(false)}
+                                                Card(Modifier.fillMaxWidth()){
+                                                    Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                                                        Text(spec.product,style=MaterialTheme.typography.titleSmall)
+                                                        Text(l.getValue("opening")+": "+spec.opening)
+                                                        Text(l.getValue("diameter")+": "+spec.serviceDiameter)
+                                                        Text("ETA 12/0045")
+                                                        Text(l.getValue("warning"),style=MaterialTheme.typography.bodySmall)
+                                                        TextButton(onClick={runCatching{uriHandler.openUri(spec.reference.url)}}){Text(l.getValue("source"))}
+                                                        OutlinedButton(enabled=canNavigate,onClick={confirmEta=true}){
+                                                            Text(moistureLabels(language).getValue("applyReference")+" · ETA 12/0045")
+                                                        }
+                                                    }
+                                                }
+                                                if(confirmEta)AlertDialog(onDismissRequest={confirmEta=false},
+                                                    title={Text("ETA 12/0045")},
+                                                    text={Text(l.getValue("warning"))},
+                                                    confirmButton={TextButton(onClick={confirmEta=false;update{applyFireProductEta(it,section.id,spec)}}){Text(countryWords(language)[7])}},
+                                                    dismissButton={TextButton(onClick={confirmEta=false}){Text(countryWords(language)[8])}})
+                                            }
                                             fireSources[maker]?.takeIf{permitsFinnishProductCatalog(d.countryProfile)}?.let { url ->
                                                 TextButton(onClick = { runCatching { uriHandler.openUri(url) }.onFailure { message = common[24] } }) { Text(l.getValue("source")) }
                                             }
