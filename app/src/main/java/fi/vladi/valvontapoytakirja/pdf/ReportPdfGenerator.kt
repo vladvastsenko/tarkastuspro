@@ -150,7 +150,7 @@ object ReportPdfGenerator {
             }
     
             if (report.photos.isNotEmpty()) {
-                writer.photos(report.photos)
+                writer.photos(report.photos, report.photosPerPdfPage)
             }
     
             report.planPages.filter { it.valid() }.distinctBy { it.snapshotName }.forEach { attachment ->
@@ -396,25 +396,20 @@ object ReportPdfGenerator {
             bitmap.recycle()
         }
 
-        fun photos(photos: List<ReportPhoto>) {
-            photos.chunked(9).forEach { pagePhotos ->
+        fun photos(photos: List<ReportPhoto>, count: Int) {
+            val layout = fi.vladi.tarkastuspoytakirja.model.PdfPhotoLayout.forCount(
+                count.takeIf { it in fi.vladi.tarkastuspoytakirja.model.PdfPhotoLayout.choices } ?: 9)
+            val gap = fi.vladi.tarkastuspoytakirja.model.PdfPhotoLayout.GAP
+            val photoMargin = fi.vladi.tarkastuspoytakirja.model.PdfPhotoLayout.PHOTO_MARGIN
+            photos.chunked(layout.capacity).forEach { pagePhotos ->
                 nextPage()
-
-                // Always reserve the same 3 x 3 layout, regardless of the number of photos.
-                val columns = 3
-                val rows = 3
-                val gap = 8f
-                val topStart = 40f
-                val bottomReserved = 42f
-                val cellWidth = (pageWidth - margin * 2 - gap * (columns - 1)) / columns.toFloat()
-                val cellHeight = (pageHeight - topStart - bottomReserved - gap * (rows - 1)) / rows.toFloat()
-
+                val topStart = if (headerText.isNotBlank()) 36f else 24f
+                val bottom = pageHeight - 42f
+                val cellWidth = (pageWidth - photoMargin * 2 - gap * (layout.columns - 1)) / layout.columns
+                val cellHeight = (bottom - topStart - gap * (layout.rows - 1)) / layout.rows
                 pagePhotos.forEachIndexed { index, photo ->
-                    val column = index % columns
-                    val row = index / columns
-                    val left = margin + column * (cellWidth + gap)
-                    val top = topStart + row * (cellHeight + gap)
-                    drawPhotoCell(photo, left, top, cellWidth, cellHeight)
+                    drawPhotoCell(photo, photoMargin + index % layout.columns * (cellWidth + gap),
+                        topStart + index / layout.columns * (cellHeight + gap), cellWidth, cellHeight)
                 }
             }
         }
@@ -428,7 +423,7 @@ object ReportPdfGenerator {
         ) {
             val canvas = page.canvas
             // Reserve identical caption space for every cell so image areas stay equal-sized.
-            val captionSpace = 25f
+            val captionSpace = if (photo.caption.isBlank()) 0f else 25f
             val imageRect = RectF(left, top, left + cellWidth, top + cellHeight - captionSpace)
             val bitmap = PdfBitmap.decode(photo.filePath)
             if (bitmap != null) {

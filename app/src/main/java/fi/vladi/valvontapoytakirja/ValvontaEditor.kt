@@ -595,6 +595,7 @@ private fun EditorScreen(
             Spacer(Modifier.weight(1f))
             Button(onClick = onExport, enabled = !pdfBusy) { Text(stringResource(R.string.ui_create_pdf)) }
         }
+        ProPhotoCountChoice(report.photosPerPdfPage) { onChange(report.copy(photosPerPdfPage = it)) }
         Text(stringResource(R.string.loc2_pdf_title_valvonta), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.loc_fill), style = MaterialTheme.typography.bodySmall)
 

@@ -85,7 +85,8 @@ data class InspectionReport(
     // Valokuvat tallennetaan sovelluksen omaan tallennustilaan
     val photos: List<ReportPhoto> = emptyList(),
     val planPages: List<fi.vladi.tarkastuspoytakirja.plans.ReportPlanPage> = emptyList(),
-    val countryProfile: fi.vladi.valvontapoytakirja.CountryProfileSnapshot? = null
+    val countryProfile: fi.vladi.valvontapoytakirja.CountryProfileSnapshot? = null,
+    val photosPerPdfPage: Int = 9
 )
 
 @Serializable
