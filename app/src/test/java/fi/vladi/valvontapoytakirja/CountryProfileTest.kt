@@ -64,7 +64,7 @@ class CountryProfileTest {
         assertTrue(newCountrySnapshot("SE","moisture").references.any{it.title.contains("7:2")})
         assertTrue(newCountrySnapshot("PT","waterproofing").references.any{it.title.contains("108/2026")})
         assertTrue(newCountrySnapshot("BE","moisture").references.isNotEmpty())
-        assertTrue(newCountrySnapshot("GB","fire").references.all{it.title.contains("England ONLY")})
+        assertEquals(setOf("England","Scotland","Wales","Northern Ireland"),newCountrySnapshot("GB","fire").references.map{it.title.substringBefore(" ONLY")}.toSet())
         assertFalse(permitsFinnishProductCatalog(newCountrySnapshot("EE","waterproofing")))
         assertFalse(permitsFinnishProductCatalog(newCountrySnapshot("","waterproofing")))
         assertTrue(permitsFinnishProductCatalog(newCountrySnapshot("FI","waterproofing")))
@@ -151,7 +151,7 @@ class CountryProfileTest {
         val primer=MaterialEntry(category="Pohjuste (primer)")
         val seam=MaterialEntry(category="Läpivientien tiivistysmassa")
         val rows=listOf(membrane,mount,primer,seam)
-        assertEquals(2,localWetOptions(se,rows,membrane).size)
+        assertEquals(swedishFoils+SWEDISH_SCHOENOX_WSF,localWetOptions(se,rows,membrane))
         assertTrue(localWetOptions(se,rows,primer).isEmpty())
         assertFalse("Kiilto M1000 ECO" in localWetOptions(se,rows,seam))
         assertFalse("Kiilto K2" in localWetOptions(se,rows,seam))
@@ -474,7 +474,7 @@ class CountryProfileTest {
         val primer=MaterialEntry(category="Pohjuste (primer)")
         val drain=MaterialEntry(category="Kaivolaippa / lattiakaivovahvike")
         val glue=MaterialEntry(category="Kiinnityslaasti")
-        assertEquals(listOf(DANISH_KERAFIBER_NAME),localWetOptions(dk,listOf(wall),wall))
+        assertEquals(listOf(DANISH_KERAFIBER_NAME)+danishArdexMembranes,localWetOptions(dk,listOf(wall),wall))
         assertEquals(listOf("Kiilto Pro Keraprimer","Kiilto Pro PrimerOne"),localWetOptions(dk,listOf(wall),primer))
         assertEquals(listOf("Kiilto Superfix DF","Kiilto Flexfix"),localWetOptions(dk,listOf(wall),glue))
         assertTrue(localWetOptions(dk,listOf(wall),drain).isEmpty())
@@ -493,7 +493,7 @@ class CountryProfileTest {
         assertTrue(localWetSourceForEntry(lv,listOf(lvWall),glue,"Kiilto Superfix DF").contains(LATVIAN_FIBERGUM))
         assertFalse(localWetSourceForEntry(lv,listOf(lvWall),glue,"Kiilto Superfix DF").contains(ESTONIAN_FIBERGUM))
         val historical=dk.copy(version="2026-12-03.4",references=dk.references.filterNot{it.url in listOf(DANISH_KERAFIBER,DANISH_KERAFIBER_SYSTEM)})
-        assertTrue(localWetOptions(historical,listOf(wall),wall).isEmpty())
+        assertEquals(danishArdexMembranes,localWetOptions(historical,listOf(wall),wall))
         assertFalse(hasDanishKerafiber(newCountrySnapshot("DK","fire")))
         assertFalse(hasLatvianFibergum(newCountrySnapshot("LV","moisture")))
         assertTrue(dk.references.single{it.url==DANISH_KERAFIBER}.notes.keys.containsAll(AppLanguage.supported))
@@ -546,6 +546,57 @@ class CountryProfileTest {
         val report=InspectionReport(countryProfile=pl,materials=listOf(floor.copy(localCatalogSource=localWetSource(pl,floor.productName))))
         val json=Json{ignoreUnknownKeys=true;encodeDefaults=true}
         val temp=java.nio.file.Files.createTempDirectory("pl-weber-zip").toFile()
+        try{
+            val root=File(temp,"files").apply{mkdirs()}
+            val restored=File(temp,"restored").apply{mkdirs()}
+            val path="reports/${report.id}.json"
+            File(root,path).apply{parentFile!!.mkdirs();writeText(json.encodeToString(report))}
+            val zip=File(temp,"backup.zip")
+            writeBackupArchive(root,zip);extractBackup(zip.inputStream(),restored)
+            assertEquals(report,json.decodeFromString<InspectionReport>(File(restored,path).readText()))
+        }finally{temp.deleteRecursively()}
+    }
+
+    @Test fun danishArdexAndSwedishSchoenoxUseLocalSystemEvidence(){
+        val dk=newCountrySnapshot("DK","waterproofing")
+        val se=newCountrySnapshot("SE","waterproofing")
+        val s1=MaterialEntry(category="Vedeneriste",surface="Seinä",manufacturer="ARDEX",productName=danishArdexMembranes.first())
+        val floor=s1.copy(id="floor",surface="Lattia",productName=danishArdexMembranes.last())
+        val glue=MaterialEntry(category="Kiinnityslaasti")
+        val drain=MaterialEntry(category="Kaivolaippa / lattiakaivovahvike")
+        val primer=MaterialEntry(category="Pohjuste (primer)")
+        val mount=MaterialEntry(category=LOCAL_FOIL_ADHESIVE)
+        val kiilto=s1.copy(id="kiilto",manufacturer="Kiilto",productName=DANISH_KERAFIBER_NAME)
+        assertTrue(hasDanishArdex(dk))
+        assertEquals("ARDEX",localWetProductManufacturer(dk,"ARDEX STA"))
+        assertEquals(listOf("ARDEX P 51"),localWetOptions(dk,listOf(s1),primer))
+        assertTrue(localWetOptions(dk,listOf(s1),drain).isEmpty())
+        assertEquals(listOf("ARDEX STA"),localWetOptions(dk,listOf(floor),drain))
+        assertTrue(localWetOptions(dk,listOf(s1,floor),glue).isEmpty())
+        assertTrue(localWetOptions(dk,listOf(s1,kiilto),glue).isEmpty())
+        assertFalse("ARDEX X 78" in localWetOptions(dk,listOf(s1),glue))
+        assertTrue("ARDEX X 78" in localWetOptions(dk,listOf(floor),glue))
+        assertTrue(localWetSourceForEntry(dk,listOf(floor),glue,"ARDEX X 78").contains(DANISH_ARDEX_89))
+        assertFalse(localWetSourceForEntry(dk,listOf(floor),glue,"ARDEX X 78").contains(DANISH_ARDEX_S1))
+        val oldDk=dk.copy(version="2026-12-03.6",references=dk.references.filterNot{it.url in listOf(DANISH_ARDEX_S1,DANISH_ARDEX_89,DANISH_ARDEX_STA,DANISH_ARDEX_SK12)})
+        assertEquals(listOf(DANISH_KERAFIBER_NAME),localWetOptions(oldDk,listOf(s1),s1))
+        val foil=s1.copy(manufacturer="Schönox",productName=SWEDISH_SCHOENOX_WSF)
+        assertEquals("Schönox",localWetProductManufacturer(se,"WetStop C Rörmanschett"))
+        assertEquals(listOf(SWEDISH_SCHOENOX_MOUNT),localWetOptions(se,listOf(foil),mount))
+        assertFalse("SCHÖNOX WSA" in localWetOptions(se,listOf(foil),mount))
+        assertFalse("SCHÖNOX HA" in localWetOptions(se,listOf(foil),mount))
+        assertTrue(localWetOptions(se,listOf(foil),drain).isEmpty())
+        assertTrue("SCHÖNOX Q12" in localWetOptions(se,listOf(foil),glue))
+        assertTrue(localWetOptions(se,listOf(foil,kiilto.copy(productName=swedishFoils.first())),glue).isEmpty())
+        assertTrue(localWetReviewNeeded(InspectionReport(countryProfile=se,materials=listOf(foil))))
+        val oldSe=se.copy(version="2026-12-03.6",references=se.references.filterNot{it.url in listOf(SWEDISH_SCHOENOX_GUIDE,SWEDISH_SCHOENOX_LIST)})
+        assertFalse(SWEDISH_SCHOENOX_WSF in localWetOptions(oldSe,listOf(foil),foil))
+        val source=localWetSourceForEntry(se,listOf(foil),mount,SWEDISH_SCHOENOX_MOUNT)
+        assertTrue(source.contains(SWEDISH_SCHOENOX_GUIDE))
+        assertFalse(source.contains(SWEDISH_FOIL_GUIDE))
+        val report=InspectionReport(countryProfile=se,materials=listOf(foil.copy(localCatalogSource=localWetSource(se,foil.productName)),mount.copy(manufacturer="Schönox",productName=SWEDISH_SCHOENOX_MOUNT,localCatalogSource=source)))
+        val json=Json{ignoreUnknownKeys=true;encodeDefaults=true}
+        val temp=java.nio.file.Files.createTempDirectory("se-schoenox-zip").toFile()
         try{
             val root=File(temp,"files").apply{mkdirs()}
             val restored=File(temp,"restored").apply{mkdirs()}
