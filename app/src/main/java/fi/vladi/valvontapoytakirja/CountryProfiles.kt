@@ -12,7 +12,7 @@ data class CountryProfileSnapshot(
     val references:List<CountryReference> = emptyList()
 )
 
-internal const val COUNTRY_PROFILE_VERSION="2026-12-03.4"
+internal const val COUNTRY_PROFILE_VERSION="2026-12-03.5"
 internal const val MANUAL_COUNTRY="ZZ"
 internal val europeanCountries="AL AD AM AT AZ BY BE BA BG HR CY CZ DK EE FI FR GE DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH TR UA GB VA".split(" ")
 private fun reference(title:String,url:String,vararg domains:String,kind:String="regulation",note:String="")=CountryReference(title,url,domains.toList(),kind,countryReferenceNotes[note].orEmpty()+pendingCountryReferenceNotes[note].orEmpty())
@@ -43,6 +43,8 @@ private val referenceCatalog=mapOf(
         reference("RBK · Fuktmätningsmanual · Betong & Golvavjämning · version 7 / 7:2","https://www.rbk.nu/ladda-ned/fuktmatningsmanual__36","moisture",kind="guidance"),
         reference("RBK · Flik 28 · 7:2 · 2026-09-01 · correction, uncertainty and final value","https://www.rbk.nu/UserFiles/Fuktmatningsmanualen/Ver-72/Flik_28_ver_72.pdf","moisture",kind="guidance")),
     "NO" to listOf(
+        reference("SINTEF TG 2066 · webertec 822 · historical system; verify status and project documents","https://www.sintefcertification.no/product/download/3418","waterproofing",kind="manufacturer"),
+        reference("Weber NO · 822 · discontinued product archive; not a new selection","https://www.weber-norge.no/utgatte-produkter/webertec-822-smoremembran","waterproofing",kind="manufacturer"),
         reference("Mapei NO · Mapegum WPS · installation manual 05/2024","https://cdnmedia.mapei.com/docs/librariesprovider60/line-technical-documentation-documents/mapegum-wps-membrane-installation-instructions-0524-en.pdf?sfvrsn=ef2cc271_10","waterproofing",kind="manufacturer"),
         reference("SINTEF TG 20671 · Kiilto KeraPro · technical approval",NORWEGIAN_KIILTO_PDF,"waterproofing",kind="manufacturer"),
         reference("SINTEF TG 20958 · Schönox HA PRO · technical approval",NORWEGIAN_SCHOENOX_PDF,"waterproofing",kind="manufacturer"),
@@ -58,6 +60,8 @@ private val referenceCatalog=mapOf(
         reference("TEK17 § 13-14 · Byggfukt","https://www.dibk.no/regelverk/byggteknisk-forskrift-tek17/13/vi/13-14","moisture"),
         reference("TEK17 § 11-10 · Tekniske installasjoner","https://www.dibk.no/regelverk/byggteknisk-forskrift-tek17/11/iii/11-10","fire")),
     "DK" to listOf(
+        reference("Kiilto DK · Kerafiber · MK/TGA versus ETAG thickness",DANISH_KERAFIBER,"waterproofing",kind="manufacturer",note="dkKerafiber"),
+        reference("Kiilto DK · Kerafiber vådrumssystem",DANISH_KERAFIBER_SYSTEM,"waterproofing",kind="manufacturer"),
         reference("BR18 § 339 · Vådrum","https://www.bygningsreglementet.dk/Tekniske-bestemmelser/14/Krav/339","waterproofing",note="dkWet"),
         reference("BR18 · Fugt og vådrum","https://www.bygningsreglementet.dk/Tekniske-bestemmelser/14/Krav/?Layout=ShowAll","moisture"),
         reference("BR18 § 114 · Brandadskillende bygningsdele","https://www.bygningsreglementet.dk/Tekniske-bestemmelser/05/Krav/110_119","fire",note="dkFire")),
@@ -116,6 +120,8 @@ private val referenceCatalog=mapOf(
         reference("STR 2.05.13:2004 · Grindys · floor construction, not a measurement protocol","https://e-seimas.lrs.lt/portal/legalAct/lt/TAD/TAIS.230957","moisture"),
         reference("Gaisrinės saugos pagrindiniai reikalavimai · Nr. 1-338 · applicable edition","https://www.e-tar.lt/portal/lt/legalAct/TAR.61BD22D4FB5B/asr","fire")),
     "LV" to listOf(
+        reference("Kiilto LV · Fibergum · indoor tiled wet-area product data",LATVIAN_FIBERGUM,"waterproofing",kind="manufacturer",note="eeFibergum"),
+        reference("Kiilto LV · Fibergum sistēma",LATVIAN_FIBERGUM_SYSTEM,"waterproofing",kind="manufacturer"),
         reference("LBN 201-15 · Būvju ugunsdrošība · applicable edition","https://likumi.lv/ta/id/275006","fire"),
         reference("LBN 002-19 · Ēku norobežojošo konstrukciju siltumtehnika · envelope moisture and condensation only","https://likumi.lv/ta/id/307966","moisture")),
     "IE" to listOf(
