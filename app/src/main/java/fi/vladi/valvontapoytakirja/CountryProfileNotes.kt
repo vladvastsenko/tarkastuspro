@@ -1,6 +1,22 @@
 package fi.vladi.valvontapoytakirja
 // Short authored summaries of open regulations. Snapshots retain the original translations.
 internal val countryReferenceNotes=mapOf(
+    "plWeberScope" to mapOf(
+        "en" to "Weber PL: 822 for class I (shower tray); 824 or Superflex D3 for class II (walk-in). Verify actual exposure, substrate and drain; no automatic approval.",
+        "fi" to "Weber PL: 822 luokkaan I (suihkuallas); 824 tai Superflex D3 luokkaan II (esteetön suihku). Tarkista rasitus, alusta ja kaivo; ei automaattista hyväksyntää.",
+        "ru" to "Weber PL: 822 для класса I (душевой поддон); 824 или Superflex D3 для класса II (душ без поддона). Проверьте нагрузку, основание и трап; автоматического одобрения нет.",
+        "sv" to "Weber PL: 822 för klass I (duschkar); 824 eller Superflex D3 för klass II (dusch utan kar). Kontrollera belastning, underlag och brunn; inget automatiskt godkännande.",
+        "nb" to "Weber PL: 822 for klasse I (dusjkar); 824 eller Superflex D3 for klasse II (dusj uten kar). Kontroller belastning, underlag og sluk; ingen automatisk godkjenning.",
+        "da" to "Weber PL: 822 til klasse I (brusekar); 824 eller Superflex D3 til klasse II (bruser uden kar). Kontrollér belastning, underlag og afløb; ingen automatisk godkendelse.",
+        "et" to "Weber PL: 822 klassile I (dušialus); 824 või Superflex D3 klassile II (aluseta dušš). Kontrolli koormust, aluspinda ja trappi; automaatset heakskiitu ei ole.",
+        "lv" to "Weber PL: 822 I klasei (dušas paliktnis); 824 vai Superflex D3 II klasei (duša bez paliktņa). Pārbaudiet slodzi, pamatni un trapu; nav automātiska apstiprinājuma.",
+        "lt" to "Weber PL: 822 I klasei (dušo padėklas); 824 arba Superflex D3 II klasei (dušas be padėklo). Patikrinkite poveikį, pagrindą ir trapą; automatinio patvirtinimo nėra.",
+        "fr" to "Weber PL : 822 pour la classe I (receveur) ; 824 ou Superflex D3 pour la classe II (douche sans receveur). Vérifier exposition, support et siphon ; aucune approbation automatique.",
+        "es" to "Weber PL: 822 para clase I (plato de ducha); 824 o Superflex D3 para clase II (ducha sin plato). Verificar exposición, soporte y sumidero; sin aprobación automática.",
+        "it" to "Weber PL: 822 per classe I (piatto doccia); 824 o Superflex D3 per classe II (doccia senza piatto). Verificare esposizione, supporto e scarico; nessuna approvazione automatica.",
+        "de" to "Weber PL: 822 für Klasse I (Duschwanne); 824 oder Superflex D3 für Klasse II (bodengleiche Dusche). Beanspruchung, Untergrund und Ablauf prüfen; keine automatische Freigabe.",
+        "pl" to "Weber PL: 822 dla klasy I (brodzik); 824 lub Superflex D3 dla klasy II (natrysk bez brodzika). Sprawdzić obciążenie wodą, podłoże i wpust; bez automatycznej akceptacji."
+    ),
     "dkKerafiber" to mapOf(
         "en" to "DK: MK/TGA requires ≥1.0 mm dry film on walls and floors. ETAG values (0.4/0.5 mm) are different; do not use them as MK/TGA limits. Concrete <90% RH; verify current approval and drain.",
         "fi" to "DK: MK/TGA edellyttää ≥1,0 mm kuivakalvoa seinillä ja lattioilla. ETAG-arvot (0,4/0,5 mm) eivät ole MK/TGA-rajoja. Betoni <90 % RH; tarkista voimassa oleva hyväksyntä ja kaivo.",
