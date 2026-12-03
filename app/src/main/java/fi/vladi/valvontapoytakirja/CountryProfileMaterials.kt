@@ -392,9 +392,56 @@ private fun polishWeberSource(name:String,membrane:String?)=when(membrane){
     "webertec Superflex D3"->"Weber PL · $name · $POLISH_WEBER_D3 · $POLISH_WEBER_828 · $POLISH_WEBER_GUIDE"
     else->"Weber PL · $name · $POLISH_WEBER_GUIDE"
 }
+// Danish ARDEX July 2026 TDS, printed pp. 90–91 and 98–99.
+internal const val DANISH_ARDEX_S1="https://ardex.dk/wp-content/uploads/2023/02/S1KPLUS.pdf"
+internal const val DANISH_ARDEX_89="https://ardex.dk/wp-content/uploads/2019/03/8_9.pdf"
+internal const val DANISH_ARDEX_STA="https://ardex.dk/produkt/ardex-sta/"
+internal const val DANISH_ARDEX_SK12="https://ardex.dk/produkt/ardex-sk-12-tricom/"
+internal val danishArdexMembranes=listOf("ARDEX S 1-K PLUS","ARDEX 8+9")
+internal fun hasDanishArdex(profile:CountryProfileSnapshot?)=profile?.countryCode=="DK" &&
+    listOf(DANISH_ARDEX_S1,DANISH_ARDEX_89,DANISH_ARDEX_STA,DANISH_ARDEX_SK12).all{url->profile.references.any{it.url==url}}
+private fun danishArdexOptions(materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
+    val category=entry.category.trim().lowercase(java.util.Locale.ROOT)
+    val selected=materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}
+    if(selected.isEmpty() || selected.any{it.manufacturer!="ARDEX" || it.productName !in danishArdexMembranes || it.surface !in listOf("Seinä","Lattia")})return emptyList()
+    val membrane=selected.map{it.productName}.distinct().singleOrNull()?:return emptyList()
+    val wall=selected.any{it.surface=="Seinä"}
+    val floor=selected.any{it.surface=="Lattia"}
+    if((!floor && (entry.surface=="Lattia" || category in listOf("lattiasaumaus","kaivolaippa / lattiakaivovahvike"))) ||
+        (!wall && (entry.surface=="Seinä" || category=="seinäsaumaus")))return emptyList()
+    val s1=membrane==danishArdexMembranes.first()
+    return when(category){
+        "pohjuste (primer)"->if(s1)listOf("ARDEX P 51","ARDEX P2D")else emptyList()
+        "nurkkavahvike / vahvikenauha"->listOf("ARDEX SK 12 TRICOM","ARDEX SFB 10")
+        "kaivolaippa / lattiakaivovahvike"->if(floor)listOf("ARDEX STA")else emptyList()
+        "läpivientien tiivistysmassa"->listOf(membrane)
+        "kiinnityslaasti"->listOf("ARDEX X 77","ARDEX X 77 W","ARDEX X 77 S","ARDEX X 90","ARDEX X 32","ARDEX S 48")+
+            (if(floor && entry.surface!="Seinä")listOf("ARDEX X 78")else emptyList())
+        "seinäsaumaus","lattiasaumaus"->if(s1)listOf("ARDEX WA","ARDEX RG 12")else emptyList()
+        else->emptyList()
+    }
+}
+private fun danishMultiSystemOptions(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
+    if(entry.category.trim().equals("Vedeneriste",true))return if(entry.surface in listOf("Seinä","Lattia"))
+        (if(hasDanishKerafiber(profile))listOf(DANISH_KERAFIBER_NAME)else emptyList())+
+        (if(hasDanishArdex(profile))danishArdexMembranes else emptyList())else emptyList()
+    val selected=materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}
+    return when{
+        selected.isEmpty()->emptyList()
+        hasDanishArdex(profile) && selected.all{it.manufacturer=="ARDEX"}->danishArdexOptions(materials,entry)
+        hasDanishKerafiber(profile) && selected.all{it.manufacturer=="Kiilto"}->localNordicBalticKiiltoOptions(profile,materials,entry)
+        else->emptyList()
+    }
+}
+private fun danishArdexSource(name:String,membrane:String?)="ARDEX DK · $name · TDS 07/2026 · "+(when(membrane){
+    danishArdexMembranes.first()->DANISH_ARDEX_S1
+    danishArdexMembranes.last()->DANISH_ARDEX_89
+    else->"$DANISH_ARDEX_S1 · $DANISH_ARDEX_89"
+})+" · $DANISH_ARDEX_STA · $DANISH_ARDEX_SK12"
 internal fun localWetManufacturer(profile:CountryProfileSnapshot?):String=when{
     hasSwedishWetCatalog(profile)->"Kiilto"
     hasDanishKerafiber(profile) || hasLatvianFibergum(profile) || hasLithuanianFibergum(profile)->"Kiilto"
+    hasDanishArdex(profile)->"ARDEX"
     hasPolishWeber(profile)->"Weber"
     hasGermanWetCatalog(profile)->"ARDEX"
     hasGermanMapei(profile)->"Mapei"
@@ -407,6 +454,7 @@ internal fun localWetManufacturer(profile:CountryProfileSnapshot?):String=when{
 }
 internal fun hasLocalWetCatalog(profile:CountryProfileSnapshot?)=localWetManufacturer(profile).isNotBlank() || hasGermanWeber(profile) || hasGermanWeberFoil(profile) || hasGermanSchoenox(profile) || hasGermanSchoenoxFoil(profile)
 internal fun localWetProductManufacturer(profile:CountryProfileSnapshot?,name:String):String=when{
+    hasDanishArdex(profile) && name.startsWith("ARDEX ")->"ARDEX"
     hasGermanMapei(profile) && germanMapeiProduct(name)->"Mapei"
     norwegianSystemForProduct(profile,name)!=null->norwegianSystemForProduct(profile,name)!!.maker
     (hasGermanWeber(profile) || hasGermanWeberFoil(profile)) && name.startsWith("weber.") -> "Weber"
@@ -473,7 +521,8 @@ private fun germanWetOptions(materials:List<MaterialEntry>,entry:MaterialEntry):
 internal fun localWetOptions(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
     if(profile?.countryCode=="DE" && hasLocalWetCatalog(profile))return germanMultiSystemOptions(profile,materials,entry)
     if(hasEstonianWetCatalog(profile) || hasEstonianKeramix(profile))return estonianMultiSystemOptions(profile,materials,entry)
-    if(hasDanishKerafiber(profile) || hasLatvianFibergum(profile) || hasLithuanianFibergum(profile))return localNordicBalticKiiltoOptions(profile,materials,entry)
+    if(hasDanishKerafiber(profile) || hasDanishArdex(profile))return danishMultiSystemOptions(profile,materials,entry)
+    if(hasLatvianFibergum(profile) || hasLithuanianFibergum(profile))return localNordicBalticKiiltoOptions(profile,materials,entry)
     if(hasPolishWeber(profile))return polishWeberOptions(materials,entry)
     if(hasBritishWpc(profile))return britishWpcOptions(materials,entry)
     if(hasFrenchWeber(profile))return frenchWeberOptions(materials,entry)
@@ -508,7 +557,8 @@ internal fun localWetOptions(profile:CountryProfileSnapshot?,materials:List<Mate
 }
 internal fun localWetSource(name:String)="Kiilto KeraSafe+ / Pro KeraSafe Project · 2026-05 · pp. 13–16 · $name · $SWEDISH_FOIL_GUIDE"
 internal fun localWetSource(profile:CountryProfileSnapshot?,name:String):String =
-    if(hasDanishKerafiber(profile))"Kiilto DK · $name · $DANISH_KERAFIBER · $DANISH_KERAFIBER_SYSTEM"
+    if(hasDanishArdex(profile) && name.startsWith("ARDEX "))danishArdexSource(name,name)
+    else if(hasDanishKerafiber(profile))"Kiilto DK · $name · $DANISH_KERAFIBER · $DANISH_KERAFIBER_SYSTEM"
     else if(hasLatvianFibergum(profile))"Kiilto LV · $name · $LATVIAN_FIBERGUM · $LATVIAN_FIBERGUM_SYSTEM"
     else if(hasLithuanianFibergum(profile))"Kiilto LT · $name · $LITHUANIAN_FIBERGUM · $LITHUANIAN_FIBERGUM_SYSTEM"
     else if(hasPolishWeber(profile))polishWeberSource(name,name)
@@ -529,6 +579,7 @@ internal fun localWetSource(profile:CountryProfileSnapshot?,name:String):String 
     else localWetSource(name)
 internal fun localWetSourceForEntry(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry,name:String):String {
     val system=if(entry.category.equals("Vedeneriste",true))name else materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}.map{it.productName}.distinct().singleOrNull()
+    if(hasDanishArdex(profile) && system in danishArdexMembranes)return danishArdexSource(name,system)
     if(hasPolishWeber(profile))return polishWeberSource(name,system)
     if(system==GERMAN_MAPEI_MEMBRANE && hasGermanMapei(profile))return germanMapeiSource(name)
     if(system==GERMAN_WEBER_FOIL && hasGermanWeberFoil(profile))return germanWeberFoilSource(name)
@@ -570,6 +621,8 @@ internal fun localWetReviewNeeded(report:InspectionReport):Boolean {
     val maker=known.first().manufacturer
     // Polish exposure class and exact drain/transition still require documented review.
     if(hasPolishWeber(report.countryProfile))return true
+    // Substrate, exposure and exact drain still require documented review.
+    if(hasDanishArdex(report.countryProfile) && maker=="ARDEX")return true
     if(known.any{it.productName in germanSchoenoxFoils} && (known.any{it.productName !in germanSchoenoxFoils} || entries.none{it.category==LOCAL_FOIL_ADHESIVE && it.manufacturer=="Schönox" && it.productName=="SCHÖNOX iFIX"}))return true
     if(known.any{it.productName==GERMAN_WEBER_FOIL} && (known.any{it.productName!=GERMAN_WEBER_FOIL} || entries.none{it.category==LOCAL_FOIL_ADHESIVE && it.manufacturer=="Weber" && it.productName=="weber.tec 824"}))return true
     if(report.countryProfile?.countryCode in listOf("NO","EE") && known.map{it.productName}.distinct().size>1)return true
