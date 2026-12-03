@@ -1,7 +1,7 @@
 package fi.vladi.valvontapoytakirja
 
 import fi.vladi.tarkastuspoytakirja.model.PdfPhotoLayout
-import fi.vladi.tarkastuspoytakirja.model.InspectionReport
+import fi.vladi.valvontapoytakirja.model.InspectionReport
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -39,8 +39,8 @@ class PdfPhotoLayoutTest {
         }
     }
 
-    @Test fun oldReportsAndInvalidChoicesUseFourPhotos() {
-        assertEquals(4, InspectionReport().photosPerPdfPage)
+    @Test fun oldProReportsRetainNinePhotosAndSharedGeometryFallbackIsFour() {
+        assertEquals(9, InspectionReport().photosPerPdfPage)
         assertEquals(4, PdfPhotoLayout.forCount(-1).capacity)
         assertEquals(4, PdfPhotoLayout.forCount(100).capacity)
     }
