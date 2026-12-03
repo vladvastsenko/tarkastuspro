@@ -12,7 +12,7 @@ data class CountryProfileSnapshot(
     val references:List<CountryReference> = emptyList()
 )
 
-internal const val COUNTRY_PROFILE_VERSION="2026-12-03.5"
+internal const val COUNTRY_PROFILE_VERSION="2026-12-03.6"
 internal const val MANUAL_COUNTRY="ZZ"
 internal val europeanCountries="AL AD AM AT AZ BY BE BA BG HR CY CZ DK EE FI FR GE DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH TR UA GB VA".split(" ")
 private fun reference(title:String,url:String,vararg domains:String,kind:String="regulation",note:String="")=CountryReference(title,url,domains.toList(),kind,countryReferenceNotes[note].orEmpty()+pendingCountryReferenceNotes[note].orEmpty())
@@ -103,6 +103,12 @@ private val referenceCatalog=mapOf(
         reference("CTE · RD 314/2006 · DB HS 1 (ámbito de aplicación)","https://www.boe.es/buscar/act.php?id=BOE-A-2006-5515","waterproofing","moisture"),
         reference("CTE · RD 314/2006 · DB SI","https://www.boe.es/buscar/act.php?id=BOE-A-2006-5515","fire")),
     "PL" to listOf(
+        reference("Weber PL · klasy obciążenia wilgocią I / II · manufacturer application guide",POLISH_WEBER_GUIDE,"waterproofing",kind="manufacturer",note="plWeberScope"),
+        reference("Weber PL · system układania płytek · 822",POLISH_WEBER_ASSEMBLY,"waterproofing",kind="manufacturer"),
+        reference("Weber PL · weber.tec 822",POLISH_WEBER_822,"waterproofing",kind="manufacturer"),
+        reference("Weber PL · weber.tec 824",POLISH_WEBER_824,"waterproofing",kind="manufacturer"),
+        reference("Weber PL · webertec Superflex D3",POLISH_WEBER_D3,"waterproofing",kind="manufacturer"),
+        reference("Weber PL · weber.tec 828 DB 75 / 150",POLISH_WEBER_828,"waterproofing",kind="manufacturer"),
         reference("Warunki techniczne · Dz.U. 2022 poz. 1225 · sprawdź zmiany i przepisy przejściowe","https://eli.gov.pl/eli/DU/2022/1225/ogl","waterproofing","fire","moisture"),
         reference("Warunki techniczne · Dz.U. 2026 poz. 1579 · sprawdź daty i zakres stosowania","https://eli.gov.pl/eli/DU/2026/1579/ogl","waterproofing","fire","moisture")),
     "NL" to listOf(
@@ -116,10 +122,13 @@ private val referenceCatalog=mapOf(
         reference("England ONLY · Approved Document B · check jurisdiction and applicable edition","https://www.gov.uk/government/publications/fire-safety-approved-document-b","fire",kind="guidance"),
         reference("Tramex MRH III · RH Hood Method · instrument guidance","https://tramexmeters.com/perch/resources/downloads/user-guides/mrh3-online-user-guide.pdf","moisture",kind="manufacturer")),
     "LT" to listOf(
+        reference("Kiilto LT · Fibergum · indoor tiled wet-area product data",LITHUANIAN_FIBERGUM,"waterproofing",kind="manufacturer",note="eeFibergum"),
+        reference("Kiilto LT · Fibergum sistema",LITHUANIAN_FIBERGUM_SYSTEM,"waterproofing",kind="manufacturer"),
         reference("STR 2.05.13:2004 · Statinių konstrukcijos. Grindys · VII skyrius (floor waterproofing only)","https://e-seimas.lrs.lt/portal/legalAct/lt/TAD/TAIS.230957","waterproofing"),
         reference("STR 2.05.13:2004 · Grindys · floor construction, not a measurement protocol","https://e-seimas.lrs.lt/portal/legalAct/lt/TAD/TAIS.230957","moisture"),
         reference("Gaisrinės saugos pagrindiniai reikalavimai · Nr. 1-338 · applicable edition","https://www.e-tar.lt/portal/lt/legalAct/TAR.61BD22D4FB5B/asr","fire")),
     "LV" to listOf(
+        reference("LBN 221-15 · 226–228 · shower room drainage and slope; apartment bathroom drain exception; check scope","https://likumi.lv/ta/id/275001","waterproofing"),
         reference("Kiilto LV · Fibergum · indoor tiled wet-area product data",LATVIAN_FIBERGUM,"waterproofing",kind="manufacturer",note="eeFibergum"),
         reference("Kiilto LV · Fibergum sistēma",LATVIAN_FIBERGUM_SYSTEM,"waterproofing",kind="manufacturer"),
         reference("LBN 201-15 · Būvju ugunsdrošība · applicable edition","https://likumi.lv/ta/id/275006","fire"),
