@@ -107,13 +107,17 @@ internal fun CustomSignature(images: List<String>, store: CustomStore, onImages:
     if (images.isNotEmpty()) TextButton(onClick = { strokes = emptyList(); onImages(emptyList()) }) { Text(l[17]) }
 }
 @Composable
-internal fun CustomPhotos(images: List<String>, store: CustomStore, onImages: (List<String>)->Unit, onError: ()->Unit, l: List<String>, onImport: (Boolean)->Unit) {
+internal fun CustomPhotos(images: List<String>, store: CustomStore, onImages: (List<String>)->Unit, onError: ()->Unit, l: List<String>, onImport: (Boolean)->Unit,
+    captionFor: ((String)->String)? = null, onCaption: ((String,String)->Unit)? = null,
+    onReplace: ((String,String)->Unit)? = null) {
     val context = LocalContext.current
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
     val latestImages by rememberUpdatedState(images)
     val latestOnImages by rememberUpdatedState(onImages)
     val scope = rememberCoroutineScope()
     var importing by remember { mutableStateOf(false) }
+    var editingPhoto by remember { mutableStateOf<String?>(null) }
+    val latestReplace by rememberUpdatedState(onReplace)
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
         if (uris.isNotEmpty() && !importing) {
             importing = true
@@ -147,15 +151,15 @@ internal fun CustomPhotos(images: List<String>, store: CustomStore, onImages: (L
             finally { file?.delete(); pending = null; importing = false; onImport(false) }
         }
     }
-    Row {
-        OutlinedButton(enabled = !importing, onClick = { gallery.launch("image/*") }) { Text(l[21]) }
-        OutlinedButton(enabled = !importing, onClick = {
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(enabled = !importing, onClick = { gallery.launch("image/*") },modifier=Modifier.weight(1f)) { Text(androidx.compose.ui.res.stringResource(R.string.ui_gallery)) }
+        OutlinedButton(enabled = !importing, modifier=Modifier.weight(1f), onClick = {
             runCatching {
                 val file = File.createTempFile("custom_camera_",".jpg",context.cacheDir)
                 pending = file.path
                 camera.launch(FileProvider.getUriForFile(context,context.packageName+".fileprovider",file))
             }.onFailure { pending?.let { File(it).delete() }; pending = null; onError() }
-        }) { Text("📷") }
+        }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_camera)) }
     }
     if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
     var page by rememberSaveable { mutableStateOf(0) }
@@ -168,7 +172,32 @@ internal fun CustomPhotos(images: List<String>, store: CustomStore, onImages: (L
     }
     images.drop(visiblePage * 8).take(8).forEachIndexed { localIndex,name -> key(name) {
         val i = visiblePage * 8 + localIndex
-        CustomPreview(name,store)
-        TextButton(enabled = !importing, onClick = { onImages(images.filterIndexed { index,_ -> index != i }) }) { Text(l[17]+" "+(i+1)) }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                CustomPreview(name,store)
+                if(captionFor!=null && onCaption!=null)OutlinedTextField(captionFor(name),{onCaption(name,it)},
+                    label={Text(androidx.compose.ui.res.stringResource(R.string.loc_comment))},modifier=Modifier.fillMaxWidth(),minLines=2)
+                OutlinedButton(enabled=!importing,onClick={editingPhoto=name;onImport(true)},modifier=Modifier.fillMaxWidth()){
+                    Text(androidx.compose.ui.res.stringResource(fi.vladi.tarkastuspoytakirja.R.string.loc3_photo_edit_title))
+                }
+                TextButton(enabled = !importing, onClick = { onImages(images.filterIndexed { index,_ -> index != i }) }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_remove_photo)) }
+            }
+        }
     } }
+    editingPhoto?.let { name ->
+        val source=store.image(name)
+        val target=remember(name){store.image(customId()+".png")}
+        fun closeEditor(){editingPhoto=null;onImport(false)}
+        androidx.compose.ui.window.Dialog(onDismissRequest={closeEditor()},properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)){
+            Surface(Modifier.fillMaxSize()){
+                fi.vladi.tarkastuspoytakirja.PhotoMarkupEditor(
+                    photo=fi.vladi.tarkastuspoytakirja.model.ReportPhoto(id=name,filePath=source.absolutePath),
+                    outputFileOverride=target,controlsAboveImage=true,onCancel={closeEditor()},onSave={
+                        if(latestReplace!=null)latestReplace?.invoke(name,target.name)
+                        else latestOnImages(latestImages.map{old->if(old==name)target.name else old})
+                        closeEditor()
+                    })
+            }
+        }
+    }
 }

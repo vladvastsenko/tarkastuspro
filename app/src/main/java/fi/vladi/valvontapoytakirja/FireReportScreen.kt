@@ -377,7 +377,10 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                             Text(label)
                                             CustomPhotos(d.attachments[f.id].orEmpty(),store,{ names ->
                                                 update { it.copy(attachments = it.attachments + (f.id to names)) }
-                                            },{ message = common[24] },common,{ started -> imports = (imports + if (started) 1 else -1).coerceAtLeast(0) })
+                                            },{ message = common[24] },common,{ started -> imports = (imports + if (started) 1 else -1).coerceAtLeast(0) },
+                                                captionFor={name->proPhotoCaption(d,f.id,name)},
+                                                onCaption={name,caption->update{setProPhotoCaption(it,f.id,name,caption)}},
+                                                onReplace={old,new->update{replaceProPhoto(it,f.id,old,new)}})
                                         }
                                         f.kind == CustomKind.SIGNATURE -> {
                                             Text(label)

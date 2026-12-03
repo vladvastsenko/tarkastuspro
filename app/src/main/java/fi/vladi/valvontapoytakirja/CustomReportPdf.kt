@@ -121,17 +121,23 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
         val width = (595f-2*margin-gap*(cols-1))/cols
         val legacyHeight = (716f-gap*(rows-1))/rows
         val title = f.label.ifBlank { labels[25+f.kind.ordinal] }
+        val hasCaptions=names.any{proPhotoCaption(report,f.id,it).isNotBlank()}
         fun drawRow(row:List<String>, height:Float) {
             row.forEachIndexed { index,name ->
                 val file = store.image(name)
                 val bitmap = decodeCustomImage(file,1600) ?: error("Unreadable image")
                 try {
-                    val scale = minOf(width/bitmap.width,height/bitmap.height)
+                    val imageHeight=(height-if(hasCaptions)16f else 0f).coerceAtLeast(1f)
+                    val scale = minOf(width/bitmap.width,imageHeight/bitmap.height)
                     val w = bitmap.width*scale
                     val h = bitmap.height*scale
                     val x = margin+index*(width+gap)+(width-w)/2
-                    val top = y+(height-h)/2
+                    val top = y+(imageHeight-h)/2
                     page.canvas.drawBitmap(bitmap,null,RectF(x,top,x+w,top+h),paint)
+                    if(hasCaptions){
+                        paint.textSize=9f;paint.typeface=Typeface.DEFAULT
+                        page.canvas.drawText("#"+(names.indexOf(name)+1),margin+index*(width+gap),y+height-3f,paint)
+                    }
                 } finally { bitmap.recycle() }
             }
             y += height+gap
@@ -153,6 +159,13 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
             for((index,row) in names.chunked(cols).withIndex()){
                 if(y+legacyHeight>790.01f){newPage();line(title,true)}
                 drawRow(row,legacyHeight)
+            }
+        }
+        if(hasCaptions){
+            resumeText()
+            line(title,true)
+            names.forEachIndexed{index,name->
+                proPhotoCaption(report,f.id,name).takeIf{it.isNotBlank()}?.let{line("#"+(index+1)+" · "+it)}
             }
         }
     }

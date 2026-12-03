@@ -292,7 +292,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                         if(expanded==p.id){
                             PlanPinButton(d.id,n,moisturePin(d,p.id),d.planPages,moisturePins(d),root="custom_reports"){pin->update{moistureWithPin(it,p.id,pin)}}
                             for(k in moisturePointFields){
-                                if(k=="photos"){Text(l.getValue(k));CustomPhotos(d.attachments[moistureId(p.id,k)].orEmpty(),store,{names->update{it.copy(attachments=it.attachments+(moistureId(p.id,k) to names))}},{message=common[24]},common,{started->imports=(imports+if(started)1 else -1).coerceAtLeast(0)})}
+                                if(k=="photos"){Text(l.getValue(k));CustomPhotos(d.attachments[moistureId(p.id,k)].orEmpty(),store,{names->update{it.copy(attachments=it.attachments+(moistureId(p.id,k) to names))}},{message=common[24]},common,{started->imports=(imports+if(started)1 else -1).coerceAtLeast(0)},captionFor={name->proPhotoCaption(d,moistureId(p.id,k),name)},onCaption={name,caption->update{setProPhotoCaption(it,moistureId(p.id,k),name,caption)}},onReplace={old,new->update{replaceProPhoto(it,moistureId(p.id,k),old,new)}})}
                                 else MoistureText(l.getValue(k),moistureValue(d,p.id,k),enabled,k){change(p.id,k,it)}
                             }
                             for(rr in moistureReadings(d,p.id))key(rr.id){
@@ -358,7 +358,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                             MoistureText(l.getValue(k),v,enabled,k,set)
                                             if(unit=="rh" && method!="hood" && permitsFinnishProductCatalog(d.countryProfile))moistureMaterialSources.forEach{(name,url)->TextButton(onClick={runCatching{uriHandler.openUri(url)}}){Text(name)}}
                                         }
-                                        "photos"->{Text(l.getValue(k));CustomPhotos(d.attachments[moistureId(id,k)].orEmpty(),store,{names->update{it.copy(attachments=it.attachments+(moistureId(id,k) to names))}},{message=common[24]},common,{started->imports=(imports+if(started)1 else -1).coerceAtLeast(0)})}
+                                        "photos"->{Text(l.getValue(k));CustomPhotos(d.attachments[moistureId(id,k)].orEmpty(),store,{names->update{it.copy(attachments=it.attachments+(moistureId(id,k) to names))}},{message=common[24]},common,{started->imports=(imports+if(started)1 else -1).coerceAtLeast(0)},captionFor={name->proPhotoCaption(d,moistureId(id,k),name)},onCaption={name,caption->update{setProPhotoCaption(it,moistureId(id,k),name,caption)}},onReplace={old,new->update{replaceProPhoto(it,moistureId(id,k),old,new)}})}
                                         else->MoistureText(fieldLabel,v,enabled,k,set)
                                     }
                                 }

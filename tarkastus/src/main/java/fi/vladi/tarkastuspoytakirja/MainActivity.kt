@@ -942,7 +942,7 @@ private fun PhotoCard(
 }
 
 @Composable
-internal fun PhotoMarkupEditor(
+fun PhotoMarkupEditor(
     photo: ReportPhoto,
     onCancel: () -> Unit,
     outputFileOverride: File? = null,

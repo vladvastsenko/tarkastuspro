@@ -945,7 +945,8 @@ private fun EditorScreen(
                 onCaptionChange = { caption ->
                     onChange(report.copy(photos = report.photos.map { if (it.id == photo.id) it.copy(caption = caption) else it }))
                 },
-                onDelete = { onDeletePhoto(photo.filePath) }
+                onDelete = { onDeletePhoto(photo.filePath) },
+                onMarked = { path -> onChange(report.copy(photos=report.photos.map{if(it.id==photo.id)it.copy(filePath=path)else it})) }
             )
         }
 
@@ -1221,8 +1222,10 @@ private fun MaterialCard(
 private fun PhotoCard(
     photo: ReportPhoto,
     onCaptionChange: (String) -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onMarked: (String) -> Unit
 ) {
+    var editing by remember(photo.id){mutableStateOf(false)}
     val bitmap = remember(photo.filePath) {
         BitmapFactory.decodeFile(photo.filePath)?.asImageBitmap()
     }
@@ -1239,7 +1242,18 @@ private fun PhotoCard(
                 Text(stringResource(R.string.loc4_image_failed, File(photo.filePath).name))
             }
             Field(stringResource(R.string.loc_comment), photo.caption, minLines = 2, onValueChange = onCaptionChange)
+            OutlinedButton(onClick={editing=true},modifier=Modifier.fillMaxWidth()){
+                Text(stringResource(fi.vladi.tarkastuspoytakirja.R.string.loc3_photo_edit_title))
+            }
             TextButton(onClick = onDelete) { Text(stringResource(R.string.ui_remove_photo)) }
+        }
+    }
+    if(editing)androidx.compose.ui.window.Dialog(onDismissRequest={editing=false},
+        properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)){
+        Surface(Modifier.fillMaxSize()){
+            fi.vladi.tarkastuspoytakirja.PhotoMarkupEditor(
+                photo=fi.vladi.tarkastuspoytakirja.model.ReportPhoto(id=photo.id,filePath=photo.filePath),
+                controlsAboveImage=true,onCancel={editing=false},onSave={path->onMarked(path);editing=false})
         }
     }
 }
