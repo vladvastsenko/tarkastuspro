@@ -61,6 +61,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
     var busy by remember { mutableStateOf(false) }
     var search by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var pdfBusy by remember { mutableStateOf(false) }
+    var previewFile by remember { mutableStateOf<java.io.File?>(null) }
     var imports by remember { mutableIntStateOf(0) }
     var planWorking by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
@@ -149,7 +150,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
             finally { busy = false }
         }
     }
-    fun save(export: Boolean) {
+    fun save(export: Boolean, preview: Boolean = false) {
         if (busy || imports > 0 || planWorking) return
         val value = draft ?: return
         if (export && (missingFireEvidence(value) || value.template.sections.none(::isFireEntry))) {
@@ -162,11 +163,16 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
             return
         }
         busy = true
-        pdfBusy = export
+        pdfBusy = export || preview
         scope.launch {
             try {
-                persist(value)
-                if (export) {
+                if(!preview)persist(value)
+                if(preview){
+                    previewFile=withContext(Dispatchers.IO){
+                        validateFireReferences(value)
+                        generateCustomPdfFile(context,store,firePdfProjection(value),"palokatkopoytakirja_",firePins(value),includeSharedIdentity=false)
+                    }
+                }else if (export) {
                     val uri = withContext(Dispatchers.IO) {
                         validateFireReferences(value)
                         exportCustomPdf(context, store, firePdfProjection(value), "palokatkopoytakirja_", firePins(value), includeSharedIdentity = false)
@@ -178,12 +184,13 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                     }
                 } else message = common[23]
             } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-            catch (_: Exception) { message = if (export) fi.vladi.tarkastuspoytakirja.pdfProgressText(language).error else common[24] }
+            catch (_: Exception) { message = if (export || preview) fi.vladi.tarkastuspoytakirja.pdfProgressText(language).error else common[24] }
             finally { busy = false; pdfBusy = false }
         }
     }
     BackHandler { if (!pdfBusy) close() }
     if (pdfBusy) fi.vladi.tarkastuspoytakirja.PdfProgressDialog()
+    previewFile?.let{file->ProPdfPreviewDialog(file){previewFile=null}}
     templateName?.let { name ->
         AlertDialog(onDismissRequest = { templateName = null }, title = { Text(common[12]) },
             text = { OutlinedTextField(name,{ templateName = it },label = { Text(common[4]) }) },
@@ -287,6 +294,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
             }
         } else {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(enabled=!busy && imports==0 && !planWorking,modifier=Modifier.fillMaxWidth(),onClick={save(false,preview=true)}){Text(stringResource(R.string.ui_preview_pdf))}
                 FireChoice(stringResource(R.string.report_pdf_language), AppLanguage.flaggedLabel(d.pdfLanguage.ifBlank { language }),
                     AppLanguage.options.map { it.first to AppLanguage.flaggedLabel(it.first) }, !busy) { value ->
                     update { it.copy(pdfLanguage = value) }
@@ -440,6 +448,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
             }
             OutlinedButton(enabled = !busy && imports == 0 && !planWorking, modifier = Modifier.fillMaxWidth(),
                 onClick = { templateName = "" }) { Text(common[12]) }
+            OutlinedButton(enabled=!busy && imports==0 && !planWorking,modifier=Modifier.fillMaxWidth(),onClick={save(false,preview=true)}){Text(stringResource(R.string.ui_preview_pdf))}
             Button(enabled = !busy && imports == 0 && !planWorking, modifier = Modifier.fillMaxWidth(), onClick = { save(true) }) { Text(stringResource(R.string.ui_create_pdf)) }
         }
     }

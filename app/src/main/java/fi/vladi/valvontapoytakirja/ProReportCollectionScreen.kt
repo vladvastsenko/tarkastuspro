@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fi.vladi.tarkastuspoytakirja.AppLanguage
 import fi.vladi.tarkastuspoytakirja.PdfProgressDialog
@@ -33,6 +34,7 @@ internal fun ProReportCollectionScreen(onBack:()->Unit,reportListEffect:@Composa
     var selected by remember{mutableStateOf(emptyList<String>())}
     var expanded by remember{mutableStateOf(false)}
     var busy by remember{mutableStateOf(false)}
+    var previewFile by remember{mutableStateOf<java.io.File?>(null)}
     var message by remember{mutableStateOf("")}
     val candidates=selectedSite?.let{groups[it]}.orEmpty()
     val chosen=selected.mapNotNull{id->candidates.firstOrNull{it.id==id}}
@@ -41,7 +43,8 @@ internal fun ProReportCollectionScreen(onBack:()->Unit,reportListEffect:@Composa
         if(index>=0&&target in selected.indices)selected=selected.toMutableList().apply{add(target,removeAt(index))}
     }
     BackHandler{if(!busy)onBack()}
-    if(busy)PdfProgressDialog() else reportListEffect()
+    if(busy)PdfProgressDialog() else if(previewFile==null)reportListEffect()
+    previewFile?.let{file->ProPdfPreviewDialog(file){previewFile=null}}
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
         OutlinedButton(onClick=onBack,enabled=!busy){Text(l.back)}
         Text(l.bundle,style=MaterialTheme.typography.headlineSmall)
@@ -83,6 +86,18 @@ internal fun ProReportCollectionScreen(onBack:()->Unit,reportListEffect:@Composa
                     }
                 }
             }}
+            OutlinedButton(enabled=!busy&&chosen.isNotEmpty(),modifier=Modifier.fillMaxWidth(),onClick={
+                if(!busy && chosen.isNotEmpty()){
+                    val snapshot=chosen.toList()
+                    busy=true;message=""
+                    scope.launch{
+                        try{previewFile=withContext(Dispatchers.IO){buildProCollectionPdf(context,snapshot,language)}}
+                        catch(cancelled:CancellationException){throw cancelled}
+                        catch(error:Exception){message=error.localizedMessage?:pdfProgressText(language).error}
+                        finally{busy=false}
+                    }
+                }
+            }){Text(stringResource(R.string.ui_preview_pdf))}
             Button(enabled=!busy&&chosen.isNotEmpty(),modifier=Modifier.fillMaxWidth(),onClick={
                 if(busy||chosen.isEmpty())return@Button
                 val snapshot=chosen.toList()

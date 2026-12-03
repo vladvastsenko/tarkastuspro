@@ -10,7 +10,20 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
     filePrefix: String = "custom_", planPins: List<fi.vladi.tarkastuspoytakirja.plans.NumberedPlanPin> = emptyList(),
     includeSharedIdentity: Boolean = true, moistureCharts: List<Pair<String,MoistureTrend>> = emptyList()): android.net.Uri {
     require(filePrefix in setOf("custom_", "palokatkopoytakirja_", "kosteusraportti_"))
-    val settings = fi.vladi.valvontapoytakirja.data.ReportRepository(context).loadSettings()
+    val file=generateCustomPdfFile(context,store,report,filePrefix,planPins,includeSharedIdentity,moistureCharts)
+    try{
+        val uri=checkNotNull(SharedDocumentsArchive.archiveFile(context,file,"Raportit/PDF",filePrefix+report.id+"_"+java.util.UUID.randomUUID()+".pdf","application/pdf",overwrite=false))
+        if(file.isFile && file.length()>0L)fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess(context)
+        return uri
+    }finally{file.delete()}
+}
+
+/** Render a private cache file. Preview never archives or increments the PDF counter. */
+internal fun generateCustomPdfFile(context:Context,store:CustomStore,report:CustomDocument,
+    filePrefix:String="custom_",planPins:List<fi.vladi.tarkastuspoytakirja.plans.NumberedPlanPin> = emptyList(),
+    includeSharedIdentity:Boolean=true,moistureCharts:List<Pair<String,MoistureTrend>> = emptyList()):File{
+    require(filePrefix in setOf("custom_","palokatkopoytakirja_","kosteusraportti_"))
+    val settings=fi.vladi.valvontapoytakirja.data.ReportRepository(context).loadSettings()
     // Match Valvonta's first-page logo, last-page footer and page X/Y.
     val specialized=isFireDocument(report) || isMoistureReport(report)
     val total=if(specialized)PdfDocument().let{counting->
@@ -24,11 +37,10 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
         check(total==null || pages==total){"PDF page count changed between passes"}
         val file = File.createTempFile(filePrefix, ".pdf", context.cacheDir)
         try {
-            file.outputStream().use { pdf.writeTo(it) }
-            val uri = checkNotNull(SharedDocumentsArchive.archiveFile(context,file,"Raportit/PDF",filePrefix+report.id+"_"+java.util.UUID.randomUUID()+".pdf","application/pdf", overwrite = false))
-            if (file.isFile && file.length() > 0L) fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess(context)
-            return uri
-        } finally { file.delete() }
+            file.outputStream().use{pdf.writeTo(it)}
+            check(file.length()>0L)
+            return file
+        }catch(failure:Throwable){file.delete();throw failure}
     } finally { pdf.close() }
 }
 

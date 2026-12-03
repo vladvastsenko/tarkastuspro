@@ -15,7 +15,7 @@ import fi.vladi.valvontapoytakirja.model.SignatureStroke
 import java.io.File
 
 object ReportPdfGenerator {
-    fun generate(context: Context, report: InspectionReport, settings: AppSettings): File {
+    fun generate(context: Context, report: InspectionReport, settings: AppSettings, preview: Boolean = false): File {
         val selectedLanguage = report.pdfLanguage.ifBlank { fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context) }
         val snapshot = reportSettings(report, settings)
         val firstPass = render(context, report, snapshot, totalPages = null, language = selectedLanguage)
@@ -25,9 +25,13 @@ object ReportPdfGenerator {
         val finalPass = render(context, report, snapshot, totalPages, language = selectedLanguage)
         val document = finalPass.first
         val exportDirectory = File(context.cacheDir, "exports").apply { mkdirs() }
-        val output = File(exportDirectory, PdfFileNames.name(report.pdfLanguage.ifBlank { selectedLanguage }, "valvonta", report.siteAddress))
+        val output = if(preview)File.createTempFile("pro-preview-", ".pdf", context.cacheDir)
+        else File(exportDirectory, PdfFileNames.name(report.pdfLanguage.ifBlank { selectedLanguage }, "valvonta", report.siteAddress))
         try {
             AtomicPdfOutput.write(output) { document.writeTo(it) }
+        } catch(failure:Throwable){
+            if(preview)output.delete()
+            throw failure
         } finally {
             document.close()
         }

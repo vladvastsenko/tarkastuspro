@@ -129,6 +129,7 @@ internal fun ValvontaApp(
     val coroutineScope = rememberCoroutineScope()
     var pendingSaveJob by remember { mutableStateOf<Job?>(null) }
     var pdfBusy by remember { mutableStateOf(false) }
+    var previewFile by remember { mutableStateOf<File?>(null) }
     var pendingGalleryJob by remember { mutableStateOf<Job?>(null) }
     var pendingSettingsSaveJob by remember { mutableStateOf<Job?>(null) }
 
@@ -381,18 +382,8 @@ internal fun ValvontaApp(
                     try {
                     pendingGalleryJob?.join()
                     val latest = currentReport ?: active
-                    val pdf = withContext(Dispatchers.IO) {
-                        ReportPdfGenerator.generate(context, latest, appSettings)
-                    }
-                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", pdf)
-                    val viewIntent = Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(uri, "application/pdf")
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                    try {
-                        context.startActivity(viewIntent)
-                    } catch (_: android.content.ActivityNotFoundException) {
-                        android.widget.Toast.makeText(context, context.getString(R.string.ui_preview_unavailable), android.widget.Toast.LENGTH_LONG).show()
+                    previewFile = withContext(Dispatchers.IO) {
+                        ReportPdfGenerator.generate(context, latest, appSettings, preview=true)
                     }
                     } catch (cancelled: kotlinx.coroutines.CancellationException) {
                         throw cancelled
@@ -451,6 +442,7 @@ internal fun ValvontaApp(
         )
     }
     if (pdfBusy) fi.vladi.tarkastuspoytakirja.PdfProgressDialog()
+    previewFile?.let{file->ProPdfPreviewDialog(file){previewFile=null}}
 }
 
 @Composable
@@ -600,6 +592,7 @@ private fun EditorScreen(
             Spacer(Modifier.weight(1f))
             Button(onClick = onExport, enabled = !pdfBusy) { Text(stringResource(R.string.ui_create_pdf)) }
         }
+        OutlinedButton(onClick=onPreview,enabled=!pdfBusy,modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ui_preview_pdf))}
         ProPhotoCountChoice(report.photosPerPdfPage) { onChange(report.copy(photosPerPdfPage = it)) }
         Text(stringResource(R.string.loc2_pdf_title_valvonta), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.loc_fill), style = MaterialTheme.typography.bodySmall)
