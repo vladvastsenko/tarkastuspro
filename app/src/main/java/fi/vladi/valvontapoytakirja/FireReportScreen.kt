@@ -362,8 +362,8 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                         update { withFirePin(it,section.id,pin) }
                                     }
                                 }
-                                for (f in section.fields) key(f.id) {
-                                    if (fireFieldKey(f) == "rating" && d.values[f.id].isNullOrBlank()) return@key
+                                // Filter before entering the inline Compose key block: avoid non-local return bytecode.
+                                for (f in section.fields.filterNot { fireFieldKey(it) == "rating" && d.values[it.id].isNullOrBlank() }) key(f.id) {
                                     val field = fireFieldKey(f)
                                     val label = if (field == "signature") common[33] else l[field] ?: f.label
                                     val value = d.values[f.id].orEmpty()

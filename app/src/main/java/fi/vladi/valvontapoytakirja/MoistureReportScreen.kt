@@ -316,8 +316,8 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                 Text(l.getValue(moistureComparison(d,id)))
                                 if(method in rbkMethods)Text(l.getValue("rbkNotice"),style=MaterialTheme.typography.bodySmall)
                                 if(reading==id && moistureTimingIssue(d,id))Text(l.getValue("timeWarning"),style=MaterialTheme.typography.bodySmall)
-                                if(reading==id)for(k in moistureReadingFields)key(k){
-                                    if(!moistureFieldVisible(k,method,unit))return@key
+                                // Keep conditional field visibility outside the inline Compose key block.
+                                if(reading==id)for(k in moistureReadingFields.filter{moistureFieldVisible(it,method,unit)})key(k){
                                     val v=moistureValue(d,id,k);val set:(String)->Unit={change(id,k,it)}
                                     val fieldLabel=if(method in rbkMethods && k=="value")l.getValue("rbkFinal") else if(method in rbkMethods && k=="uncertainty")l.getValue(k)+" (% RH)" else if(k in listOf("value","limit","uncertainty") && method in listOf("carbide","hood","gravimetric"))l.getValue(k)+" ("+l[unit].orEmpty()+")" else l.getValue(k)
                                     when(k){

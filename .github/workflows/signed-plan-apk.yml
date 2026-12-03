@@ -159,3 +159,5 @@ jobs:
 # 2026-12-03: request signed developer APK for country profile 2026-12-03.7.
 
 # 2026-12-03: signed developer APK for Cloud parity, all three Pro editors and mixed site package.
+
+# Retry after removing non-local Compose key returns that D8 cannot encode.
