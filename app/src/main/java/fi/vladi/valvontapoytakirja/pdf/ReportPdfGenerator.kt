@@ -133,7 +133,7 @@ object ReportPdfGenerator {
             writer.field("Lattia – valmistajan vaatima menekki (kg/m² tai l/m²)", report.floorRequiredWaterproofingConsumptionPerM2)
             writer.field("Lattia – käytetty kokonaismäärä (kg tai l)", report.floorWaterproofingConsumptionLitres)
             if (report.waterproofingSpecSource.isNotBlank()) {
-                writer.field("Valmistajan tuotetietojen lähde", report.waterproofingSpecSource)
+                writer.field("Valmistajan tuotetietojen lähde", report.waterproofingSpecSource,wrapLongTokens=true)
             }
     
             writer.section("KUIVAKALVON PAKSUUS")

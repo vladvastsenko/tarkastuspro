@@ -909,12 +909,33 @@ private fun EditorScreen(
         SectionTitle(stringResource(R.string.loc2_areas))
         // Show evidence where the inspector records required values, without filling unverified limits.
         val technicalLanguage=AppLanguage.selected(LocalContext.current)
+        var pendingLocalSpec by remember(report.id,report.countryProfile){mutableStateOf<LocalWetReferenceValues?>(null)}
         report.materials.filter{it.category.equals("Vedeneriste",true)}.forEach{membrane->
             val evidence=localWetMembraneEvidence(report.countryProfile,report.materials,membrane)
             if(evidence.isNotEmpty()){
                 Text(membrane.productName+" · "+localizedMaterialValue(membrane.surface),fontWeight=FontWeight.SemiBold)
                 evidence.filter{it.notes.isNotEmpty()}.forEach{CountryEvidenceCard(it,technicalLanguage)}
+                localWetReferenceValues(report,membrane)?.let{spec->
+                    OutlinedButton(onClick={pendingLocalSpec=spec},modifier=Modifier.fillMaxWidth()){
+                        Text(moistureLabels(technicalLanguage).getValue("applyReference")+" · "+spec.minimumMm+" mm"+if(spec.consumption.isBlank())"" else " · "+spec.consumption)
+                    }
+                }
             }
+        }
+        pendingLocalSpec?.let{spec->
+            val words=countryWords(technicalLanguage)
+            AlertDialog(onDismissRequest={pendingLocalSpec=null},
+                title={Text(moistureLabels(technicalLanguage).getValue("applyReference"))},
+                text={
+                    Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                        Text(spec.product+" · "+localizedMaterialValue(spec.surface))
+                        Text(spec.minimumMm+" mm"+if(spec.consumption.isBlank())"" else " · "+spec.consumption)
+                        Text(words[3])
+                        CountryEvidenceCard(spec.reference,technicalLanguage)
+                    }
+                },
+                confirmButton={TextButton(onClick={pendingLocalSpec=null;onChange(applyLocalWetReferenceValues(report,spec))}){Text(words[7])}},
+                dismissButton={TextButton(onClick={pendingLocalSpec=null}){Text(words[8])}})
         }
         if (report.waterproofingSpecSource.isNotBlank()) {
             Text(

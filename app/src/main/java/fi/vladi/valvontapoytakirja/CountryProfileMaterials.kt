@@ -738,3 +738,54 @@ internal fun localWetMembraneEvidence(profile:CountryProfileSnapshot?,materials:
     }
     return urls.distinct().flatMap{url->profile.references.filter{it.url==url && it.kind=="manufacturer" && "waterproofing" in it.domains}}
 }
+
+/** Values may be copied only by explicit confirmation, for one unambiguous surface.
+ * All other values remain manual. Never convert kg to litres or sheet thickness to dry-film thickness. */
+internal data class LocalWetReferenceValues(val materialId:String,val surface:String,val product:String,
+    val minimumMm:String,val consumption:String,val reference:CountryReference)
+
+internal fun localWetReferenceValues(report:InspectionReport,entry:MaterialEntry):LocalWetReferenceValues?{
+    if(entry.surface !in setOf("Seinä","Lattia") || report.materials.count{
+        it.category.equals("Vedeneriste",true) && it.surface==entry.surface && it.productName.isNotBlank()
+    }!=1)return null
+    val profile=report.countryProfile?:return null
+    val wall=entry.surface=="Seinä"
+    val refs=localWetMembraneEvidence(profile,report.materials,entry)
+    fun result(url:String,mm:String,consumption:String,noteKey:String?=null,requiredTitle:String?=null):LocalWetReferenceValues?{
+        val ref=refs.firstOrNull{it.url==url}?:return null
+        // Legacy snapshots with only a URL are not silently upgraded to newer numerical evidence.
+        if(noteKey!=null && ref.notes["en"]!=countryReferenceNotes[noteKey]?.get("en"))return null
+        if(requiredTitle!=null && !ref.title.contains(requiredTitle))return null
+        return LocalWetReferenceValues(entry.id,entry.surface,entry.productName,mm,consumption,ref)
+    }
+    return when{
+        profile.countryCode in setOf("EE","LV","LT") && entry.productName=="Kiilto Fibergum" ->
+            result(when(profile.countryCode){"EE"->ESTONIAN_FIBERGUM;"LV"->LATVIAN_FIBERGUM;else->LITHUANIAN_FIBERGUM},
+                if(wall)"0.4" else "0.5",if(wall)"0.8 kg/m²" else "1.0 kg/m²","eeFibergum")
+        profile.countryCode=="EE" && entry.productName==ESTONIAN_KERAMIX_NAME ->
+            result(ESTONIAN_KERAMIX,"0.8","1.5 kg/m²","eeKeramix")
+        profile.countryCode=="DE" && entry.productName in germanS1 ->
+            result(GERMAN_ARDEX_S1,"0.5","1.2 kg/m²","deArdexS1")
+        profile.countryCode=="DE" && entry.productName==GERMAN_S7_NAME ->
+            result(GERMAN_ARDEX_S7,"2","","deArdexS7")
+        profile.countryCode=="DK" && entry.productName=="ARDEX 8+9" ->
+            result(DANISH_ARDEX_89,"1","1.8 kg/m²",requiredTitle="2 layers / 1 mm / 1.8 kg/m² mixed")
+        else->null
+    }
+}
+internal fun applyLocalWetReferenceValues(report:InspectionReport,values:LocalWetReferenceValues):InspectionReport{
+    val entry=report.materials.firstOrNull{it.id==values.materialId}?:return report
+    if(localWetReferenceValues(report,entry)!=values)return report
+    val wall=values.surface=="Seinä"
+    val source=listOf(values.product,values.minimumMm+" mm",values.consumption,values.reference.url)
+        .filter(String::isNotBlank).joinToString(" · ")
+    val sources=(report.waterproofingSpecSource.lineSequence().filter{it.isNotBlank()}.toList()+source).distinct().joinToString("\n")
+    return report.copy(
+        wallRequiredMinimumThicknessMm=if(wall)values.minimumMm else report.wallRequiredMinimumThicknessMm,
+        floorRequiredMinimumThicknessMm=if(!wall)values.minimumMm else report.floorRequiredMinimumThicknessMm,
+        wallRequiredWaterproofingConsumptionPerM2=if(wall && values.consumption.isNotBlank())values.consumption else report.wallRequiredWaterproofingConsumptionPerM2,
+        floorRequiredWaterproofingConsumptionPerM2=if(!wall && values.consumption.isNotBlank())values.consumption else report.floorRequiredWaterproofingConsumptionPerM2,
+        waterproofingSpecSource=sources,
+        inspectionResult="",signatureStrokes=emptyList(),signatureImagePath=""
+    )
+}

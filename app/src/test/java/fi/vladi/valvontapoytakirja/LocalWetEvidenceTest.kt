@@ -24,4 +24,29 @@ class LocalWetEvidenceTest {
         assertTrue(localWetMembraneEvidence(de,listOf(s7),s7).any{it.url==GERMAN_ARDEX_S7})
         assertTrue(localWetMembraneEvidence(de,listOf(s1.copy(surface="Lattia")),s1.copy(surface="Lattia")).isEmpty())
     }
+
+    @Test fun explicitLocalValuesAreSurfaceSpecificAndPreserveMeasurements(){
+        val ee=newCountrySnapshot("EE","waterproofing")
+        val wall=membrane(ESTONIAN_FIBERGUM_NAME,"Kiilto")
+        val floor=membrane(ESTONIAN_FIBERGUM_NAME,"Kiilto","Lattia")
+        val original=fi.vladi.valvontapoytakirja.model.InspectionReport(countryProfile=ee,materials=listOf(wall,floor),
+            floorDryFilmThicknessMm="0.62",wallDryFilmThicknessMm="0.43",floorRequiredMinimumThicknessMm="manual")
+        val w=requireNotNull(localWetReferenceValues(original,wall))
+        assertEquals("0.4",w.minimumMm)
+        assertEquals("0.8 kg/m²",w.consumption)
+        val changed=applyLocalWetReferenceValues(original,w)
+        assertEquals("0.4",changed.wallRequiredMinimumThicknessMm)
+        assertEquals("manual",changed.floorRequiredMinimumThicknessMm)
+        val f=requireNotNull(localWetReferenceValues(changed,floor))
+        val next=applyLocalWetReferenceValues(changed,f)
+        assertEquals("0.5",next.floorRequiredMinimumThicknessMm)
+        assertEquals("1.0 kg/m²",next.floorRequiredWaterproofingConsumptionPerM2)
+        assertEquals("0.62",next.floorDryFilmThicknessMm)
+        assertEquals("0.43",next.wallDryFilmThicknessMm)
+        assertTrue(next.waterproofingSpecSource.contains(ESTONIAN_FIBERGUM))
+        assertEquals(original,applyLocalWetReferenceValues(original,w.copy(minimumMm="0.1")))
+        assertNull(localWetReferenceValues(original.copy(materials=listOf(wall,wall.copy(id="other"),floor)),wall))
+        val historical=ee.copy(references=ee.references.map{it.copy(notes=emptyMap())})
+        assertNull(localWetReferenceValues(original.copy(countryProfile=historical),wall))
+    }
 }
