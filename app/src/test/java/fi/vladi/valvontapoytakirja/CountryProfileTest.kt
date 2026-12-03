@@ -258,7 +258,7 @@ class CountryProfileTest {
         val drain=MaterialEntry(category="Kaivolaippa / lattiakaivovahvike")
         assertTrue(GERMAN_WEBER_MEMBRANE in localWetOptions(de,listOf(wall),wall))
         assertTrue(germanSchoenoxMembranes.all{it in localWetOptions(de,listOf(wall),wall)})
-        assertEquals(listOf(GERMAN_S7_NAME,GERMAN_WEBER_FOIL),localWetOptions(de,listOf(floor),floor))
+        assertEquals(listOf(GERMAN_S7_NAME,GERMAN_WEBER_FOIL)+germanSchoenoxFoils,localWetOptions(de,listOf(floor),floor))
         assertEquals("Weber",localWetProductManufacturer(de,GERMAN_WEBER_MEMBRANE))
         assertEquals("Schönox",localWetProductManufacturer(de,germanSchoenoxMembranes.first()))
         assertEquals(listOf("weber.xerm 861"),localWetOptions(de,listOf(wall,glue),glue))
@@ -404,5 +404,20 @@ class CountryProfileTest {
         val old=de.copy(references=de.references.filterNot{it.url==GERMAN_WEBER_FOIL_ABP})
         assertFalse(GERMAN_WEBER_FOIL in localWetOptions(old,listOf(membrane),membrane))
         assertTrue(de.references.single{it.url==GERMAN_WEBER_FOIL_TDS}.notes.keys.containsAll(AppLanguage.supported))
+    }
+    @Test fun germanSchoenoxFoilHasSeparateSystemAndSources(){
+        val de=newCountrySnapshot("DE","waterproofing")
+        val membrane=MaterialEntry(category="Vedeneriste",manufacturer="Schönox",surface="Lattia",productName=germanSchoenoxFoils.first())
+        val mount=MaterialEntry(category=LOCAL_FOIL_ADHESIVE,manufacturer="Schönox",productName="SCHÖNOX iFIX")
+        val tile=MaterialEntry(category="Kiinnityslaasti",manufacturer="Schönox",productName="SCHÖNOX Q12")
+        assertTrue(germanSchoenoxFoils.all{it in localWetOptions(de,listOf(membrane),membrane)})
+        assertEquals(listOf("SCHÖNOX iFIX"),localWetOptions(de,listOf(membrane),mount))
+        assertTrue(tile.productName in localWetOptions(de,listOf(membrane),tile))
+        assertTrue(localWetSourceForEntry(de,listOf(membrane),tile,tile.productName).contains(GERMAN_SCHOENOX_ABP))
+        val liquid=membrane.copy(surface="Seinä",productName=germanSchoenoxMembranes.first())
+        assertTrue(localWetOptions(de,listOf(membrane,liquid),tile).isEmpty())
+        val old=de.copy(references=de.references.filterNot{it.url==GERMAN_SCHOENOX_ABP})
+        assertFalse(membrane.productName in localWetOptions(old,listOf(membrane),membrane))
+        assertTrue(de.references.single{it.url==GERMAN_SCHOENOX_AB_TDS}.notes.keys.containsAll(AppLanguage.supported))
     }
 }

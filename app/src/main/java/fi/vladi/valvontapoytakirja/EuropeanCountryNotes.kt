@@ -2,6 +2,19 @@ package fi.vladi.valvontapoytakirja
 
 /** Draft translations of the exact source-version notes; never reinterpret an older snapshot. */
 internal val pendingCountryReferenceNotes=mapOf(
+    "deSchoenoxFoil" to mapOf(
+        "pt" to "AB 10/30 + iFIX: interiores W0-I–W2-I. W3-I exige projeto especial. Verifique suporte, juntas, ralo e certificado; a espessura da membrana não é película seca líquida.",
+        "cs" to "AB 10/30 + iFIX: interiéry W0-I–W2-I. W3-I vyžaduje zvláštní návrh. Ověřte podklad, spoje, vpusť a osvědčení; tloušťka membrány není suchá vrstva tekuté izolace.",
+        "ro" to "AB 10/30 + iFIX: interior W0-I–W2-I. W3-I necesită proiectare specială. Verificați suportul, îmbinările, sifonul și certificatul; grosimea membranei nu este pelicula uscată a hidroizolației lichide.",
+        "hu" to "AB 10/30 + iFIX: beltér W0-I–W2-I. W3-I külön tervezést igényel. Ellenőrizze az aljzatot, illesztéseket, összefolyót és igazolást; a membránvastagság nem folyékony szigetelés szárazrétege.",
+        "el" to "AB 10/30 + iFIX: εσωτερικοί χώροι W0-I–W2-I. Η W3-I απαιτεί ειδικό σχεδιασμό. Ελέγξτε υπόστρωμα, αρμούς, αποχέτευση και πιστοποιητικό· το πάχος της μεμβράνης δεν είναι ξηρή υγρή επίστρωση.",
+        "sk" to "AB 10/30 + iFIX: interiéry W0-I–W2-I. W3-I vyžaduje osobitný návrh. Overte podklad, spoje, vpust a osvedčenie; hrúbka membrány nie je suchá vrstva tekutej izolácie.",
+        "bg" to "AB 10/30 + iFIX: вътрешни помещения W0-I–W2-I. W3-I изисква специално проектиране. Проверете основата, фугите, сифона и удостоверението; дебелината на мембраната не е сух слой на течна хидроизолация.",
+        "hr" to "AB 10/30 + iFIX: unutarnji prostori W0-I–W2-I. W3-I zahtijeva poseban projekt. Provjerite podlogu, spojeve, slivnik i potvrdu; debljina membrane nije suhi sloj tekuće hidroizolacije.",
+        "sl" to "AB 10/30 + iFIX: notranji prostori W0-I–W2-I. W3-I zahteva posebno načrtovanje. Preverite podlago, stike, odtok in potrdilo; debelina membrane ni suhi sloj tekoče hidroizolacije.",
+        "uk" to "AB 10/30 + iFIX: внутрішні приміщення W0-I–W2-I. W3-I потребує спеціального проєктування. Перевірте основу, стики, трап і свідоцтво; товщина мембрани не є сухим шаром рідкої гідроізоляції.",
+        "is" to "AB 10/30 + iFIX: innirými W0-I–W2-I. W3-I krefst sérhönnunar. Athugaðu undirlag, samskeyti, niðurfall og vottorð; himnuþykkt er ekki þurrt lag fljótandi vatnsþéttingar."
+    ),
     "deWeberFoil" to mapOf(
         "pt" to "Membrana 825: espessura de fábrica 0,5 mm, não película seca líquida. Montagem 824 para interiores comuns. Verifique classe de exposição, ralo, juntas e certificado; exposição química exige sistema separado.",
         "cs" to "Membrána 825: výrobní tloušťka 0,5 mm, nikoli suchá tekutá vrstva. Montáž 824 pro běžné interiéry. Ověřte třídu působení, vpusť, spoje a osvědčení; chemické zatížení vyžaduje samostatný systém.",

@@ -1,6 +1,22 @@
 package fi.vladi.valvontapoytakirja
 // Short authored summaries of open regulations. Snapshots retain the original translations.
 internal val countryReferenceNotes=mapOf(
+    "deSchoenoxFoil" to mapOf(
+        "en" to "AB 10/30 + iFIX: indoor W0-I–W2-I. W3-I requires special design. Verify substrate, seams, drain and certificate; sheet thickness is not liquid dry film.",
+        "fi" to "AB 10/30 + iFIX: sisätilojen W0-I–W2-I. W3-I vaatii erikoissuunnittelun. Tarkista alusta, saumat, kaivo ja todistus; kalvon paksuus ei ole nestemäisen vedeneristeen kuivakalvo.",
+        "ru" to "AB 10/30 + iFIX: внутренние помещения W0-I–W2-I. W3-I требует специального проектирования. Проверьте основание, стыки, трап и свидетельство; толщина мембраны не является толщиной сухого слоя жидкой гидроизоляции.",
+        "sv" to "AB 10/30 + iFIX: inomhus W0-I–W2-I. W3-I kräver särskild projektering. Kontrollera underlag, skarvar, brunn och intyg; folietjockleken är inte torrfilm av flytande tätskikt.",
+        "nb" to "AB 10/30 + iFIX: innendørs W0-I–W2-I. W3-I krever særskilt prosjektering. Kontroller underlag, skjøter, sluk og sertifikat; folietykkelsen er ikke tørrfilm av flytende membran.",
+        "da" to "AB 10/30 + iFIX: indendørs W0-I–W2-I. W3-I kræver særskilt projektering. Kontrollér underlag, samlinger, afløb og attest; folietykkelse er ikke tørfilm af flydende membran.",
+        "et" to "AB 10/30 + iFIX: siseruumide W0-I–W2-I. W3-I nõuab erilahendust. Kontrolli aluspinda, liiteid, trappi ja tunnistust; membraani paksus ei ole vedela hüdroisolatsiooni kuivkiht.",
+        "lv" to "AB 10/30 + iFIX: iekštelpās W0-I–W2-I. W3-I vajadzīgs īpašs projekts. Pārbaudiet pamatni, šuves, trapu un apliecību; membrānas biezums nav šķidras hidroizolācijas sausā plēve.",
+        "lt" to "AB 10/30 + iFIX: vidaus patalpos W0-I–W2-I. W3-I reikia specialaus projekto. Patikrinkite pagrindą, siūles, trapą ir liudijimą; membranos storis nėra skystos hidroizoliacijos sausas sluoksnis.",
+        "fr" to "AB 10/30 + iFIX : intérieur W0-I–W2-I. W3-I exige une conception spéciale. Vérifier support, joints, siphon et certificat ; l'épaisseur de la membrane n'est pas celle d'un film sec liquide.",
+        "es" to "AB 10/30 + iFIX: interiores W0-I–W2-I. W3-I requiere diseño especial. Verificar soporte, juntas, sumidero y certificado; el espesor de lámina no es película seca líquida.",
+        "it" to "AB 10/30 + iFIX: interni W0-I–W2-I. W3-I richiede progettazione speciale. Verificare supporto, giunti, scarico e certificato; lo spessore della membrana non è quello del film secco liquido.",
+        "de" to "AB 10/30 + iFIX: innen W0-I–W2-I. W3-I erfordert Sonderplanung. Untergrund, Stöße, Ablauf und Prüfzeugnis prüfen; Bahndicke ist keine Trockenschicht einer Flüssigabdichtung.",
+        "pl" to "AB 10/30 + iFIX: wnętrza W0-I–W2-I. W3-I wymaga specjalnego projektu. Sprawdzić podłoże, połączenia, odpływ i świadectwo; grubość membrany nie jest suchą powłoką płynną."
+    ),
     "deWeberFoil" to mapOf(
         "en" to "825 sheet: 0.5 mm factory thickness, not liquid dry film. 824 mounting system for ordinary interiors. Check exposure class, drain, seams and certificate; chemical exposure requires a separate specified assembly.",
         "fi" to "825-kalvo: tehdaspaksuus 0,5 mm, ei nestemäisen vedeneristeen kuivakalvo. 824-kiinnitys tavallisiin sisätiloihin. Tarkista rasitusluokka, kaivo, saumat ja todistus; kemiallinen rasitus vaatii erillisen järjestelmän.",
