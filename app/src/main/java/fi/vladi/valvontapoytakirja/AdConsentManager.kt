@@ -28,6 +28,11 @@ internal class AdConsentManager(private val activity: Activity) {
     var diagnostic by mutableStateOf("Not requested")
         private set
 
+    private fun recordDiagnostic(message:String){
+        diagnostic=message
+        android.util.Log.i("TarkastusProUMP",statusText())
+    }
+
     var debugEea by mutableStateOf(false)
         private set
     var testDeviceHash by mutableStateOf(
@@ -91,14 +96,14 @@ internal class AdConsentManager(private val activity: Activity) {
                 diagnostic = "Consent information updated; checking form…"
                 UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { formError ->
                     update()
-                    diagnostic = if (formError == null) "Consent form check completed" else "Consent form error ${formError.errorCode}: ${formError.message}"
+                    recordDiagnostic(if (formError == null) "Consent form check completed" else "Consent form error ${formError.errorCode}: ${formError.message}")
                     requestInProgress = false
                     completed()
                 }
             }
         }, { error ->
             update()
-            diagnostic = "Consent request error ${error.errorCode}: ${error.message}"
+            recordDiagnostic("Consent request error ${error.errorCode}: ${error.message}")
             requestInProgress = false
             completed()
         })
@@ -111,7 +116,15 @@ internal class AdConsentManager(private val activity: Activity) {
                 ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
     }
 
-    fun statusText(): String = "Consent status: ${info.consentStatus}; ads allowed: $canRequestAds; privacy options: ${info.privacyOptionsRequirementStatus}; test EEA: $debugEea; result: $diagnostic"
+    fun statusText(): String {
+        val status=when(info.consentStatus){
+            ConsentInformation.ConsentStatus.REQUIRED->"REQUIRED"
+            ConsentInformation.ConsentStatus.NOT_REQUIRED->"NOT_REQUIRED"
+            ConsentInformation.ConsentStatus.OBTAINED->"OBTAINED"
+            else->"UNKNOWN"
+        }
+        return "UMP: $status; ads allowed: $canRequestAds; privacy options: ${info.privacyOptionsRequirementStatus}; test EEA: $debugEea; result: $diagnostic"
+    }
 
     /** Explicit user action is available even for Premium or unknown UMP status. */
     fun openPrivacyOptions(onUnavailable: () -> Unit) {
@@ -126,15 +139,34 @@ internal class AdConsentManager(private val activity: Activity) {
         fun showIfRequired() {
             if (activity.isFinishing || activity.isDestroyed) {
                 finish(false)
+            } else if (info.consentStatus == ConsentInformation.ConsentStatus.REQUIRED) {
+                // A failed or interrupted initial check can be retried from settings.
+                // Ask UMP itself to show the required consent form; do not reset stored choices.
+                UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity){error->
+                    update()
+                    recordDiagnostic(if(error==null)"Required consent form check completed" else "Consent form error ${error.errorCode}: ${error.message}")
+                    finish(error!=null || info.consentStatus==ConsentInformation.ConsentStatus.REQUIRED)
+                }
             } else if (info.privacyOptionsRequirementStatus == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED) {
-                UserMessagingPlatform.showPrivacyOptionsForm(activity) { error -> finish(error != null) }
-            } else finish(true)
+                UserMessagingPlatform.showPrivacyOptionsForm(activity) { error ->
+                    update()
+                    recordDiagnostic(if(error==null)"Privacy options completed" else "Privacy options error ${error.errorCode}: ${error.message}")
+                    finish(error != null)
+                }
+            } else {
+                recordDiagnostic("Google does not require a privacy options form")
+                finish(true)
+            }
         }
         if (info.privacyOptionsRequirementStatus == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED) {
             showIfRequired()
         } else {
             info.requestConsentInfoUpdate(activity, ConsentRequestParameters.Builder().build(),
-                { showIfRequired() }, { finish(true) })
+                { update();showIfRequired() }, { error->
+                    update()
+                    recordDiagnostic("Consent request error ${error.errorCode}: ${error.message}")
+                    finish(true)
+                })
         }
     }
 

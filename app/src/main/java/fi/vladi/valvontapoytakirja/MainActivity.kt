@@ -285,7 +285,7 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, registrationCheckout: Boolean
         fi.vladi.tarkastuspoytakirja.TarkastusApp(
             freeformOnly=true,onExit={showFreeReport=false},defaultCountryCode=country,
             homeFooter={PdfInterstitialReportList(interstitial)},
-            countryControl={code,change->CountryPicker(code,onSelect=change)},
+            countryControl={code,_->ReportCountryLabel(code)},
             photoControl={count,change->ProPhotoCountChoice(count,onChange=change)},
             previewContent={file,close->ProPdfPreviewDialog(file,close)},
             partyLabels=listOf(fireText(AppLanguage.selected(context),"customer"),stringResource(R.string.settings_site_name),

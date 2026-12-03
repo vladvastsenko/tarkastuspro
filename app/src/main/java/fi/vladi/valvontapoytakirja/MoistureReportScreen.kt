@@ -277,7 +277,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
             Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
                 OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={save(false,preview=true)}){Text(stringResource(R.string.ui_preview_pdf))}
                 MoistureChoice(stringResource(R.string.report_pdf_language),AppLanguage.flaggedLabel(d.pdfLanguage.ifBlank{language}),AppLanguage.options.map{it.first to AppLanguage.flaggedLabel(it.first)},enabled){v->update{it.copy(pdfLanguage=v)}}
-                CountryReportProfile(d.countryProfile,"moisture",enabled){profile->update{changeMoistureCountry(it,profile)}}
+                CountryReportProfile(d.countryProfile)
                 ProPhotoCountChoice(d.photosPerPdfPage ?: 4, enabled = enabled){count->update{it.copy(photosPerPdfPage=count)}}
                 Text(l.getValue("warning"),style=MaterialTheme.typography.bodySmall)
                 ProPartiesCard(d,repository,language,enabled){transform->

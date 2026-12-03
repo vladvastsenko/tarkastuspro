@@ -544,7 +544,7 @@ private fun EditorScreen(
         val reportLanguage = report.pdfLanguage.ifBlank {
             AppLanguage.selected(pdfContext)
         }
-        CountryReportProfile(report.countryProfile,"waterproofing"){profile->onChange(changeValvontaCountry(report,profile))}
+        CountryReportProfile(report.countryProfile)
         // Do not erase manually documented products when a country is changed to Finland.
         val knownFamily=report.materials.filter{isWaterproofingFamilyCategory(it.category) && it.productName.isNotBlank()}
         val canUseCatalog=knownFamily.map{it.manufacturer}.distinct().size<=1 && knownFamily.all{item->MaterialCatalog.productsFor(item.category,item.manufacturer).any{it.name==item.productName}}

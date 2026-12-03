@@ -40,12 +40,12 @@ internal fun CountryPicker(code:String,enabled:Boolean=true,defaultSetting:Boole
     },confirmButton={TextButton(onClick={open=false}){Text(words[8])}})
 }
 @Composable
-internal fun CountryReportProfile(snapshot:CountryProfileSnapshot?,domain:String,enabled:Boolean=true,onChange:(CountryProfileSnapshot)->Unit){
+internal fun CountryReportProfile(snapshot:CountryProfileSnapshot?){
     val language=AppLanguage.selected(LocalContext.current)
     val words=countryWords(language)
     var expanded by remember(snapshot?.countryCode,snapshot?.version){mutableStateOf(false)}
-    var pending by remember{mutableStateOf<String?>(null)}
-    CountryPicker(snapshot?.countryCode.orEmpty(),enabled){code->if(countrySnapshot(code,domain)!=snapshot)pending=code}
+    // Only settings can change the default country. Existing report snapshots remain unchanged.
+    ReportCountryLabel(snapshot?.countryCode.orEmpty())
     if(snapshot!=null){
         Text(words[2]+": "+snapshot.version,style=MaterialTheme.typography.bodySmall)
         Text(words[3],style=MaterialTheme.typography.bodySmall)
@@ -57,9 +57,13 @@ internal fun CountryReportProfile(snapshot:CountryProfileSnapshot?,domain:String
             if(expanded)snapshot.references.forEach{ref->CountryEvidenceCard(ref,language)}
         }
     }else Text(words[3],style=MaterialTheme.typography.bodySmall)
-    pending?.let{code->AlertDialog(onDismissRequest={pending=null},title={Text(words[5])},text={Text(words[6])},
-        confirmButton={TextButton(onClick={pending=null;countrySnapshot(code,domain)?.let(onChange)}){Text(words[7])}},
-        dismissButton={TextButton(onClick={pending=null}){Text(words[8])}})}
+}
+
+@Composable
+internal fun ReportCountryLabel(code:String){
+    val language=AppLanguage.selected(LocalContext.current)
+    Text(countryWords(language)[0]+": "+countryName(code,language)+(if(code in europeanCountries)" ($code)" else ""),
+        style=MaterialTheme.typography.bodyMedium)
 }
 
 /** A reference title and the verified local-language summary are separate from the source action. */

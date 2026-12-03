@@ -56,6 +56,12 @@ internal fun AdPrivacySettingsButton(consent: AdConsentManager?) {
     ) {
         Text(stringResource(R.string.ad_privacy_options))
     }
+    if(BuildConfig.DEBUG){
+        // Diagnostic only: this text never changes or grants consent.
+        androidx.compose.foundation.text.selection.SelectionContainer{
+            Text(consent.statusText(),style=androidx.compose.material3.MaterialTheme.typography.bodySmall)
+        }
+    }
     if (unavailable) {
         AlertDialog(
             onDismissRequest = { unavailable = false },
