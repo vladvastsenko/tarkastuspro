@@ -89,11 +89,11 @@ class CustomPdfExportTest {
         assertTrue(runCatching{buildProCollectionPdf(context,listOf(items.first(),items.last().copy(key=ProCollectionKey("id:other","id:site"))),"en")}.isFailure)
     }
 
-    @Test fun specializedLayoutHasStablePageCountWithHeadersFootersAndLongReferences(){
+    @Test fun specializedLayoutHasStablePageCountWithHeadersFootersAndLongObservations(){
         val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val store=CustomStore(context)
         val d=newFireDocument("en").let{it.copy(countryProfile=newCountrySnapshot("SE","fire"),
-            values=it.values+mapOf("project/customer" to "Customer","project/site" to "Building A","project/address" to "Street 1","project/installer" to "Installer","project/notes" to "Long observation ".repeat(150)))}
+            values=it.values+mapOf("project/customer" to "Customer","project/site" to "Building A","project/address" to "Street 1","project/installer" to "Installer","project/notes" to (1..180).joinToString("\n") { n -> "Observation $n: measured opening and installation condition recorded on site." }))}
         val projected=firePdfProjection(d)
         val settings=AppSettings(headerText="Company header",footerText="Company footer")
         fun render(total:Int?):Int{
@@ -103,7 +103,7 @@ class CustomPdfExportTest {
             }finally{doc.close()}
         }
         val count=render(null)
-        assertTrue(count>=2)
+        assertTrue("Actual report observations must span multiple pages",count>=2)
         assertEquals(count,render(count))
     }
 
@@ -134,5 +134,25 @@ class CustomPdfExportTest {
             }finally{file.delete()}
         }
         assertEquals(before,prefs.getLong("saved_pdfs_since_ad_v2",0L))
+    }
+
+    @Test fun referenceCatalogDoesNotAffectSpecializedPdfPages(){
+        val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val store=CustomStore(context)
+        val profile=newCountrySnapshot("SE","fire")
+        val d=newFireDocument("en").copy(countryProfile=profile)
+        fun generate(report:CustomDocument)=generateCustomPdfFile(context,store,firePdfProjection(report),"palokatkopoytakirja_",firePins(report),includeSharedIdentity=false)
+        val original=generate(d)
+        val withoutReferences=generate(d.copy(countryProfile=profile.copy(references=emptyList())))
+        try{
+            val a=readProPreviewPage(original,0)
+            try{
+                val b=readProPreviewPage(withoutReferences,0)
+                try{
+                    assertEquals(a.count,b.count)
+                    assertTrue("Reference catalog must not change the rendered report",a.bitmap.sameAs(b.bitmap))
+                }finally{b.bitmap.recycle()}
+            }finally{a.bitmap.recycle()}
+        }finally{original.delete();withoutReferences.delete()}
     }
 }

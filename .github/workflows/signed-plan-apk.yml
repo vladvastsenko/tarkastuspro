@@ -176,3 +176,5 @@ jobs:
 # 2026-12-03: signed Pro test build with unified editors, European reference data, PDF layouts and in-app preview regression tests.
 
 # 2026-12-03: signed Pro test build after scrolling editor, clean PDF and personal inspector signature corrections.
+
+# Retry Android 16 checks using long actual observations rather than the removed catalog; verify reference-free PDF rendering.
