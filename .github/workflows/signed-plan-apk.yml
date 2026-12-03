@@ -83,6 +83,41 @@ jobs:
             if [ "$attempt" = 3 ]; then exit 1; fi
             sleep $((attempt * 30))
           done
+      - name: Verify APK signature and record certificate
+        run: |
+          set -euo pipefail
+          signer="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          test -n "$signer"
+          for apk in app/build/outputs/apk/debug/*.apk; do
+            test -f "$apk"
+            "$signer" verify --verbose --print-certs "$apk" | tee "$apk.cert.txt"
+            grep -Ei "^[[:space:]]*(Signer #1|V[0-9]+ Signer:) ?certificate SHA-256 digest: ed1f6e42d8f8ce0a2a2d3e72a38961651fd98d4f0e5a4e3ab86883ebd5b163ba[[:space:]]*$" "$apk.cert.txt" || { echo "::error::Unexpected Pro signing certificate"; exit 1; }
+            grep -Ei "^[[:space:]]*(Signer #1|V[0-9]+ Signer:) ?certificate SHA-1 digest: e200fc3a1a219bb35c523ec470717893d51fa604[[:space:]]*$" "$apk.cert.txt" || { echo "::error::Unexpected Pro SHA-1"; exit 1; }
+            sha256sum "$apk" > "$apk.sha256"
+          done
+      - name: Verify ARM64 compatibility
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          apks = list(Path("app/build/outputs/apk/debug").glob("*.apk"))
+          assert apks, "No APK produced"
+          for apk in apks:
+              with ZipFile(apk) as archive:
+                  abis = sorted({n.split("/")[1] for n in archive.namelist()
+                                 if n.startswith("lib/") and n.endswith(".so")})
+              assert not abis or "arm64-v8a" in abis, (apk.name, abis)
+              print(apk.name, "native ABIs:", abis or "none (architecture-independent)")
+          PY
+      - name: Publish signed developer candidate before emulator tests
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tarkastus-Pro-Signed-Test-Candidate
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/debug/*.cert.txt
+            app/build/outputs/apk/debug/*.sha256
+          if-no-files-found: error
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -110,32 +145,6 @@ jobs:
             app/build/outputs/androidTest-results/
             app/build/plan-ui-test-results/
           if-no-files-found: warn
-      - name: Verify APK signature and record certificate
-        run: |
-          set -euo pipefail
-          signer="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
-          test -n "$signer"
-          for apk in app/build/outputs/apk/debug/*.apk; do
-            test -f "$apk"
-            "$signer" verify --verbose --print-certs "$apk" | tee "$apk.cert.txt"
-            grep -Ei "^[[:space:]]*(Signer #1|V[0-9]+ Signer:) ?certificate SHA-256 digest: ed1f6e42d8f8ce0a2a2d3e72a38961651fd98d4f0e5a4e3ab86883ebd5b163ba[[:space:]]*$" "$apk.cert.txt" || { echo "::error::Unexpected Pro signing certificate"; exit 1; }
-            grep -Ei "^[[:space:]]*(Signer #1|V[0-9]+ Signer:) ?certificate SHA-1 digest: e200fc3a1a219bb35c523ec470717893d51fa604[[:space:]]*$" "$apk.cert.txt" || { echo "::error::Unexpected Pro SHA-1"; exit 1; }
-            sha256sum "$apk" > "$apk.sha256"
-          done
-      - name: Verify ARM64 compatibility
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          from zipfile import ZipFile
-          apks = list(Path("app/build/outputs/apk/debug").glob("*.apk"))
-          assert apks, "No APK produced"
-          for apk in apks:
-              with ZipFile(apk) as archive:
-                  abis = sorted({n.split("/")[1] for n in archive.namelist()
-                                 if n.startswith("lib/") and n.endswith(".so")})
-              assert not abis or "arm64-v8a" in abis, (apk.name, abis)
-              print(apk.name, "native ABIs:", abis or "none (architecture-independent)")
-          PY
       - name: Remove temporary signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/cloud-signing.p12"
@@ -161,3 +170,5 @@ jobs:
 # 2026-12-03: signed developer APK for Cloud parity, all three Pro editors and mixed site package.
 
 # Retry after removing non-local Compose key returns that D8 cannot encode.
+
+# Retry plan dialog UI test with explicit load state and diagnostic tags; final artifact remains test-gated.

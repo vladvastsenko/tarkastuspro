@@ -92,12 +92,23 @@ private fun PinPicker(reportId: String, number: Int, original: PlanPin?, pages: 
     val words = pinLabels(language)
     var selected by remember { mutableStateOf(pages.firstOrNull { it.snapshotName == original?.snapshotName } ?: pages.first()) }
     var point by remember { mutableStateOf(original?.let { Offset(it.x, it.y) }) }
-    val result by produceState<Result<Bitmap>?>(null, reportId, root, selected.snapshotName, selected.annotatedSnapshotName) {
-        value = null
-        value = withContext(Dispatchers.IO) { runCatching { checkNotNull(PlanPinStore.loadDisplay(context, reportId, selected, root = root)) } }
-    }
     Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize()) {
+        // Own the asynchronous bitmap state in the dialog composition, keyed by the exact snapshot.
+        val snapshot = selected
+        var bitmap by remember(reportId, root, snapshot.snapshotName, snapshot.annotatedSnapshotName) { mutableStateOf<Bitmap?>(null) }
+        var loadFailed by remember(reportId, root, snapshot.snapshotName, snapshot.annotatedSnapshotName) { mutableStateOf(false) }
+        LaunchedEffect(reportId, root, snapshot.snapshotName, snapshot.annotatedSnapshotName) {
+            try {
+                bitmap = withContext(Dispatchers.IO) { PlanPinStore.loadDisplay(context, reportId, snapshot, root = root) }
+                loadFailed = bitmap == null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                android.util.Log.e("PlanPinPicker", "Could not load plan snapshot", failure)
+                loadFailed = true
+            }
+        }
+        Surface(Modifier.fillMaxSize().testTag("plan-pin-dialog")) {
             Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = onBack) { Text("← " + labels.back) }
@@ -120,23 +131,24 @@ private fun PinPicker(reportId: String, number: Int, original: PlanPin?, pages: 
                         }
                     }
                 }
-                val bitmap = result?.getOrNull()
+                val loadedBitmap = bitmap
                 Button(onClick = {
                     val position = point ?: return@Button
                     val pin = selected.pin(position.x, position.y)
                     if (pin.valid()) onSave(pin)
-                }, modifier = Modifier.fillMaxWidth().testTag("plan-pin-save"), enabled = bitmap != null && point != null) { Text(labels.save) }
-                if (bitmap != null) {
+                }, modifier = Modifier.fillMaxWidth().testTag("plan-pin-save"), enabled = loadedBitmap != null && point != null) { Text(labels.save) }
+                if (loadedBitmap != null) {
                     val otherPins = allPins.filter { it.number != number && it.pin.snapshotName == selected.snapshotName && it.pin.valid() }
                     val current = point?.let {
                         NumberedPlanPin(number, selected.pin(it.x, it.y), allPins.firstOrNull { marker -> marker.number == number }?.status.orEmpty())
                     }
                     Text(words.second, style = MaterialTheme.typography.bodySmall)
                     key(selected.snapshotName) {
-                        PlanPinCanvas(bitmap, otherPins + listOfNotNull(current), Modifier.weight(1f).testTag("plan-pin-canvas")) { x, y -> point = Offset(x, y) }
+                        PlanPinCanvas(loadedBitmap, otherPins + listOfNotNull(current), Modifier.weight(1f).testTag("plan-pin-canvas")) { x, y -> point = Offset(x, y) }
                     }
                 } else Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    if (result?.isFailure == true) Text(labels.error) else CircularProgressIndicator()
+                    if (loadFailed) Text(labels.error, Modifier.testTag("plan-pin-load-error"))
+                    else CircularProgressIndicator(Modifier.testTag("plan-pin-loading"))
                 }
 
             }

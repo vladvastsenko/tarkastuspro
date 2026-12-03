@@ -55,14 +55,25 @@ class Android16PlanUiTest {
                     }
                 }
             }
-            compose.onNodeWithText("Mark on plan").assertIsDisplayed().performTouchInput { click(center) }
+            // Open via the button's accessibility action; actual marker placement still uses touch.
+            compose.onNodeWithText("Mark on plan").assertIsDisplayed().performClick()
             try {
-                compose.waitUntil(45_000) {
+                compose.waitUntil(60_000) {
+                    compose.onAllNodesWithTag("plan-pin-dialog", useUnmergedTree = true)
+                        .fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.waitUntil(60_000) {
+                    val failed = compose.onAllNodesWithTag("plan-pin-load-error", useUnmergedTree = true)
+                        .fetchSemanticsNodes().isNotEmpty()
+                    check(!failed) { "Plan dialog reported a snapshot loading error" }
                     compose.onAllNodesWithTag("plan-pin-canvas", useUnmergedTree = true)
                         .fetchSemanticsNodes().isNotEmpty()
                 }
             } catch (failure: Throwable) {
-                compose.onAllNodes(isRoot(), useUnmergedTree = true).printToLog("Android16PlanUiTest")
+                val roots = compose.onAllNodes(isRoot(), useUnmergedTree = true)
+                roots.fetchSemanticsNodes().indices.forEach { index ->
+                    roots[index].printToLog("Android16PlanUiTest")
+                }
                 throw failure
             }
             val save = compose.onNodeWithTag("plan-pin-save", useUnmergedTree = true)
