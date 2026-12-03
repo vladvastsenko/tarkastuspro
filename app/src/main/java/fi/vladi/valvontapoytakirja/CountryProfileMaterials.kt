@@ -301,14 +301,20 @@ internal const val DANISH_KERAFIBER_NAME="Kiilto Kerafiber"
 internal const val LATVIAN_FIBERGUM="https://www.kiilto.lv/produkts/kiilto-fibergum/"
 internal const val LATVIAN_FIBERGUM_SYSTEM="https://www.kiilto.lv/celtnieciba/risinajumi/hidroizolacija/kiilto-fibergum-sistema/"
 internal const val LATVIAN_FIBERGUM_NAME="Kiilto Fibergum"
+internal const val LITHUANIAN_FIBERGUM="https://www.kiilto.lt/produktas/kiilto-fibergum/"
+internal const val LITHUANIAN_FIBERGUM_SYSTEM="https://www.kiilto.lt/statybos-sektorius/sprendimai/hidroizoliavimas/kiilto-fibergum-sistema/"
+internal const val LITHUANIAN_FIBERGUM_NAME="Kiilto Fibergum"
+internal fun hasLithuanianFibergum(profile:CountryProfileSnapshot?)=profile?.countryCode=="LT" &&
+    listOf(LITHUANIAN_FIBERGUM,LITHUANIAN_FIBERGUM_SYSTEM).all{url->profile.references.any{it.url==url}}
 internal fun hasDanishKerafiber(profile:CountryProfileSnapshot?)=profile?.countryCode=="DK" &&
     listOf(DANISH_KERAFIBER,DANISH_KERAFIBER_SYSTEM).all{url->profile.references.any{it.url==url}}
 internal fun hasLatvianFibergum(profile:CountryProfileSnapshot?)=profile?.countryCode=="LV" &&
     listOf(LATVIAN_FIBERGUM,LATVIAN_FIBERGUM_SYSTEM).all{url->profile.references.any{it.url==url}}
 private fun localNordicBalticKiiltoOptions(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
     val danish=hasDanishKerafiber(profile)
-    if(!danish && !hasLatvianFibergum(profile))return emptyList()
-    val membrane=if(danish)DANISH_KERAFIBER_NAME else LATVIAN_FIBERGUM_NAME
+    val lithuanian=hasLithuanianFibergum(profile)
+    if(!danish && !hasLatvianFibergum(profile) && !lithuanian)return emptyList()
+    val membrane=if(danish)DANISH_KERAFIBER_NAME else if(lithuanian)LITHUANIAN_FIBERGUM_NAME else LATVIAN_FIBERGUM_NAME
     val category=entry.category.trim().lowercase(java.util.Locale.ROOT)
     if(category=="vedeneriste")return if(entry.surface in listOf("Seinä","Lattia"))listOf(membrane)else emptyList()
     val selected=materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}
@@ -330,8 +336,8 @@ private fun localNordicBalticKiiltoOptions(profile:CountryProfileSnapshot?,mater
         "kaivolaippa / lattiakaivovahvike"->listOf("Kiilto Kaivolaippa")
         "kiinnityslaasti"->listOf("Kiilto Superfix DF","Kiilto Kerapid DF")
         "tasoite"->when(entry.surface){
-            "Seinä"->listOf("Kiilto OT Light","Kiilto OT","Kiilto KL","Kiilto TT")
-            "Lattia"->listOf("Kiilto 70","Kestonit Optio","Kestonit Termo")
+            "Seinä"->if(lithuanian)listOf("Kiilto KL","Kiilto TT")else listOf("Kiilto OT Light","Kiilto OT","Kiilto KL","Kiilto TT")
+            "Lattia"->if(lithuanian)listOf("Kestonit Optio","Kestonit Termo")else listOf("Kiilto 70","Kestonit Optio","Kestonit Termo")
             else->emptyList()
         }
         "seinäsaumaus"->listOf("Kiilto Pro Tile grout")
@@ -340,9 +346,56 @@ private fun localNordicBalticKiiltoOptions(profile:CountryProfileSnapshot?,mater
         else->emptyList()
     }
 }
+// Poland: manufacturer distinguishes intermittent splash exposure from continuous flowing water.
+internal const val POLISH_WEBER_GUIDE="https://www.pl.weber/lazienka"
+internal const val POLISH_WEBER_ASSEMBLY="https://www.pl.weber/ukladanie-plytek/ukladanie-plytek-ceramicznych-w-lazience-oraz-pomieszczeniach-mokrych-i-wilgotnych"
+internal const val POLISH_WEBER_822="https://www.pl.weber/hydroizolacje/srodki-uszczelniajace/webertec-822"
+internal const val POLISH_WEBER_824="https://www.pl.weber/hydroizolacje/hydroizolacje-mineralne/webertec-824"
+internal const val POLISH_WEBER_D3="https://www.pl.weber/hydroizolacje/hydroizolacje-mineralne/webertec-superflex-d3"
+internal const val POLISH_WEBER_828="https://www.pl.weber/hydroizolacje/srodki-uszczelniajace/webertec-828-db-75-150"
+internal const val POLISH_WEBER_LIQUID="weber.tec 822"
+internal val polishWeberMinerals=listOf("weber.tec 824","webertec Superflex D3")
+internal fun hasPolishWeber(profile:CountryProfileSnapshot?)=profile?.countryCode=="PL" &&
+    listOf(POLISH_WEBER_GUIDE,POLISH_WEBER_ASSEMBLY,POLISH_WEBER_822,POLISH_WEBER_824,POLISH_WEBER_D3,POLISH_WEBER_828).all{url->profile.references.any{it.url==url}}
+private fun polishWeberMembranes(surface:String)=when(surface){
+    // No exposure field yet; do not suggest dispersion membrane on floor.
+    "Seinä"->listOf(POLISH_WEBER_LIQUID)+polishWeberMinerals
+    "Lattia"->polishWeberMinerals
+    else->emptyList()
+}
+private fun polishWeberOptions(materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
+    val category=entry.category.trim().lowercase(java.util.Locale.ROOT)
+    if(category=="vedeneriste")return polishWeberMembranes(entry.surface)
+    val selected=materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}
+    if(selected.isEmpty() || selected.any{it.manufacturer!="Weber" || it.productName !in polishWeberMembranes(it.surface)})return emptyList()
+    val membrane=selected.map{it.productName}.distinct().singleOrNull()?:return emptyList()
+    if(selected.none{it.surface=="Lattia"} && (entry.surface=="Lattia" || category in listOf("lattiasaumaus","kaivolaippa / lattiakaivovahvike")))return emptyList()
+    if(selected.none{it.surface=="Seinä"} && (entry.surface=="Seinä" || category=="seinäsaumaus"))return emptyList()
+    return if(membrane==POLISH_WEBER_LIQUID)when(category){
+        "pohjuste (primer)"->listOf("weber PG212")
+        "nurkkavahvike / vahvikenauha"->listOf("UNI 120/70")
+        "läpivientien tiivistysmassa"->listOf(POLISH_WEBER_LIQUID)
+        "kiinnityslaasti"->listOf("weber ZP414","weber ZP415","weber ZP418")
+        "seinäsaumaus"->listOf("weber.fug 877")
+        "elastinen saumausmassa"->listOf("weber.fug 881","weber.fug 882")
+        else->emptyList()
+    }else when(category){
+        "nurkkavahvike / vahvikenauha"->listOf("weber.tec 828 DB 75","weber.tec 828 DB 150")
+        "läpivientien tiivistysmassa"->listOf(membrane)
+        "kiinnityslaasti"->listOf("weber ZP414")
+        else->emptyList()
+    }
+}
+private fun polishWeberSource(name:String,membrane:String?)=when(membrane){
+    POLISH_WEBER_LIQUID->"Weber PL · $name · $POLISH_WEBER_822 · $POLISH_WEBER_GUIDE · $POLISH_WEBER_ASSEMBLY"
+    "weber.tec 824"->"Weber PL · $name · $POLISH_WEBER_824 · $POLISH_WEBER_828 · $POLISH_WEBER_GUIDE"
+    "webertec Superflex D3"->"Weber PL · $name · $POLISH_WEBER_D3 · $POLISH_WEBER_828 · $POLISH_WEBER_GUIDE"
+    else->"Weber PL · $name · $POLISH_WEBER_GUIDE"
+}
 internal fun localWetManufacturer(profile:CountryProfileSnapshot?):String=when{
     hasSwedishWetCatalog(profile)->"Kiilto"
-    hasDanishKerafiber(profile) || hasLatvianFibergum(profile)->"Kiilto"
+    hasDanishKerafiber(profile) || hasLatvianFibergum(profile) || hasLithuanianFibergum(profile)->"Kiilto"
+    hasPolishWeber(profile)->"Weber"
     hasGermanWetCatalog(profile)->"ARDEX"
     hasGermanMapei(profile)->"Mapei"
     hasEstonianWetCatalog(profile) || hasEstonianKeramix(profile)->"Kiilto"
@@ -420,7 +473,8 @@ private fun germanWetOptions(materials:List<MaterialEntry>,entry:MaterialEntry):
 internal fun localWetOptions(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
     if(profile?.countryCode=="DE" && hasLocalWetCatalog(profile))return germanMultiSystemOptions(profile,materials,entry)
     if(hasEstonianWetCatalog(profile) || hasEstonianKeramix(profile))return estonianMultiSystemOptions(profile,materials,entry)
-    if(hasDanishKerafiber(profile) || hasLatvianFibergum(profile))return localNordicBalticKiiltoOptions(profile,materials,entry)
+    if(hasDanishKerafiber(profile) || hasLatvianFibergum(profile) || hasLithuanianFibergum(profile))return localNordicBalticKiiltoOptions(profile,materials,entry)
+    if(hasPolishWeber(profile))return polishWeberOptions(materials,entry)
     if(hasBritishWpc(profile))return britishWpcOptions(materials,entry)
     if(hasFrenchWeber(profile))return frenchWeberOptions(materials,entry)
     if(profile?.countryCode=="NO" && hasLocalWetCatalog(profile))return norwegianMultiSystemOptions(profile,materials,entry)
@@ -456,6 +510,8 @@ internal fun localWetSource(name:String)="Kiilto KeraSafe+ / Pro KeraSafe Projec
 internal fun localWetSource(profile:CountryProfileSnapshot?,name:String):String =
     if(hasDanishKerafiber(profile))"Kiilto DK · $name · $DANISH_KERAFIBER · $DANISH_KERAFIBER_SYSTEM"
     else if(hasLatvianFibergum(profile))"Kiilto LV · $name · $LATVIAN_FIBERGUM · $LATVIAN_FIBERGUM_SYSTEM"
+    else if(hasLithuanianFibergum(profile))"Kiilto LT · $name · $LITHUANIAN_FIBERGUM · $LITHUANIAN_FIBERGUM_SYSTEM"
+    else if(hasPolishWeber(profile))polishWeberSource(name,name)
     else if(hasGermanMapei(profile) && germanMapeiProduct(name))germanMapeiSource(name)
     else if(hasGermanWeberFoil(profile) && (name==GERMAN_WEBER_FOIL || (germanWeberFoilComponents.values.any{name in it} && !hasGermanWeber(profile)))) germanWeberFoilSource(name)
     else if(hasGermanWeber(profile) && name.startsWith("weber.")) "Weber DE · $name · TDB 2026-07-15 · $GERMAN_WEBER_822 · $GERMAN_WEBER_SYSTEM · $GERMAN_WEBER_SCOPE"
@@ -473,6 +529,7 @@ internal fun localWetSource(profile:CountryProfileSnapshot?,name:String):String 
     else localWetSource(name)
 internal fun localWetSourceForEntry(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry,name:String):String {
     val system=if(entry.category.equals("Vedeneriste",true))name else materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}.map{it.productName}.distinct().singleOrNull()
+    if(hasPolishWeber(profile))return polishWeberSource(name,system)
     if(system==GERMAN_MAPEI_MEMBRANE && hasGermanMapei(profile))return germanMapeiSource(name)
     if(system==GERMAN_WEBER_FOIL && hasGermanWeberFoil(profile))return germanWeberFoilSource(name)
     val membraneNames=materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}.map{it.productName}
@@ -511,6 +568,8 @@ internal fun localWetReviewNeeded(report:InspectionReport):Boolean {
         it.manufacturer in listOf("Kiilto","ARDEX","Weber","Schönox","Mapei"))}
     if(known.size!=membranes.size || known.map{it.manufacturer}.distinct().size!=1)return true
     val maker=known.first().manufacturer
+    // Polish exposure class and exact drain/transition still require documented review.
+    if(hasPolishWeber(report.countryProfile))return true
     if(known.any{it.productName in germanSchoenoxFoils} && (known.any{it.productName !in germanSchoenoxFoils} || entries.none{it.category==LOCAL_FOIL_ADHESIVE && it.manufacturer=="Schönox" && it.productName=="SCHÖNOX iFIX"}))return true
     if(known.any{it.productName==GERMAN_WEBER_FOIL} && (known.any{it.productName!=GERMAN_WEBER_FOIL} || entries.none{it.category==LOCAL_FOIL_ADHESIVE && it.manufacturer=="Weber" && it.productName=="weber.tec 824"}))return true
     if(report.countryProfile?.countryCode in listOf("NO","EE") && known.map{it.productName}.distinct().size>1)return true
