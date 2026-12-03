@@ -278,9 +278,26 @@ internal const val GERMAN_S7_NAME="ARDEX S 7 PLUS W"
 private val germanCommonTileAdhesives=listOf("ARDEX X 6","ARDEX X 7 G FLEX","ARDEX X 7 G S","ARDEX X 7 G Plus","ARDEX X 77","ARDEX X 78","ARDEX X 80","ARDEX X 80 S","ARDEX X 90","ARDEX X 32","ARDEX WA")
 internal fun hasGermanWetCatalog(profile:CountryProfileSnapshot?):Boolean =
     profile?.countryCode=="DE" && listOf(GERMAN_ARDEX_S1,GERMAN_ARDEX_S7,GERMAN_TRICOM).all{url->profile.references.any{it.url==url}}
+// German manufacturer catalog 2025, pp. 57 and 62, and German product TDS.
+internal const val GERMAN_MAPEI_TDS="https://cdnmedia.mapei.com/docs/librariesprovider43/products-documents/1_02014_mapegum-wps_de-de_970d3c3a5a5046f1915a830413a67bc2.pdf?sfvrsn=ef6b2504_0"
+internal const val GERMAN_MAPEI_CATALOG="https://cdnmedia.mapei.com/docs/librariesprovider43/lines-technical-documentation/mapei-gesamtkatalog-2025.pdf?sfvrsn=c5a37d8b_4"
+internal const val GERMAN_MAPEI_MEMBRANE="Mapegum WPS"
+internal fun hasGermanMapei(profile:CountryProfileSnapshot?)=profile?.countryCode=="DE" &&
+    listOf(GERMAN_MAPEI_TDS,GERMAN_MAPEI_CATALOG).all{url->profile.references.any{it.url==url}}
+// Only named products from the public TDS/catalog. Drain details and exact accessory variants stay manual.
+private val germanMapeiComponents=mapOf(
+    "pohjuste (primer)" to listOf("Eco Prim T Plus"),
+    "nurkkavahvike / vahvikenauha" to listOf("Mapeband","Mapeband PE 120","Mapeband Easy"),
+    "läpivientien tiivistysmassa" to listOf(GERMAN_MAPEI_MEMBRANE),
+    "kiinnityslaasti" to listOf("Ultralite S1 Flex Zero","Ultralite S1 Flex Quick","Ultralite S2 Flex","Ultralite S2 Flex Quick","Keraflex Extra S1 LD Zero","Keraflex Maxi S1 Zero","Keraquick Maxi S1","Adesilex P9","Mapestone Maxi S1 Zero"),
+    "seinäsaumaus" to listOf("Ultracolor Plus","Kerapoxy Easy Design")
+)
+private fun germanMapeiProduct(name:String)=name==GERMAN_MAPEI_MEMBRANE || germanMapeiComponents.values.any{name in it}
+private fun germanMapeiSource(name:String)="Mapei DE · $name · TDB · Gesamtkatalog 2025 pp. 57, 62 · $GERMAN_MAPEI_TDS · $GERMAN_MAPEI_CATALOG"
 internal fun localWetManufacturer(profile:CountryProfileSnapshot?):String=when{
     hasSwedishWetCatalog(profile)->"Kiilto"
     hasGermanWetCatalog(profile)->"ARDEX"
+    hasGermanMapei(profile)->"Mapei"
     hasEstonianWetCatalog(profile) || hasEstonianKeramix(profile)->"Kiilto"
     hasBritishWpc(profile)->"ARDEX"
     hasFrenchWeber(profile)->"Weber"
@@ -290,6 +307,7 @@ internal fun localWetManufacturer(profile:CountryProfileSnapshot?):String=when{
 }
 internal fun hasLocalWetCatalog(profile:CountryProfileSnapshot?)=localWetManufacturer(profile).isNotBlank() || hasGermanWeber(profile) || hasGermanWeberFoil(profile) || hasGermanSchoenox(profile) || hasGermanSchoenoxFoil(profile)
 internal fun localWetProductManufacturer(profile:CountryProfileSnapshot?,name:String):String=when{
+    hasGermanMapei(profile) && germanMapeiProduct(name)->"Mapei"
     norwegianSystemForProduct(profile,name)!=null->norwegianSystemForProduct(profile,name)!!.maker
     (hasGermanWeber(profile) || hasGermanWeberFoil(profile)) && name.startsWith("weber.") -> "Weber"
     (hasGermanSchoenox(profile) || hasGermanSchoenoxFoil(profile)) && name.startsWith("SCHÖNOX ") -> "Schönox"
@@ -300,14 +318,20 @@ private fun germanMembranes(profile:CountryProfileSnapshot?,entry:MaterialEntry)
     (if(entry.surface=="Seinä" && hasGermanWeber(profile))listOf(GERMAN_WEBER_MEMBRANE)else emptyList())+
     (if(entry.surface in listOf("Seinä","Lattia") && hasGermanWeberFoil(profile))listOf(GERMAN_WEBER_FOIL)else emptyList())+
     (if(entry.surface=="Seinä" && hasGermanSchoenox(profile))germanSchoenoxMembranes else emptyList())+
-    (if(entry.surface in listOf("Seinä","Lattia") && hasGermanSchoenoxFoil(profile))germanSchoenoxFoils else emptyList())
+    (if(entry.surface in listOf("Seinä","Lattia") && hasGermanSchoenoxFoil(profile))germanSchoenoxFoils else emptyList())+
+    (if(entry.surface=="Seinä" && hasGermanMapei(profile))listOf(GERMAN_MAPEI_MEMBRANE)else emptyList())
 private fun germanMultiSystemOptions(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
     val category=entry.category.trim().lowercase(java.util.Locale.ROOT)
     if(category=="vedeneriste")return germanMembranes(profile,entry)
     val selected=materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}
     if(selected.isEmpty() || selected.any{it.productName !in germanMembranes(profile,it) || it.manufacturer!=localWetProductManufacturer(profile,it.productName)})return emptyList()
     val maker=selected.map{it.manufacturer}.distinct().singleOrNull()?:return emptyList()
+    // A wall-only documented selection must not suggest floor-specific components.
+    if(selected.none{it.surface=="Lattia"} && (entry.surface=="Lattia" ||
+        category in listOf("lattiasaumaus","kaivolaippa / lattiakaivovahvike")))return emptyList()
+    if(selected.none{it.surface=="Seinä"} && (entry.surface=="Seinä" || category=="seinäsaumaus"))return emptyList()
     return when(maker){
+        "Mapei"->if(hasGermanMapei(profile) && selected.all{it.productName==GERMAN_MAPEI_MEMBRANE})germanMapeiComponents[category].orEmpty()else emptyList()
         "ARDEX"->germanWetOptions(materials,entry)
         "Weber"->when(selected.map{it.productName}.distinct().singleOrNull()){
             GERMAN_WEBER_MEMBRANE->germanWeberOptions(category)
@@ -382,7 +406,8 @@ internal fun localWetOptions(profile:CountryProfileSnapshot?,materials:List<Mate
 }
 internal fun localWetSource(name:String)="Kiilto KeraSafe+ / Pro KeraSafe Project · 2026-05 · pp. 13–16 · $name · $SWEDISH_FOIL_GUIDE"
 internal fun localWetSource(profile:CountryProfileSnapshot?,name:String):String =
-    if(hasGermanWeberFoil(profile) && (name==GERMAN_WEBER_FOIL || (germanWeberFoilComponents.values.any{name in it} && !hasGermanWeber(profile)))) germanWeberFoilSource(name)
+    if(hasGermanMapei(profile) && germanMapeiProduct(name))germanMapeiSource(name)
+    else if(hasGermanWeberFoil(profile) && (name==GERMAN_WEBER_FOIL || (germanWeberFoilComponents.values.any{name in it} && !hasGermanWeber(profile)))) germanWeberFoilSource(name)
     else if(hasGermanWeber(profile) && name.startsWith("weber.")) "Weber DE · $name · TDB 2026-07-15 · $GERMAN_WEBER_822 · $GERMAN_WEBER_SYSTEM · $GERMAN_WEBER_SCOPE"
     else if(hasGermanSchoenoxFoil(profile) && (name in germanSchoenoxFoils || (!hasGermanSchoenox(profile) && germanSchoenoxFoilComponents.values.any{name in it}))) germanSchoenoxFoilSource(name)
     else if(hasGermanSchoenox(profile) && name.startsWith("SCHÖNOX ")) "SCHÖNOX DE · $name · TDB 2023-04-21 · $GERMAN_SCHOENOX_HA · $GERMAN_SCHOENOX_MATRIX"
@@ -398,6 +423,7 @@ internal fun localWetSource(profile:CountryProfileSnapshot?,name:String):String 
     else localWetSource(name)
 internal fun localWetSourceForEntry(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry,name:String):String {
     val system=if(entry.category.equals("Vedeneriste",true))name else materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}.map{it.productName}.distinct().singleOrNull()
+    if(system==GERMAN_MAPEI_MEMBRANE && hasGermanMapei(profile))return germanMapeiSource(name)
     if(system==GERMAN_WEBER_FOIL && hasGermanWeberFoil(profile))return germanWeberFoilSource(name)
     val membraneNames=materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}.map{it.productName}
     if(hasGermanSchoenoxFoil(profile) && (system in germanSchoenoxFoils || (!entry.category.equals("Vedeneriste",true) && membraneNames.isNotEmpty() && membraneNames.all{it in germanSchoenoxFoils})))return germanSchoenoxFoilSource(name)
