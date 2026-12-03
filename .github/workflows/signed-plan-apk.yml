@@ -122,6 +122,20 @@ jobs:
             grep -Ei "^[[:space:]]*(Signer #1|V[0-9]+ Signer:) ?certificate SHA-1 digest: e200fc3a1a219bb35c523ec470717893d51fa604[[:space:]]*$" "$apk.cert.txt" || { echo "::error::Unexpected Pro SHA-1"; exit 1; }
             sha256sum "$apk" > "$apk.sha256"
           done
+      - name: Verify ARM64 compatibility
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          apks = list(Path("app/build/outputs/apk/debug").glob("*.apk"))
+          assert apks, "No APK produced"
+          for apk in apks:
+              with ZipFile(apk) as archive:
+                  abis = sorted({n.split("/")[1] for n in archive.namelist()
+                                 if n.startswith("lib/") and n.endswith(".so")})
+              assert not abis or "arm64-v8a" in abis, (apk.name, abis)
+              print(apk.name, "native ABIs:", abis or "none (architecture-independent)")
+          PY
       - name: Remove temporary signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/cloud-signing.p12"
@@ -143,3 +157,5 @@ jobs:
           if-no-files-found: error
 
 # 2026-12-03: request signed developer APK for country profile 2026-12-03.7.
+
+# 2026-12-03: signed developer APK for Cloud parity, all three Pro editors and mixed site package.
