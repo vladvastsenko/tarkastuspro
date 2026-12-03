@@ -259,6 +259,8 @@ fun TarkastusApp(onManagement: (() -> Unit)? = null, homeFooter: @Composable () 
                     templateName = "",
                     planPages = emptyList(),
                     countryCode=if(freeformOnly)defaultCountryCode else template.countryCode,
+                    photosPerPdfPage=if(freeformOnly)template.photosPerPdfPage?:4 else template.photosPerPdfPage,
+                    useSharedSettings=if(freeformOnly)true else template.useSharedSettings,
                     checklist = template.checklist.map { it.copy(result = "") },
                     measurements = template.measurements.map { it.asTemplate() },
                     observations = if (template.observations.isEmpty()) listOf(InspectionObservation())
@@ -276,7 +278,14 @@ fun TarkastusApp(onManagement: (() -> Unit)? = null, homeFooter: @Composable () 
                     observations = listOf(InspectionObservation())
                 )))
             },
-            onOpen = { currentReport = if(freeformOnly && !it.useSharedSettings)applySettingsSnapshot(it.copy(useSharedSettings=true)) else it },
+            onOpen = {
+                currentReport=if(freeformOnly){
+                    val updated=it.copy(photosPerPdfPage=it.photosPerPdfPage?:4)
+                    if(!updated.useSharedSettings || (updated.inspectorName.isBlank() && updated.signatureImagePath.isBlank() && updated.signatureStrokes.isEmpty()))
+                        applySettingsSnapshot(updated.copy(useSharedSettings=true))
+                    else updated
+                }else it
+            },
             onDelete = { report ->
                 repository.deleteReport(report.id)
                 reports = repository.listReports()

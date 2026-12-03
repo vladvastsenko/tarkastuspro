@@ -49,4 +49,25 @@ class ProReportCollectionTest {
         val ambiguous=groupProCollectionItems(items+wet("5","Another customer","Street 1","another","another"))
         assertEquals(1,ambiguous.count{it.key==ambiguous.first{r->r.id=="m:3"}.key})
     }
+
+    @Test fun freeformSharesObjectWithSpecializedReports(){
+        val v=fi.vladi.valvontapoytakirja.model.InspectionReport(customerId="customer",siteId="site",customerName="Customer",siteAddress="Street 1")
+        val f=fi.vladi.tarkastuspoytakirja.model.InspectionReport(reportType="freeform",customerName="Customer",siteAddress="Street 1",countryCode="EE")
+        val key=ProCollectionKey("old","old")
+        val items=groupProCollectionItems(listOf(
+            ProCollectionItem("v:1","Wet","","Customer","Street 1",key,valvonta=v),
+            ProCollectionItem("free:2","Free","","Customer","Street 1",key,freeform=f),
+            ProCollectionItem("free:3","Other","","Customer","Street 2",key,freeform=f.copy(siteAddress="Street 2"))))
+        val byId=items.associateBy{it.id}
+        assertEquals(byId.getValue("v:1").key,byId.getValue("free:2").key)
+        assertNotEquals(byId.getValue("v:1").key,byId.getValue("free:3").key)
+    }
+    @Test fun legacyFreeformJsonAndNewSettingsAreCompatible(){
+        val json=kotlinx.serialization.json.Json{ignoreUnknownKeys=true}
+        val old=json.decodeFromString<fi.vladi.tarkastuspoytakirja.model.InspectionReport>("""{"reportType":"freeform"}""")
+        assertEquals("",old.countryCode)
+        assertNull(old.photosPerPdfPage)
+        val updated=old.copy(countryCode="EE",photosPerPdfPage=6,installer="Installer")
+        assertEquals(updated,json.decodeFromString<fi.vladi.tarkastuspoytakirja.model.InspectionReport>(json.encodeToString(fi.vladi.tarkastuspoytakirja.model.InspectionReport.serializer(),updated)))
+    }
 }

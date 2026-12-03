@@ -41,7 +41,7 @@ class CustomPdfExportTest {
         assertEquals("%PDF-", read(second).copyOfRange(0,5).decodeToString())
     }
 
-    @Test fun mixedSpecializedSitePackageHasCoverContentsAndAllReportPages() {
+    @Test fun mixedSitePackageIncludesAllFourReportTypes() {
         val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val settings=ReportRepository(context).loadSettings()
         val store=CustomStore(context)
@@ -69,10 +69,15 @@ class CustomPdfExportTest {
                 else renderCustomReportPages(context,store,moistureProjection(doc),native,settings,moisturePins(doc),false)
             }finally{native.close()}
         }
-        val expected=2+fi.vladi.valvontapoytakirja.pdf.ReportPdfGenerator.collectionPageCount(context,v,settings)+pages(fire)+pages(moisture)
+        val free=fi.vladi.tarkastuspoytakirja.model.InspectionReport(reportType="freeform",documentTitle="Free-form test",siteAddress="Test site",customerName="Test customer",customerId="customer",siteId="site",pdfLanguage="en",countryCode="EE",photosPerPdfPage=2,installer="Installer",
+            customFields=listOf(fi.vladi.tarkastuspoytakirja.model.CustomReportField(label="Additional observation",value="Test content")))
+        val freeSettings=fi.vladi.tarkastuspoytakirja.data.ReportRepository(context).loadSettings()
+        val freePages=fi.vladi.tarkastuspoytakirja.pdf.ReportPdfGenerator.collectionPageCount(context,free,freeSettings)
+        val expected=2+fi.vladi.valvontapoytakirja.pdf.ReportPdfGenerator.collectionPageCount(context,v,settings)+pages(fire)+pages(moisture)+freePages
         val items=listOf(ProCollectionItem("v:"+v.id,"Waterproofing",v.inspectionDate,"Test customer","Test site",key,valvonta=v),
             ProCollectionItem("f:"+fire.id,"Fire",fire.values["project/date"].orEmpty(),"Test customer","Test site",key,custom=fire),
-            ProCollectionItem("m:"+moisture.id,"Moisture",moisture.values["project/date"].orEmpty(),"Test customer","Test site",key,custom=moisture))
+            ProCollectionItem("m:"+moisture.id,"Moisture",moisture.values["project/date"].orEmpty(),"Test customer","Test site",key,custom=moisture),
+            ProCollectionItem("free:"+free.id,"Free",free.inspectionDate,"Test customer","Test site",key,freeform=free))
         val prefs=context.getSharedPreferences("pdf_creation_counter",android.content.Context.MODE_PRIVATE)
         val before=prefs.getLong("saved_pdfs_since_ad_v2",0L)
         val file=buildProCollectionPdf(context,items,"en")
@@ -116,7 +121,9 @@ class CustomPdfExportTest {
         val fire=newFireDocument("en").copy(countryProfile=newCountrySnapshot("SE","fire"))
         val moisture=newMoisture("en").copy(countryProfile=newCountrySnapshot("EE","moisture"))
         val wet=fi.vladi.valvontapoytakirja.model.InspectionReport(pdfLanguage="en",countryProfile=newCountrySnapshot("EE","waterproofing"))
+        val free=fi.vladi.tarkastuspoytakirja.model.InspectionReport(reportType="freeform",pdfLanguage="en",countryCode="EE",photosPerPdfPage=4)
         val creators=listOf<()->java.io.File>(
+            {fi.vladi.tarkastuspoytakirja.pdf.ReportPdfGenerator.generate(context,free,preview=true)},
             {fi.vladi.valvontapoytakirja.pdf.ReportPdfGenerator.generate(context,wet,settings,preview=true)},
             {generateCustomPdfFile(context,store,firePdfProjection(fire),"palokatkopoytakirja_",firePins(fire),includeSharedIdentity=false)},
             {generateCustomPdfFile(context,store,moistureProjection(moisture),"kosteusraportti_",moisturePins(moisture),includeSharedIdentity=false)}

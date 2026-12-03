@@ -140,7 +140,7 @@ object ReportPdfGenerator {
             writer.labeledField("Sertifikaattinumero", inspectorCertificate)
             writer.labeledField("Puhelin", inspectorPhone)
             writer.labeledField("Sähköposti", inspectorEmail)
-            if (!freeform) writer.labeledField("Tarkastuspäivä", report.inspectionDate)
+            writer.labeledField("Tarkastuspäivä", report.inspectionDate)
             writer.signature(signature, signatureImagePath)
         }
         val markers = report.observations.mapIndexedNotNull { index, observation ->
@@ -192,6 +192,7 @@ object ReportPdfGenerator {
         private var pageNumber = 0
         private var page: PdfDocument.Page
         private var y = 0f
+        private var fullPhotoPage=false
 
         init {
             page = startPage()
@@ -262,10 +263,11 @@ object ReportPdfGenerator {
         private fun nextPage() {
             finishCurrentPage()
             page = startPage()
+            fullPhotoPage=false
         }
 
         private fun ensureSpace(height: Float) {
-            if (y + height > pageHeight - 45f) nextPage()
+            if (fullPhotoPage || y + height > pageHeight - 45f) nextPage()
         }
 
         fun title(value: String) {
@@ -339,9 +341,9 @@ object ReportPdfGenerator {
                 observation.photos.chunked(layout.capacity).forEach{batch->
                     nextPage()
                     val cellHeight=(pageHeight-45f-y-10f-8f*(layout.rows-1))/layout.rows
-                    drawPhotoGrid(batch,cellHeight,layout.columns)
+                    drawPhotoGrid(batch,cellHeight,layout.columns,photoMargin=24f)
                 }
-                nextPage()
+                fullPhotoPage=true
             }else if (observation.photos.isNotEmpty()) {
                 // Keep a clear three-line separation between the location/details and photos.
                 spacer(42f)
@@ -380,18 +382,18 @@ object ReportPdfGenerator {
                 }
                 }
             }
-            spacer(8f)
+            if(!fullPhotoPage)spacer(8f)
         }
 
-        private fun drawPhotoGrid(photos: List<ReportPhoto>, cellHeight: Float, columns: Int) {
+        private fun drawPhotoGrid(photos: List<ReportPhoto>, cellHeight: Float, columns: Int,photoMargin:Float=margin) {
             val rows = (photos.size + columns - 1) / columns
             val horizontalGap = 8f
             val verticalGap = 8f
-            val cellWidth = (pageWidth - margin * 2 - horizontalGap * (columns - 1)) / columns.toFloat()
+            val cellWidth = (pageWidth - photoMargin * 2 - horizontalGap * (columns - 1)) / columns.toFloat()
             photos.forEachIndexed { index, photo ->
                 val row = index / columns
                 val column = index % columns
-                val left = margin + column * (cellWidth + horizontalGap)
+                val left = photoMargin + column * (cellWidth + horizontalGap)
                 val top = y + row * (cellHeight + verticalGap)
                 drawObservationPhoto(photo, left, top, cellWidth, cellHeight)
             }
