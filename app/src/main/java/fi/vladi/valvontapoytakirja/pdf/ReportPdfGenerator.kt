@@ -70,7 +70,7 @@ object ReportPdfGenerator {
         try {
             writer.title("VALVONTAPÖYTÄKIRJA")
             report.countryProfile?.let{profile->
-                writer.field(fi.vladi.valvontapoytakirja.countryWords(language)[0],fi.vladi.valvontapoytakirja.countrySummary(profile,language).joinToString("\n"),translateLabel=false,wrapLongTokens=true)
+                writer.field(fi.vladi.valvontapoytakirja.countryWords(language)[0],fi.vladi.valvontapoytakirja.countryName(profile.countryCode,language)+" ("+profile.countryCode+")",translateLabel=false)
             }
             if (report.folderPath.isNotBlank()) {
                 writer.field("Kansio / alikansio", report.folderPath)

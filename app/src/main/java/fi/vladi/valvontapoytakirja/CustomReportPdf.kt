@@ -273,14 +273,12 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
                 words.getValue("customer") to proCustomerPdfValue(report),
                 captions.text("Kohde") to report.values["project/site"].orEmpty().ifBlank{report.siteText},
                 proAddressLabel(lang) to proPartyValue(report,"address"),
-                words.getValue("installer") to proPartyValue(report,"installer"),
-                words.getValue("inspector") to proPartyValue(report,"inspector")
+                words.getValue("installer") to proPartyValue(report,"installer")
             ).forEach{(label,value)->field(label,value)}
         }
         if(specialized)report.countryProfile?.let{profile->
             val language=report.pdfLanguage.ifBlank{fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context)}
             field(countryWords(language)[0],countryName(profile.countryCode,language)+" ("+profile.countryCode+")")
-            field(countryWords(language)[2],profile.version)
         }
         if (!specialized && report.useSharedSettings && includeSharedIdentity) {
             listOf(report.customerText, report.siteText, report.inspectorText.ifBlank { listOf(settings.inspectorName, settings.inspectorCertificateNumber, settings.inspectorPhone, settings.inspectorEmail).filter { it.isNotBlank() }.joinToString("\n") }).filter { it.isNotBlank() }.forEach { line(it) }
@@ -288,7 +286,8 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
         for (s in report.template.sections) {
             val fields = s.fields.filter { f ->
                 val value = report.values[f.id] ?: f.defaultValue
-                if((fireReport || moistureReport) && f.id.startsWith("project/") && f.id.substringAfter('/') in proSharedPartyKeys) false else when (f.kind) {
+                if(specialized && (f.kind==CustomKind.SIGNATURE || s.id=="notice" ||
+                    (f.id.startsWith("project/") && f.id.substringAfter('/') in proSharedPartyKeys+"certificate"))) false else when (f.kind) {
                     CustomKind.HEADING -> true
                     CustomKind.PHOTOS, CustomKind.SIGNATURE -> !report.attachments[f.id].isNullOrEmpty()
                     CustomKind.TABLE -> customRows(value,customColumns(f).size).any { row -> row.any { it.isNotBlank() } }
@@ -318,7 +317,7 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
                 }
             }
         }
-        if (report.useSharedSettings && includeSharedIdentity) {
+        if (!specialized && report.useSharedSettings && includeSharedIdentity) {
             val inspector = fi.vladi.valvontapoytakirja.data.ReportRepository(context).listInspectors().firstOrNull { it.id == report.inspectorId }
             val signaturePath = if (report.inspectorId.isBlank()) settings.signatureImagePath else inspector?.signatureImagePath.orEmpty()
             val strokes = if (report.inspectorId.isBlank()) settings.signatureStrokes else inspector?.signatureStrokes.orEmpty()
@@ -347,11 +346,48 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
                 y += 100f
             }
         }
-        // Keep full reference evidence with the report, after its project and observation data.
-        if(specialized)report.countryProfile?.let{profile->
-            val language=report.pdfLanguage.ifBlank{fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context)}
-            section(fireLabels(language).getValue("references"))
-            countrySummary(profile,language).drop(2).forEach{line(it)}
+        // One inspector and one signature, using the existing report signature if present.
+        // Never attach the current person's signature to a historical report of another inspector.
+        if(specialized){
+            val lang=report.pdfLanguage.ifBlank{fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context)}
+            val inspectors=fi.vladi.valvontapoytakirja.data.ReportRepository(context).listInspectors()
+            val identity=proReportInspector(report,settings,inspectors)
+            val legacyName=report.attachments["project/signature"].orEmpty().firstOrNull()
+            val legacyPath=legacyName?.let{store.image(it).absolutePath}
+            val signaturePath=legacyPath?:identity.imagePath
+            val strokes=if(legacyPath!=null)emptyList()else identity.strokes
+            val date=report.values["project/date"].orEmpty()
+            if(identity.details.isNotBlank() || date.isNotBlank() || signaturePath.isNotBlank() || strokes.isNotEmpty()){
+                val captions=fi.vladi.valvontapoytakirja.pdf.PdfLabels(lang)
+                section(captions.text("TARKASTAJA"))
+                field(captions.text("Nimi"),identity.details)
+                field(captions.text("Tarkastuspäivä"),date)
+                val image=signaturePath.takeIf{it.isNotBlank()}?.let{fi.vladi.valvontapoytakirja.pdf.SignatureImage.prepare(it)}
+                if(image!=null){
+                    try{
+                        resumeText();space(125f);line(captions.text("Allekirjoitus"),true)
+                        val scale=minOf(320f/image.width,95f/image.height)
+                        page.canvas.drawBitmap(image,null,RectF(42f,y,42f+image.width*scale,y+image.height*scale),paint)
+                        y+=image.height*scale+12f
+                    }finally{image.recycle()}
+                }else if(strokes.any{it.points.isNotEmpty()}){
+                    resumeText();space(110f);line(captions.text("Allekirjoitus"),true)
+                    val ink=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=Color.BLACK;strokeWidth=1.5f;strokeCap=Paint.Cap.ROUND;strokeJoin=Paint.Join.ROUND;style=Paint.Style.STROKE}
+                    strokes.forEach{stroke->
+                        val path=Path()
+                        stroke.points.forEachIndexed{i,point->
+                            val x=42f+point.x.coerceIn(0f,1f)*230f
+                            val py=y+point.y.coerceIn(0f,1f)*69f
+                            if(i==0)path.moveTo(x,py)else path.lineTo(x,py)
+                        }
+                        if(stroke.points.size==1){
+                            val point=stroke.points.first()
+                            page.canvas.drawCircle(42f+point.x.coerceIn(0f,1f)*230f,y+point.y.coerceIn(0f,1f)*69f,1f,ink)
+                        }else page.canvas.drawPath(path,ink)
+                    }
+                    y+=80f
+                }
+            }
         }
         if (moistureReport) {
             val words=moistureLabels(report.pdfLanguage)

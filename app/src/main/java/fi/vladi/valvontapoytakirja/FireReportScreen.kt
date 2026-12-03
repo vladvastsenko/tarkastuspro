@@ -128,7 +128,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
         scope.launch {
             try {
                 val settings=repository.loadSettings()
-                val value = withProDefaultInspector((if (template == null) newFireDocument(language) else newFireFromTemplate(template,language)).copy(countryProfile=newCountrySnapshot(settings.defaultCountryCode,"fire")),settings)
+                val value = withProDefaultInspector((if (template == null) newFireDocument(language) else newFireFromTemplate(template,language)).copy(countryProfile=newCountrySnapshot(settings.defaultCountryCode,"fire")),settings,repository.listInspectors().singleOrNull())
                 persist(value)
                 open(value)
             } catch (_: Exception) { message = common[24] }
@@ -251,18 +251,20 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
             dismissButton = { TextButton(onClick = { deleteSection = null }) { Text(common[16]) } })
     }
     val d = draft
-    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val screenScroll=rememberScrollState()
+    LaunchedEffect(d?.id){screenScroll.scrollTo(0)}
+    Column(Modifier.fillMaxSize().verticalScroll(screenScroll).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             OutlinedButton(enabled = !busy && imports == 0 && !planWorking, onClick = ::close) { Text(common[16]) }
             if (d != null) OutlinedButton(enabled = !busy && imports == 0 && !planWorking, onClick = { save(false) }) { Text(common[14]) }
         }
-        Text(l.getValue("title"), style = MaterialTheme.typography.headlineSmall)
+        Text(l.getValue("title"), style = MaterialTheme.typography.headlineSmall, fontWeight=androidx.compose.ui.text.font.FontWeight.Bold)
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (message.isNotBlank()) Box(Modifier.heightIn(max = 112.dp).verticalScroll(rememberScrollState())) { Text(message) }
+        if (message.isNotBlank()) Text(message)
         if (d == null) {
             reportListEffect()
             Button(enabled = !busy, onClick = { create() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_new_report)) }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (templates.isNotEmpty()) {
                     Text(common[2], style = MaterialTheme.typography.titleMedium)
                     templates.forEach { template -> key(template.id) {
@@ -293,7 +295,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                 } }
             }
         } else {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(enabled=!busy && imports==0 && !planWorking,modifier=Modifier.fillMaxWidth(),onClick={save(false,preview=true)}){Text(stringResource(R.string.ui_preview_pdf))}
                 FireChoice(stringResource(R.string.report_pdf_language), AppLanguage.flaggedLabel(d.pdfLanguage.ifBlank { language }),
                     AppLanguage.options.map { it.first to AppLanguage.flaggedLabel(it.first) }, !busy) { value ->
@@ -342,7 +344,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                 }
                                 // Filter before entering the inline Compose key block: avoid non-local return bytecode.
                                 for (f in section.fields.filterNot { (fireFieldKey(it) == "rating" && d.values[it.id].isNullOrBlank()) ||
-                                    (section.id == "project" && fireFieldKey(it) in proSharedPartyKeys) }) key(f.id) {
+                                    (section.id == "project" && fireFieldKey(it) in proSharedPartyKeys) || it.kind==CustomKind.SIGNATURE }) key(f.id) {
                                     val field = fireFieldKey(f)
                                     val label = if (field == "signature") common[33] else l[field] ?: f.label
                                     val value = d.values[f.id].orEmpty()
@@ -414,12 +416,6 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                                 onCaption={name,caption->update{setProPhotoCaption(it,f.id,name,caption)}},
                                                 onReplace={old,new->update{replaceProPhoto(it,f.id,old,new)}})
                                         }
-                                        f.kind == CustomKind.SIGNATURE -> {
-                                            Text(label)
-                                            if (!busy) CustomSignature(d.attachments[f.id].orEmpty(),store,{ names ->
-                                                update { it.copy(attachments = it.attachments + (f.id to names)) }
-                                            },{ message = common[24] },common)
-                                        }
                                         f.kind == CustomKind.DATE_TIME -> {
                                             Text(label)
                                             CustomDateTime(value,change)
@@ -450,6 +446,8 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                 onClick = { templateName = "" }) { Text(common[12]) }
             OutlinedButton(enabled=!busy && imports==0 && !planWorking,modifier=Modifier.fillMaxWidth(),onClick={save(false,preview=true)}){Text(stringResource(R.string.ui_preview_pdf))}
             Button(enabled = !busy && imports == 0 && !planWorking, modifier = Modifier.fillMaxWidth(), onClick = { save(true) }) { Text(stringResource(R.string.ui_create_pdf)) }
+            OutlinedButton(enabled=!busy && imports==0 && !planWorking,modifier=Modifier.fillMaxWidth(),onClick=::close){Text(stringResource(R.string.ui_back))}
+            Spacer(Modifier.height(28.dp))
         }
     }
 }

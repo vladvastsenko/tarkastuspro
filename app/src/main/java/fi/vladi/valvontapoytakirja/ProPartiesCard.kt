@@ -73,9 +73,9 @@ internal fun ProPartiesCard(d:CustomDocument,repository:ReportRepository,languag
     val sites=remember(repository,d.customerId){repository.listSites(d.customerId.takeIf{it.isNotBlank()})}
     val inspectors=remember(repository){repository.listInspectors()}
     val settings=remember(repository){repository.loadSettings()}
-    Card(Modifier.fillMaxWidth()){
-        Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Text(stringResource(R.string.loc2_site_parties),style=MaterialTheme.typography.titleMedium)
+    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
+            Spacer(Modifier.height(10.dp))
+            Text(stringResource(R.string.loc2_site_parties),style=MaterialTheme.typography.titleMedium,fontWeight=androidx.compose.ui.text.font.FontWeight.Bold)
             ProSavedPartyChoice(stringResource(R.string.ui_select_saved_customer),customers.firstOrNull{it.id==d.customerId}?.name.orEmpty(),
                 customers.map{it.id to it.name},enabled){id->
                 val c=customers.first{it.id==id}
@@ -93,21 +93,19 @@ internal fun ProPartiesCard(d:CustomDocument,repository:ReportRepository,languag
                     values=old.values+mapOf("project/site" to site.name.ifBlank{site.address},"project/address" to site.address),
                     planPages=if(old.siteId==id)old.planPages else old.planPages.filter{it.standalone})}
             }
-            for(key in listOf("customer","site","address","installer","inspector")){
+            for(key in listOf("customer","site","address","installer")){
                 OutlinedTextField(proPartyValue(d,key),{value->update{proPartyEdit(it,key,value)}},
-                    label={Text(if(key=="address")proAddressLabel(language)else words.getValue(key))},
+                    label={Text(when(key){"address"->proAddressLabel(language);"site"->stringResource(R.string.settings_site_name);else->words.getValue(key)})},
                     modifier=Modifier.fillMaxWidth(),enabled=enabled)
             }
-            ProSavedPartyChoice(stringResource(R.string.inspector_select),inspectors.firstOrNull{it.id==d.inspectorId}?.name.orEmpty(),
+            if(inspectors.size>1)ProSavedPartyChoice(stringResource(R.string.inspector_select),inspectors.firstOrNull{it.id==d.inspectorId}?.name.orEmpty(),
                 inspectors.map{it.id to it.name},enabled){id->
                 val inspector=inspectors.first{it.id==id}
                 val details=listOf(inspector.name,inspector.certificateNumber,inspector.phone,inspector.email).filter{it.isNotBlank()}.joinToString("\n")
                 update{it.copy(inspectorId=id,inspectorText=details,values=it.values+mapOf("project/inspector" to details,"project/certificate" to inspector.certificateNumber))}
             }
-            if(settings.inspectorName.isNotBlank() && proPartyValue(d,"inspector").isBlank())TextButton(enabled=enabled,onClick={
-                update{withProDefaultInspector(it,settings)}
-            }){Text(words.getValue("inspector")+": "+settings.inspectorName)}
-        }
+            val inspector=proPartyValue(d,"inspector").ifBlank{inspectors.singleOrNull()?.name?:settings.inspectorName}
+            if(inspector.isNotBlank())Text(words.getValue("inspector")+": "+inspector.substringBefore('\n'),style=MaterialTheme.typography.bodySmall)
     }
 }
 @Composable private fun ProSavedPartyChoice(label:String,selected:String,options:List<Pair<String,String>>,enabled:Boolean,onSelect:(String)->Unit){
@@ -123,11 +121,15 @@ internal fun ProPartiesCard(d:CustomDocument,repository:ReportRepository,languag
 }
 
 /** Only applied explicitly or at creation; never replaces a historical inspector. */
-internal fun withProDefaultInspector(d:CustomDocument,settings:fi.vladi.valvontapoytakirja.model.AppSettings):CustomDocument{
-    if(proPartyValue(d,"inspector").isNotBlank() || settings.inspectorName.isBlank())return d
-    val details=listOf(settings.inspectorName,settings.inspectorCertificateNumber,settings.inspectorPhone,settings.inspectorEmail)
+internal fun withProDefaultInspector(d:CustomDocument,settings:fi.vladi.valvontapoytakirja.model.AppSettings,
+    onlyInspector:fi.vladi.valvontapoytakirja.model.InspectorProfile?=null):CustomDocument{
+    if(proPartyValue(d,"inspector").isNotBlank())return d
+    val name=onlyInspector?.name?:settings.inspectorName
+    if(name.isBlank())return d
+    val certificate=onlyInspector?.certificateNumber?:settings.inspectorCertificateNumber
+    val details=listOf(name,certificate,onlyInspector?.phone?:settings.inspectorPhone,onlyInspector?.email?:settings.inspectorEmail)
         .filter{it.isNotBlank()}.joinToString("\n")
-    return d.copy(inspectorId="",inspectorText=details,values=d.values+mapOf("project/inspector" to details,"project/certificate" to settings.inspectorCertificateNumber))
+    return d.copy(inspectorId=onlyInspector?.id.orEmpty(),inspectorText=details,values=d.values+mapOf("project/inspector" to details,"project/certificate" to certificate))
 }
 internal fun proCustomerPdfValue(d:CustomDocument):String =
     if(d.customerId.isNotBlank() && d.customerText.isNotBlank())d.customerText else proPartyValue(d,"customer")

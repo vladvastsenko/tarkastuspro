@@ -133,7 +133,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
         scope.launch {
             try {
                 val settings=repository.loadSettings()
-                val value = withProDefaultInspector(newMoisture(language).copy(countryProfile=newCountrySnapshot(settings.defaultCountryCode,"moisture")),settings)
+                val value = withProDefaultInspector(newMoisture(language).copy(countryProfile=newCountrySnapshot(settings.defaultCountryCode,"moisture")),settings,repository.listInspectors().singleOrNull())
                 persist(value)
                 open(value)
             } catch (_: Exception) { message = common[24] }
@@ -232,18 +232,20 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
     }
     val d = draft
     val enabled = !busy && imports == 0 && !planWorking
-    Column(Modifier.fillMaxSize().padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+    val screenScroll=rememberScrollState()
+    LaunchedEffect(d?.id){screenScroll.scrollTo(0)}
+    Column(Modifier.fillMaxSize().verticalScroll(screenScroll).padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
             OutlinedButton(enabled=enabled,onClick=::close){Text(common[16])}
             if(d!=null)OutlinedButton(enabled=enabled,onClick={save(false)}){Text(common[14])}
         }
-        Text(l.getValue("title"),style=MaterialTheme.typography.headlineSmall)
+        Text(l.getValue("title"),style=MaterialTheme.typography.headlineSmall,fontWeight=androidx.compose.ui.text.font.FontWeight.Bold)
         if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
-        if(message.isNotBlank())Box(Modifier.heightIn(max=120.dp).verticalScroll(rememberScrollState())){Text(message)}
+        if(message.isNotBlank())Text(message)
         if(d==null){
             reportListEffect()
             Button(enabled=enabled,onClick={create()},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ui_new_report))}
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())){
+            Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
                 ProReportSearch(search, { search = it })
                 val visibleReports = reports.filter { matchesCustomProReport(it, search) }
                 if(reports.isEmpty())Text(stringResource(R.string.ui_no_reports))
@@ -258,7 +260,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                 }}
             }
         }else{
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
                 OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={save(false,preview=true)}){Text(stringResource(R.string.ui_preview_pdf))}
                 MoistureChoice(stringResource(R.string.report_pdf_language),AppLanguage.flaggedLabel(d.pdfLanguage.ifBlank{language}),AppLanguage.options.map{it.first to AppLanguage.flaggedLabel(it.first)},enabled){v->update{it.copy(pdfLanguage=v)}}
                 CountryReportProfile(d.countryProfile,"moisture",enabled){profile->update{changeMoistureCountry(it,profile)}}
@@ -388,12 +390,12 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                         }
                     }}
                 }
-                Text(l.getValue("signature"))
-                if(!busy)CustomSignature(d.attachments["project/signature"].orEmpty(),store,{names->update{it.copy(attachments=it.attachments+("project/signature" to names))}},{message=common[24]},common)
                 Row{Checkbox(checked=graphs,onCheckedChange={graphs=it},enabled=enabled);Text(l.getValue("chart"))}
             }
             OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={save(false,preview=true)}){Text(stringResource(R.string.ui_preview_pdf))}
             Button(enabled=enabled,onClick={save(true)},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ui_create_pdf))}
+            OutlinedButton(enabled=enabled,onClick=::close,modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ui_back))}
+            Spacer(Modifier.height(28.dp))
         }
     }
 }
