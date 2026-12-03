@@ -291,6 +291,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                     update { it.copy(pdfLanguage = value) }
                 }
                 CountryReportProfile(d.countryProfile,"fire",!busy && imports==0 && !planWorking){profile->update{changeFireCountry(it,profile)}}
+                ProPhotoCountChoice(d.photosPerPdfPage ?: 4, enabled = !busy && imports==0 && !planWorking){count->update{it.copy(photosPerPdfPage=count)}}
                 Text(l.getValue("warning"), style = MaterialTheme.typography.bodySmall)
                 val customers = remember(repository) { repository.listCustomers() }
                 val sites = remember(repository,d.customerId) { repository.listSites(d.customerId.takeIf { it.isNotBlank() }) }

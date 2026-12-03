@@ -40,4 +40,45 @@ class CustomPdfExportTest {
         assertArrayEquals(bytes, read(first))
         assertEquals("%PDF-", read(second).copyOfRange(0,5).decodeToString())
     }
+
+    @Test fun mixedSpecializedSitePackageHasCoverContentsAndAllReportPages() {
+        val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val settings=ReportRepository(context).loadSettings()
+        val store=CustomStore(context)
+        val key=ProCollectionKey("id:customer","id:site")
+        val v=fi.vladi.valvontapoytakirja.model.InspectionReport(siteAddress="Test site",customerName="Test customer",
+            customerId="customer",siteId="site",pdfLanguage="en",photosPerPdfPage=2)
+        val fire0=newFireDocument("en")
+        val fire=fire0.copy(customerId="customer",siteId="site",customerText="Test customer",siteText="Test site",
+            pdfLanguage="en",values=fire0.values+("project/site" to "Test site"))
+        var moisture=newMoisture("en").copy(customerId="customer",siteId="site",customerText="Test customer",siteText="Test site",pdfLanguage="en")
+        val point=moisturePoints(moisture).single().id
+        moisture=moistureUpdate(moisture,point,"material","Concrete")
+        moisture=moistureUpdate(moisture,point,"location","Room A42")
+        moisture=moistureUpdate(moisture,"project","site","Test site")
+        moisture=moistureUpdate(moisture,"project","inspector","Test inspector")
+        val reading=moistureReadings(moisture,point).single().id
+        val data=mapOf("date" to "2026-11-01T12:00:00","material" to "Concrete","method" to "borehole",
+            "unit" to "rh","value" to "88","depth" to "40","instrument" to "SHM40","serial" to "123","series" to "A")
+        moisture=moisture.copy(values=moisture.values+data.mapKeys{moistureId(reading,it.key)})
+        assertTrue(moistureExportIssues(moisture,"en").isEmpty())
+        fun pages(doc:CustomDocument):Int {
+            val native=android.graphics.pdf.PdfDocument()
+            return try {
+                if(isFireDocument(doc))renderCustomReportPages(context,store,firePdfProjection(doc),native,settings,firePins(doc),false)
+                else renderCustomReportPages(context,store,moistureProjection(doc),native,settings,moisturePins(doc),false)
+            }finally{native.close()}
+        }
+        val expected=2+fi.vladi.valvontapoytakirja.pdf.ReportPdfGenerator.collectionPageCount(context,v,settings)+pages(fire)+pages(moisture)
+        val items=listOf(ProCollectionItem("v:"+v.id,"Waterproofing",v.inspectionDate,"Test customer","Test site",key,valvonta=v),
+            ProCollectionItem("f:"+fire.id,"Fire",fire.values["project/date"].orEmpty(),"Test customer","Test site",key,custom=fire),
+            ProCollectionItem("m:"+moisture.id,"Moisture",moisture.values["project/date"].orEmpty(),"Test customer","Test site",key,custom=moisture))
+        val file=buildProCollectionPdf(context,items,"en")
+        try {
+            android.os.ParcelFileDescriptor.open(file,android.os.ParcelFileDescriptor.MODE_READ_ONLY).use{fd->
+                android.graphics.pdf.PdfRenderer(fd).use{renderer->assertEquals(expected,renderer.pageCount)}
+            }
+        }finally{file.delete()}
+        assertTrue(runCatching{buildProCollectionPdf(context,listOf(items.first(),items.last().copy(key=ProCollectionKey("id:other","id:site"))),"en")}.isFailure)
+    }
 }

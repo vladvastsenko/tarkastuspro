@@ -36,12 +36,12 @@ private val photoCountLabels=mapOf(
     "is" to "Myndir á PDF-síðu"
 )
 internal fun proPhotoCountLabel(language:String)=photoCountLabels[language.substringBefore('-')]?:photoCountLabels.getValue("en")
-@Composable internal fun ProPhotoCountChoice(value:Int,onChange:(Int)->Unit) {
+@Composable internal fun ProPhotoCountChoice(value:Int,enabled:Boolean=true,onChange:(Int)->Unit) {
     val label=proPhotoCountLabel(AppLanguage.selected(LocalContext.current))
     var open by remember{mutableStateOf(false)}
     Text(label)
     Box {
-        OutlinedButton(onClick={open=true},modifier=Modifier.fillMaxWidth()){Text((value.takeIf{it in PdfPhotoLayout.choices}?:9).toString()+" ▾")}
+        OutlinedButton(onClick={open=true},enabled=enabled,modifier=Modifier.fillMaxWidth()){Text((value.takeIf{it in PdfPhotoLayout.choices}?:9).toString()+" ▾")}
         DropdownMenu(expanded=open,onDismissRequest={open=false}){
             PdfPhotoLayout.choices.forEach{count->DropdownMenuItem(text={Text(count.toString())},onClick={open=false;onChange(count)})}
         }

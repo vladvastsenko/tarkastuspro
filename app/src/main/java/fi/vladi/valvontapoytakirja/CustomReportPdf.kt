@@ -110,18 +110,18 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
     }
     fun photoGrid(f: CustomField, names: List<String>) {
         if (names.isEmpty()) return
-        val cols = f.gridColumns()
-        val rows = f.gridRows()
-        val gap = 8f
-        val width = (510f-gap*(cols-1))/cols
-        // Fixed geometry for every page, including the final partial page.
-        val height = (716f-gap*(rows-1))/rows
+        val overrideLayout = report.photosPerPdfPage?.takeIf {
+            (fireReport || moistureReport) && it in fi.vladi.tarkastuspoytakirja.model.PdfPhotoLayout.choices
+        }?.let { fi.vladi.tarkastuspoytakirja.model.PdfPhotoLayout.forCount(it) }
+        val cols = overrideLayout?.columns ?: f.gridColumns()
+        val rows = overrideLayout?.rows ?: f.gridRows()
+        val dedicated = overrideLayout != null || f.separatePhotoPages
+        val gap = 6f
+        val margin = 24f
+        val width = (595f-2*margin-gap*(cols-1))/cols
+        val legacyHeight = (716f-gap*(rows-1))/rows
         val title = f.label.ifBlank { labels[25+f.kind.ordinal] }
-        resumeText()
-        if (f.separatePhotoPages && y > 44f || y+20f+height > 790.01f) newPage()
-        line(title,true)
-        for ((rowIndex,row) in names.chunked(cols).withIndex()) {
-            if (rowIndex > 0 && (y+height > 790.01f || (f.separatePhotoPages && rowIndex % rows == 0))) { newPage(); line(title,true) }
+        fun drawRow(row:List<String>, height:Float) {
             row.forEachIndexed { index,name ->
                 val file = store.image(name)
                 val bitmap = decodeCustomImage(file,1600) ?: error("Unreadable image")
@@ -129,14 +129,32 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
                     val scale = minOf(width/bitmap.width,height/bitmap.height)
                     val w = bitmap.width*scale
                     val h = bitmap.height*scale
-                    val x = 42f+index*(width+gap)+(width-w)/2
+                    val x = margin+index*(width+gap)+(width-w)/2
                     val top = y+(height-h)/2
                     page.canvas.drawBitmap(bitmap,null,RectF(x,top,x+w,top+h),paint)
                 } finally { bitmap.recycle() }
             }
             y += height+gap
         }
-        if (f.separatePhotoPages) afterDedicatedPhotos = true
+        resumeText()
+        if(dedicated){
+            if(y>44f)newPage()
+            names.chunked(cols*rows).forEachIndexed{index,batch->
+                if(index>0)newPage()
+                line(title,true)
+                val height=(790f-y-gap*(rows-1))/rows
+                check(height>0f){"Photo heading exceeds page"}
+                batch.chunked(cols).forEach{drawRow(it,height)}
+            }
+            afterDedicatedPhotos=true
+        }else{
+            if(y+20f+legacyHeight>790.01f)newPage()
+            line(title,true)
+            for((index,row) in names.chunked(cols).withIndex()){
+                if(y+legacyHeight>790.01f){newPage();line(title,true)}
+                drawRow(row,legacyHeight)
+            }
+        }
     }
     try {
         if (report.useSharedSettings && settings.logoPath.isNotBlank()) {
