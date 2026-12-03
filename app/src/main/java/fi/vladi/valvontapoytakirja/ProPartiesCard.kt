@@ -40,6 +40,7 @@ internal fun proAddressLabel(language:String)=addresses[language.substringBefore
 internal fun proPartyValue(d:CustomDocument,key:String):String =
     d.values["project/$key"] ?: when(key){
         "customer"->d.customerText
+        "site"->d.siteText.substringBefore("\n")
         "address"->d.siteText.substringAfter("\n",d.siteText).ifBlank{d.values["project/site"].orEmpty()}
         "inspector"->d.inspectorText
         else->""
@@ -48,10 +49,19 @@ internal fun proPartyEdit(d:CustomDocument,key:String,value:String):CustomDocume
     if(proPartyValue(d,key)==value)return d
     val values=d.values+("project/$key" to value)
     return when(key){
-        "customer"->d.copy(customerId="",customerText=value,siteId="",siteText=proPartyValue(d,"address"),
+        "customer"->d.copy(customerId="",customerText=value,siteId="",
             values=values+("project/address" to proPartyValue(d,"address")),planPages=d.planPages.filter{it.standalone})
-        "address"->d.copy(siteId="",siteText=value,values=values+("project/site" to value),planPages=d.planPages.filter{it.standalone})
-        "inspector"->d.copy(inspectorId="",inspectorText=value,values=values)
+        "address","site"->{
+            val oldAddress=proPartyValue(d,"address")
+            val oldSite=proPartyValue(d,"site")
+            val address=if(key=="address")value else oldAddress
+            // Legacy manual records stored the address in the site field. Do not retain that as an unrelated site name.
+            val site=if(key=="site")value else oldSite.takeUnless{it==oldAddress}.orEmpty()
+            d.copy(siteId="",siteText=listOf(site,address).filter{it.isNotBlank()}.distinct().joinToString("\n"),
+                values=values+mapOf("project/site" to site.ifBlank{address},"project/address" to address),
+                planPages=d.planPages.filter{it.standalone})
+        }
+        "inspector"->d.copy(inspectorId="",inspectorText=value,values=values-"project/certificate")
         else->d.copy(values=values)
     }
 }
@@ -83,7 +93,7 @@ internal fun ProPartiesCard(d:CustomDocument,repository:ReportRepository,languag
                     values=old.values+mapOf("project/site" to site.name.ifBlank{site.address},"project/address" to site.address),
                     planPages=if(old.siteId==id)old.planPages else old.planPages.filter{it.standalone})}
             }
-            for(key in listOf("customer","address","installer","inspector")){
+            for(key in listOf("customer","site","address","installer","inspector")){
                 OutlinedTextField(proPartyValue(d,key),{value->update{proPartyEdit(it,key,value)}},
                     label={Text(if(key=="address")proAddressLabel(language)else words.getValue(key))},
                     modifier=Modifier.fillMaxWidth(),enabled=enabled)
@@ -95,7 +105,7 @@ internal fun ProPartiesCard(d:CustomDocument,repository:ReportRepository,languag
                 update{it.copy(inspectorId=id,inspectorText=details,values=it.values+mapOf("project/inspector" to details,"project/certificate" to inspector.certificateNumber))}
             }
             if(settings.inspectorName.isNotBlank() && proPartyValue(d,"inspector").isBlank())TextButton(enabled=enabled,onClick={
-                update{proPartyEdit(it,"inspector",settings.inspectorName)}
+                update{withProDefaultInspector(it,settings)}
             }){Text(words.getValue("inspector")+": "+settings.inspectorName)}
         }
     }
@@ -111,3 +121,13 @@ internal fun ProPartiesCard(d:CustomDocument,repository:ReportRepository,languag
         }
     }
 }
+
+/** Only applied explicitly or at creation; never replaces a historical inspector. */
+internal fun withProDefaultInspector(d:CustomDocument,settings:fi.vladi.valvontapoytakirja.model.AppSettings):CustomDocument{
+    if(proPartyValue(d,"inspector").isNotBlank() || settings.inspectorName.isBlank())return d
+    val details=listOf(settings.inspectorName,settings.inspectorCertificateNumber,settings.inspectorPhone,settings.inspectorEmail)
+        .filter{it.isNotBlank()}.joinToString("\n")
+    return d.copy(inspectorId="",inspectorText=details,values=d.values+mapOf("project/inspector" to details,"project/certificate" to settings.inspectorCertificateNumber))
+}
+internal fun proCustomerPdfValue(d:CustomDocument):String =
+    if(d.customerId.isNotBlank() && d.customerText.isNotBlank())d.customerText else proPartyValue(d,"customer")

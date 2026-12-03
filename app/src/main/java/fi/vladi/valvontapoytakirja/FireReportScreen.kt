@@ -126,7 +126,8 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
         busy = true
         scope.launch {
             try {
-                val value = (if (template == null) newFireDocument(language) else newFireFromTemplate(template,language)).copy(countryProfile=newCountrySnapshot(repository.loadSettings().defaultCountryCode,"fire"))
+                val settings=repository.loadSettings()
+                val value = withProDefaultInspector((if (template == null) newFireDocument(language) else newFireFromTemplate(template,language)).copy(countryProfile=newCountrySnapshot(settings.defaultCountryCode,"fire")),settings)
                 persist(value)
                 open(value)
             } catch (_: Exception) { message = common[24] }
@@ -377,7 +378,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                         f.kind == CustomKind.PHOTOS -> {
                                             Text(label)
                                             CustomPhotos(d.attachments[f.id].orEmpty(),store,{ names ->
-                                                update { it.copy(attachments = it.attachments + (f.id to names)) }
+                                                update { setProPhotos(it,f.id,names) }
                                             },{ message = common[24] },common,{ started -> imports = (imports + if (started) 1 else -1).coerceAtLeast(0) },
                                                 captionFor={name->proPhotoCaption(d,f.id,name)},
                                                 onCaption={name,caption->update{setProPhotoCaption(it,f.id,name,caption)}},

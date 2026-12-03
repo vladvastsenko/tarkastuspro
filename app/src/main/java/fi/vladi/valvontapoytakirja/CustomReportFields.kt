@@ -13,6 +13,7 @@ import android.graphics.Color
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
@@ -79,11 +80,14 @@ internal fun CustomDateTime(value: String, onValue: (String)->Unit) {
 }
 
 @Composable
-private fun CustomPreview(name: String, store: CustomStore) {
+private fun CustomPreview(name: String, store: CustomStore, onOpen: (() -> Unit)? = null) {
     val bitmap by produceState<Bitmap?>(null,name) {
         value = withContext(Dispatchers.IO) { runCatching { decodeCustomImage(store.image(name), 480) }.getOrNull() }
     }
-    bitmap?.let { Image(it.asImageBitmap(),contentDescription = null,modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp)) }
+    bitmap?.let {
+        val preview=Modifier.fillMaxWidth().heightIn(max = 240.dp)
+        Image(it.asImageBitmap(),contentDescription = null,modifier = if(onOpen!=null)preview.clickable(onClick=onOpen)else preview)
+    }
 }
 @Composable
 internal fun CustomSignature(images: List<String>, store: CustomStore, onImages: (List<String>)->Unit, onError: ()->Unit, l: List<String>) {
@@ -174,7 +178,7 @@ internal fun CustomPhotos(images: List<String>, store: CustomStore, onImages: (L
         val i = visiblePage * 8 + localIndex
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-                CustomPreview(name,store)
+                CustomPreview(name,store,onOpen=if(!importing)({editingPhoto=name;onImport(true)})else null)
                 if(captionFor!=null && onCaption!=null)OutlinedTextField(captionFor(name),{onCaption(name,it)},
                     label={Text(androidx.compose.ui.res.stringResource(R.string.loc_comment))},modifier=Modifier.fillMaxWidth(),minLines=2)
                 OutlinedButton(enabled=!importing,onClick={editingPhoto=name;onImport(true)},modifier=Modifier.fillMaxWidth()){

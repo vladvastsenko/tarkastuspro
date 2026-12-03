@@ -188,7 +188,7 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
             val words=fireLabels(lang)
             val captions=fi.vladi.valvontapoytakirja.pdf.PdfLabels(lang)
             listOf(
-                words.getValue("customer") to proPartyValue(report,"customer"),
+                words.getValue("customer") to proCustomerPdfValue(report),
                 captions.text("Kohde") to report.values["project/site"].orEmpty().ifBlank{report.siteText},
                 proAddressLabel(lang) to proPartyValue(report,"address"),
                 words.getValue("installer") to proPartyValue(report,"installer"),

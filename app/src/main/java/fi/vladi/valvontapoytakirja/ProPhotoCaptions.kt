@@ -15,3 +15,16 @@ internal fun replaceProPhoto(d:CustomDocument,field:String,old:String,new:String
         values=d.values-captionKey(field,old))
     return setProPhotoCaption(next,field,new,caption)
 }
+
+/** Remove captions for deleted attachments without touching other photo fields. */
+internal fun setProPhotos(d:CustomDocument,field:String,names:List<String>):CustomDocument{
+    val retained=names.toSet()
+    val prefix=field+"/photo-caption/"
+    return d.copy(attachments=d.attachments+(field to names),values=d.values.filterKeys{
+        !it.startsWith(prefix) || it.removePrefix(prefix) in retained
+    })
+}
+internal fun proPhotoEvidenceChanged(before:CustomDocument,after:CustomDocument,field:String):Boolean{
+    if(before.attachments[field].orEmpty()!=after.attachments[field].orEmpty())return true
+    return after.attachments[field].orEmpty().any{proPhotoCaption(before,field,it)!=proPhotoCaption(after,field,it)}
+}

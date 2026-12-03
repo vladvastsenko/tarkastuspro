@@ -118,8 +118,8 @@ internal fun moistureRevise(before:CustomDocument,after:CustomDocument):CustomDo
         moistureValue(before,p.id,"pin")!=moistureValue(after,p.id,"pin") || listOf("location","material").any{
         moistureValue(before,p.id,it)!=moistureValue(after,p.id,it)}}.flatMap{p->moistureReadings(after,p.id)}.map{moistureId(it.id,"reviewed")}.toSet()
     val changedEvidence=moisturePoints(after).flatMap{p->moistureReadings(after,p.id).filter{r->
-        before.attachments[moistureId(r.id,"photos")]!=after.attachments[moistureId(r.id,"photos")] ||
-        before.attachments[moistureId(p.id,"photos")]!=after.attachments[moistureId(p.id,"photos")]
+        proPhotoEvidenceChanged(before,after,moistureId(r.id,"photos")) ||
+        proPhotoEvidenceChanged(before,after,moistureId(p.id,"photos"))
     }}.map{moistureId(it.id,"reviewed")}.toSet()
     val affectedRbk=(affected+changedEvidence).map{it.substringBefore('/')}.filter{
         moistureValue(after,it,"method") in rbkMethods
