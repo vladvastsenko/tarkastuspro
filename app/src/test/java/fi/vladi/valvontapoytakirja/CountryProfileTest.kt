@@ -420,4 +420,49 @@ class CountryProfileTest {
         assertFalse(membrane.productName in localWetOptions(old,listOf(membrane),membrane))
         assertTrue(de.references.single{it.url==GERMAN_SCHOENOX_AB_TDS}.notes.keys.containsAll(AppLanguage.supported))
     }
+
+    @Test fun germanMapeiCandidatesKeepCountrySurfaceAndHistoricalEvidence(){
+        val de=newCountrySnapshot("DE","waterproofing")
+        val wall=MaterialEntry(category="Vedeneriste",surface="Seinä",manufacturer="Mapei",productName=GERMAN_MAPEI_MEMBRANE)
+        val floor=wall.copy(id="floor",surface="Lattia")
+        val glue=MaterialEntry(category="Kiinnityslaasti",surface="Seinä")
+        val tape=MaterialEntry(category="Nurkkavahvike / vahvikenauha")
+        val grout=MaterialEntry(category="Lattiasaumaus")
+        assertTrue(hasGermanMapei(de))
+        assertTrue(GERMAN_MAPEI_MEMBRANE in localWetOptions(de,listOf(wall),wall))
+        assertFalse(GERMAN_MAPEI_MEMBRANE in localWetOptions(de,listOf(floor),floor))
+        assertEquals("Mapei",localWetProductManufacturer(de,"Adesilex P9"))
+        assertTrue("Adesilex P9" in localWetOptions(de,listOf(wall),glue))
+        assertEquals(listOf("Mapeband","Mapeband PE 120","Mapeband Easy"),localWetOptions(de,listOf(wall),tape))
+        assertTrue(localWetOptions(de,listOf(wall),glue.copy(surface="Lattia")).isEmpty())
+        assertTrue(localWetOptions(de,listOf(wall),grout).isEmpty())
+        assertTrue(localWetOptions(de,listOf(wall,wall.copy(id="other",manufacturer="ARDEX",productName=germanS1.first())),glue).isEmpty())
+        val weber=wall.copy(manufacturer="Weber",productName=GERMAN_WEBER_MEMBRANE)
+        val schoenox=wall.copy(manufacturer="Schönox",productName=germanSchoenoxMembranes.first())
+        val ardex=wall.copy(manufacturer="ARDEX",productName=germanS1.first())
+        for(membrane in listOf(weber,schoenox,ardex)){
+            assertTrue(localWetOptions(de,listOf(membrane),glue.copy(surface="Lattia")).isEmpty())
+            assertTrue(localWetOptions(de,listOf(membrane),grout).isEmpty())
+        }
+        val historical=de.copy(version="2026-12-03.3",references=de.references.filterNot{it.url in listOf(GERMAN_MAPEI_TDS,GERMAN_MAPEI_CATALOG)})
+        assertFalse(GERMAN_MAPEI_MEMBRANE in localWetOptions(historical,listOf(wall),wall))
+        assertFalse(hasGermanMapei(newCountrySnapshot("NO","waterproofing")))
+        assertFalse(hasGermanMapei(newCountrySnapshot("DE","moisture")))
+        assertTrue(de.references.single{it.url==GERMAN_MAPEI_TDS}.notes.keys.containsAll(AppLanguage.supported))
+        val source=localWetSourceForEntry(de,listOf(wall),glue,"Adesilex P9")
+        assertTrue(source.contains(GERMAN_MAPEI_TDS))
+        assertFalse(source.contains(GERMAN_ARDEX_S1))
+        val report=InspectionReport(countryProfile=de,materials=listOf(wall,glue.copy(manufacturer="Mapei",productName="Adesilex P9",localCatalogSource=source)))
+        val json=Json{ignoreUnknownKeys=true;encodeDefaults=true}
+        val temp=java.nio.file.Files.createTempDirectory("de-mapei-zip").toFile()
+        try{
+            val root=File(temp,"files").apply{mkdirs()}
+            val restored=File(temp,"restored").apply{mkdirs()}
+            val path="reports/${report.id}.json"
+            File(root,path).apply{parentFile!!.mkdirs();writeText(json.encodeToString(report))}
+            val zip=File(temp,"backup.zip")
+            writeBackupArchive(root,zip);extractBackup(zip.inputStream(),restored)
+            assertEquals(report,json.decodeFromString<InspectionReport>(File(restored,path).readText()))
+        }finally{temp.deleteRecursively()}
+    }
 }
