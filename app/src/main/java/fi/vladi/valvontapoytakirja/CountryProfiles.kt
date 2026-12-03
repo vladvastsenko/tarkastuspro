@@ -224,7 +224,9 @@ internal fun permitsFinnishProductCatalog(snapshot:CountryProfileSnapshot?):Bool
 internal fun newCountrySnapshot(code:String,domain:String)=countrySnapshot(code.takeIf{it in europeanCountries}?:MANUAL_COUNTRY,domain)!!
 internal fun changeValvontaCountry(report:fi.vladi.valvontapoytakirja.model.InspectionReport,profile:CountryProfileSnapshot):fi.vladi.valvontapoytakirja.model.InspectionReport {
     if(report.countryProfile==profile)return report
-    return report.copy(countryProfile=profile,inspectionResult="",signatureStrokes=emptyList(),signatureImagePath="",
+    return report.copy(countryProfile=profile,inspectionResult="",
+        signatureStrokes=if(report.settingsSnapshotCreated)report.signatureStrokes else emptyList(),
+        signatureImagePath=if(report.settingsSnapshotCreated)report.signatureImagePath else "",
         waterproofingSpecProductKey="",waterproofingSpecSource="",
         wallRequiredWaterproofingConsumptionPerM2="",floorRequiredWaterproofingConsumptionPerM2="",
         wallRequiredMinimumThicknessMm="",floorRequiredMinimumThicknessMm="")

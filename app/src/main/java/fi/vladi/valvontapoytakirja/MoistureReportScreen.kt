@@ -297,7 +297,9 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                 Text("${matches.size} / ${moisturePoints(d).size}",style=MaterialTheme.typography.bodySmall)
                 if(matches.isEmpty())Text(l.getValue("noPoints"))
                 for(p in moisturePoints(d).filter{it.id==expanded || matches.any{m->m.id==it.id}})key(p.id){
-                    Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
+                        Spacer(Modifier.height(10.dp))
+                        HorizontalDivider()
                         val n=moistureNumber(d,p.id)
                         OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={expanded=if(expanded==p.id)"" else p.id;reading=""}){Text(l.getValue("point")+" #"+n)}
                         Text(moistureValue(d,p.id,"location"))
@@ -388,7 +390,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                             moistureTrends(d,p.id).forEach{trend->MoistureChart(trend,l)}
                             TextButton(enabled=enabled,onClick={deleteSection=p.id}){Text(common[17])}
                         }
-                    }}
+                    }
                 }
                 Row{Checkbox(checked=graphs,onCheckedChange={graphs=it},enabled=enabled);Text(l.getValue("chart"))}
             }

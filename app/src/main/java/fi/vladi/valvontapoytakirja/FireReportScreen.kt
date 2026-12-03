@@ -330,8 +330,9 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                     val index = if (entry) fireNumber(d,section.id) else 0
                     val title = if (entry) l.getValue("entry") + " #" + index else l.getValue("project")
                     val open = expanded == section.id
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Spacer(Modifier.height(10.dp))
+                        HorizontalDivider()
                             OutlinedButton(enabled = !busy && imports == 0 && !planWorking, modifier = Modifier.fillMaxWidth(),
                                 onClick = { expanded = if (open) "" else section.id }) { Text(title + if (open) " ▴" else " ▾") }
                             if (entry) Text(listOf(d.values[fireFieldId(section.id,"drawingId")].orEmpty(),d.values[fireFieldId(section.id,"location")].orEmpty()).filter { it.isNotBlank() }.joinToString(" · "))
@@ -433,7 +434,6 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                     TextButton(enabled = canNavigate, onClick = { deleteSection = section.id }) { Text(common[17]) }
                                 }
                             }
-                        }
                     }
                 }
                 Button(enabled = !busy && imports == 0 && !planWorking, modifier = Modifier.fillMaxWidth(), onClick = {

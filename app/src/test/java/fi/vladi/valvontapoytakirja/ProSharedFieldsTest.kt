@@ -29,4 +29,29 @@ class ProSharedFieldsTest{
         assertFalse(proPhotoEvidenceChanged(next,next,field))
         assertEquals("",proPhotoCaption(setProPhotos(next,field,emptyList()),field,"photo.png"))
     }
+
+    @Test fun personalInspectorSignatureIsUsedWithoutReenteringIt(){
+        val settings=AppSettings(inspectorName="Inspector",inspectorCertificateNumber="CERT-1",signatureImagePath="personal.png")
+        val d=newFireDocument("en")
+        val created=withProDefaultInspector(d,settings)
+        assertEquals("personal.png",proReportInspector(created,settings,emptyList()).imagePath)
+        assertEquals("personal.png",proReportInspector(newMoisture("en"),settings,emptyList()).imagePath)
+        assertEquals("",proReportInspector(created,settings.copy(inspectorName="Different person"),emptyList()).imagePath)
+        assertEquals("Inspector",proReportInspector(created,settings.copy(inspectorName="Different person"),emptyList()).details.substringBefore('\n'))
+    }
+    @Test fun singleSavedInspectorUsesOwnSignatureRatherThanGlobalSignature(){
+        val settings=AppSettings(inspectorName="Global",signatureImagePath="global.png")
+        val inspector=fi.vladi.valvontapoytakirja.model.InspectorProfile(name="Inspector",signatureImagePath="profile.png")
+        val d=withProDefaultInspector(newMoisture("en"),settings,inspector)
+        assertEquals(inspector.id,d.inspectorId)
+        assertEquals("profile.png",proReportInspector(d,settings,listOf(inspector)).imagePath)
+        assertEquals("",proReportInspector(d,settings,emptyList()).imagePath)
+    }
+    @Test fun countryChangeResetsApprovalButKeepsPersonalSettingsSignature(){
+        val d=fi.vladi.valvontapoytakirja.model.InspectionReport(settingsSnapshotCreated=true,
+            signatureImagePath="personal.png",inspectionResult="HYVÄKSYTTY",countryProfile=newCountrySnapshot("FI","waterproofing"))
+        val next=changeValvontaCountry(d,newCountrySnapshot("EE","waterproofing"))
+        assertEquals("personal.png",next.signatureImagePath)
+        assertEquals("",next.inspectionResult)
+    }
 }

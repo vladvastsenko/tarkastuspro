@@ -684,7 +684,9 @@ internal fun changeLocalWetMaterials(report:InspectionReport,materials:List<Mate
     val contextCategories=setOf("vedeneriste","folielim","pohjuste (primer)")
     fun context(items:List<MaterialEntry>)=items.filter{it.category.trim().lowercase(java.util.Locale.ROOT) in contextCategories}
         .map{listOf(it.id,it.manufacturer,it.productName,it.surface)}
-    val revised=next.copy(inspectionResult="",signatureStrokes=emptyList(),signatureImagePath="")
+    val revised=next.copy(inspectionResult="",
+        signatureStrokes=if(report.settingsSnapshotCreated)report.signatureStrokes else emptyList(),
+        signatureImagePath=if(report.settingsSnapshotCreated)report.signatureImagePath else "")
     return if(context(report.materials)==context(materials))revised else revised.copy(
         waterproofingSpecProductKey="",waterproofingSpecSource="",
         wallRequiredWaterproofingConsumptionPerM2="",floorRequiredWaterproofingConsumptionPerM2="",
@@ -786,6 +788,8 @@ internal fun applyLocalWetReferenceValues(report:InspectionReport,values:LocalWe
         wallRequiredWaterproofingConsumptionPerM2=if(wall && values.consumption.isNotBlank())values.consumption else report.wallRequiredWaterproofingConsumptionPerM2,
         floorRequiredWaterproofingConsumptionPerM2=if(!wall && values.consumption.isNotBlank())values.consumption else report.floorRequiredWaterproofingConsumptionPerM2,
         waterproofingSpecSource=sources,
-        inspectionResult="",signatureStrokes=emptyList(),signatureImagePath=""
+        inspectionResult="",
+        signatureStrokes=if(report.settingsSnapshotCreated)report.signatureStrokes else emptyList(),
+        signatureImagePath=if(report.settingsSnapshotCreated)report.signatureImagePath else ""
     )
 }
