@@ -32,11 +32,11 @@ class CountryProfileTest {
         val norway=newCountrySnapshot("NO","waterproofing")
         assertTrue(countrySummary(norway,"ru").any{it.contains("1:50")})
         assertTrue(norway.references.single{it.title.contains("TEK17 § 13-15")}.notes.keys.containsAll(AppLanguage.supported))
-        assertTrue(newCountrySnapshot("LV","waterproofing").references.all{it.kind=="manufacturer"})
+        assertTrue(newCountrySnapshot("LV","waterproofing").references.any{it.title.startsWith("LBN 221-15")})
         assertTrue(newCountrySnapshot("LV","moisture").references.single().title.contains("envelope"))
         assertTrue(newCountrySnapshot("LV","fire").references.isNotEmpty())
         assertEquals(2,newCountrySnapshot("IE","fire").references.size)
-        assertTrue(newCountrySnapshot("LT","waterproofing").references.single().title.contains("floor waterproofing only"))
+        assertTrue(newCountrySnapshot("LT","waterproofing").references.single{it.kind=="regulation"}.title.contains("floor waterproofing only"))
         assertTrue(newCountrySnapshot("IS","moisture").references.isNotEmpty())
         assertTrue(newCountrySnapshot("GR","fire").references.isNotEmpty())
         assertTrue(newCountrySnapshot("GR","moisture").references.isEmpty())
@@ -504,6 +504,48 @@ class CountryProfileTest {
         val report=InspectionReport(countryProfile=lv,materials=listOf(lvWall.copy(localCatalogSource=localWetSource(lv,LATVIAN_FIBERGUM_NAME))))
         val json=Json{ignoreUnknownKeys=true;encodeDefaults=true}
         val temp=java.nio.file.Files.createTempDirectory("lv-fibergum-zip").toFile()
+        try{
+            val root=File(temp,"files").apply{mkdirs()}
+            val restored=File(temp,"restored").apply{mkdirs()}
+            val path="reports/${report.id}.json"
+            File(root,path).apply{parentFile!!.mkdirs();writeText(json.encodeToString(report))}
+            val zip=File(temp,"backup.zip")
+            writeBackupArchive(root,zip);extractBackup(zip.inputStream(),restored)
+            assertEquals(report,json.decodeFromString<InspectionReport>(File(restored,path).readText()))
+        }finally{temp.deleteRecursively()}
+    }
+
+    @Test fun lithuanianAndPolishSystemsKeepLocalEvidenceAndSurfaceLimits(){
+        val lt=newCountrySnapshot("LT","waterproofing")
+        val pl=newCountrySnapshot("PL","waterproofing")
+        val wall=MaterialEntry(category="Vedeneriste",surface="Seinä",manufacturer="Kiilto",productName=LITHUANIAN_FIBERGUM_NAME)
+        val primer=MaterialEntry(category="Pohjuste (primer)")
+        val level=MaterialEntry(category="Tasoite",surface="Seinä")
+        val glue=MaterialEntry(category="Kiinnityslaasti")
+        val tape=MaterialEntry(category="Nurkkavahvike / vahvikenauha")
+        assertEquals(listOf(LITHUANIAN_FIBERGUM_NAME),localWetOptions(lt,listOf(wall),wall))
+        assertEquals(listOf("Kiilto KL","Kiilto TT"),localWetOptions(lt,listOf(wall),level))
+        assertEquals(listOf("Kiilto Pro Fibergum Primer"),localWetOptions(lt,listOf(wall),primer))
+        assertTrue(localWetSourceForEntry(lt,listOf(wall),primer,"Kiilto Pro Fibergum Primer").contains(LITHUANIAN_FIBERGUM))
+        assertFalse(localWetSource(lt,LITHUANIAN_FIBERGUM_NAME).contains(LATVIAN_FIBERGUM))
+        assertTrue(localWetOptions(lt.copy(references=lt.references.filterNot{it.url==LITHUANIAN_FIBERGUM_SYSTEM}),listOf(wall),wall).isEmpty())
+        val liquid=wall.copy(manufacturer="Weber",productName=POLISH_WEBER_LIQUID)
+        val floor=liquid.copy(id="floor",surface="Lattia",productName=polishWeberMinerals.first())
+        assertEquals(listOf(POLISH_WEBER_LIQUID)+polishWeberMinerals,localWetOptions(pl,listOf(liquid),liquid))
+        assertEquals(polishWeberMinerals,localWetOptions(pl,listOf(floor),floor))
+        assertEquals(listOf("UNI 120/70"),localWetOptions(pl,listOf(liquid),tape))
+        assertEquals(listOf("weber.tec 828 DB 75","weber.tec 828 DB 150"),localWetOptions(pl,listOf(floor),tape))
+        assertTrue(localWetOptions(pl,listOf(liquid,floor),glue).isEmpty())
+        assertTrue(localWetOptions(pl,listOf(liquid),glue.copy(surface="Lattia")).isEmpty())
+        assertTrue(localWetReviewNeeded(InspectionReport(countryProfile=pl,materials=listOf(floor))))
+        assertTrue(localWetSourceForEntry(pl,listOf(floor),tape,"weber.tec 828 DB 75").contains(POLISH_WEBER_824))
+        assertFalse(localWetSourceForEntry(pl,listOf(floor),tape,"weber.tec 828 DB 75").contains(GERMAN_WEBER_822))
+        assertTrue(localWetOptions(pl.copy(references=pl.references.filterNot{it.url==POLISH_WEBER_D3}),listOf(liquid),liquid).isEmpty())
+        assertTrue(pl.references.single{it.url==POLISH_WEBER_GUIDE}.notes.keys.containsAll(AppLanguage.supported))
+        assertTrue(lt.references.single{it.url==LITHUANIAN_FIBERGUM}.notes.keys.containsAll(AppLanguage.supported))
+        val report=InspectionReport(countryProfile=pl,materials=listOf(floor.copy(localCatalogSource=localWetSource(pl,floor.productName))))
+        val json=Json{ignoreUnknownKeys=true;encodeDefaults=true}
+        val temp=java.nio.file.Files.createTempDirectory("pl-weber-zip").toFile()
         try{
             val root=File(temp,"files").apply{mkdirs()}
             val restored=File(temp,"restored").apply{mkdirs()}
