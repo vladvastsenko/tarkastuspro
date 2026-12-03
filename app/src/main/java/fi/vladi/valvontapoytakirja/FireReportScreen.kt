@@ -59,6 +59,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
     var entrySearch by rememberSaveable { mutableStateOf("") }
     var entryFilter by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var pdfBusy by remember { mutableStateOf(false) }
     var imports by remember { mutableIntStateOf(0) }
     var planWorking by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
@@ -159,6 +160,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
             return
         }
         busy = true
+        pdfBusy = export
         scope.launch {
             try {
                 persist(value)
@@ -173,11 +175,13 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
                     }
                 } else message = common[23]
-            } catch (_: Exception) { message = common[24] }
-            finally { busy = false }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+            catch (_: Exception) { message = if (export) fi.vladi.tarkastuspoytakirja.pdfProgressText(language).error else common[24] }
+            finally { busy = false; pdfBusy = false }
         }
     }
-    BackHandler { close() }
+    BackHandler { if (!pdfBusy) close() }
+    if (pdfBusy) fi.vladi.tarkastuspoytakirja.PdfProgressDialog()
     templateName?.let { name ->
         AlertDialog(onDismissRequest = { templateName = null }, title = { Text(common[12]) },
             text = { OutlinedTextField(name,{ templateName = it },label = { Text(common[4]) }) },

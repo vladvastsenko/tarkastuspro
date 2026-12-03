@@ -128,6 +128,7 @@ internal fun ValvontaApp(
     var pendingCameraFile by remember { mutableStateOf<File?>(null) }
     val coroutineScope = rememberCoroutineScope()
     var pendingSaveJob by remember { mutableStateOf<Job?>(null) }
+    var pdfBusy by remember { mutableStateOf(false) }
     var pendingGalleryJob by remember { mutableStateOf<Job?>(null) }
     var pendingSettingsSaveJob by remember { mutableStateOf<Job?>(null) }
 
@@ -274,7 +275,7 @@ internal fun ValvontaApp(
         }
     }
     androidx.activity.compose.BackHandler {
-        if (currentReport == null) onBackToLauncher() else closeReport()
+        if (!pdfBusy) { if (currentReport == null) onBackToLauncher() else closeReport() }
     }
     if (active == null && showSettings) {
         SettingsScreen(
@@ -359,7 +360,8 @@ internal fun ValvontaApp(
             customers = customers,
             sites = sites,
             onChange = ::saveReport,
-            onBack = ::closeReport,
+            pdfBusy = pdfBusy,
+            onBack = { if (!pdfBusy) closeReport() },
             onCamera = {
                 val file = repository.createCameraPhotoFile(active.id)
                 pendingCameraFile = file
@@ -373,6 +375,8 @@ internal fun ValvontaApp(
                 templates = repository.listTemplates()
             },
             onPreview = {
+                if (!pdfBusy) {
+                pdfBusy = true
                 coroutineScope.launch {
                     try {
                     pendingGalleryJob?.join()
@@ -393,11 +397,14 @@ internal fun ValvontaApp(
                     } catch (cancelled: kotlinx.coroutines.CancellationException) {
                         throw cancelled
                     } catch (error: Exception) {
-                        android.widget.Toast.makeText(context, error.localizedMessage ?: context.getString(R.string.ui_preview_unavailable), android.widget.Toast.LENGTH_LONG).show()
-                    }
+                        android.widget.Toast.makeText(context, fi.vladi.tarkastuspoytakirja.pdfProgressText(AppLanguage.selected(context)).error, android.widget.Toast.LENGTH_LONG).show()
+                    } finally { pdfBusy = false }
+                }
                 }
             },
             onExport = {
+                if (!pdfBusy) {
+                pdfBusy = true
                 coroutineScope.launch {
                     try {
                     pendingGalleryJob?.join()
@@ -432,8 +439,9 @@ internal fun ValvontaApp(
                     } catch (cancelled: kotlinx.coroutines.CancellationException) {
                         throw cancelled
                     } catch (error: Exception) {
-                        android.widget.Toast.makeText(context, error.localizedMessage ?: context.getString(R.string.ui_preview_unavailable), android.widget.Toast.LENGTH_LONG).show()
-                    }
+                        android.widget.Toast.makeText(context, fi.vladi.tarkastuspoytakirja.pdfProgressText(AppLanguage.selected(context)).error, android.widget.Toast.LENGTH_LONG).show()
+                    } finally { pdfBusy = false }
+                }
                 }
             },
             onDeletePhoto = { photoPath ->
@@ -442,6 +450,7 @@ internal fun ValvontaApp(
             }
         )
     }
+    if (pdfBusy) fi.vladi.tarkastuspoytakirja.PdfProgressDialog()
 }
 
 @Composable
@@ -513,6 +522,7 @@ private fun EditorScreen(
     customers: List<CustomerProfile>,
     sites: List<CustomerSite>,
     onChange: (InspectionReport) -> Unit,
+    pdfBusy: Boolean,
     onBack: () -> Unit,
     onCamera: () -> Unit,
     onGallery: () -> Unit,
@@ -583,7 +593,7 @@ private fun EditorScreen(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onBack) { Text(stringResource(R.string.ui_back)) }
             Spacer(Modifier.weight(1f))
-            Button(onClick = onExport) { Text(stringResource(R.string.ui_create_pdf)) }
+            Button(onClick = onExport, enabled = !pdfBusy) { Text(stringResource(R.string.ui_create_pdf)) }
         }
         Text(stringResource(R.string.loc2_pdf_title_valvonta), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.loc_fill), style = MaterialTheme.typography.bodySmall)
@@ -971,8 +981,8 @@ private fun EditorScreen(
         OutlinedButton(onClick = { onSaveTemplate(report.siteAddress.ifBlank { defaultTemplateName }) }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.ui_save_template))
         }
-        OutlinedButton(onClick = onPreview, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_preview_pdf)) }
-        Button(onClick = onExport, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_share_pdf)) }
+        OutlinedButton(onClick = onPreview, enabled = !pdfBusy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_preview_pdf)) }
+        Button(onClick = onExport, enabled = !pdfBusy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_share_pdf)) }
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_back)) }
         Spacer(Modifier.height(28.dp))
     }
