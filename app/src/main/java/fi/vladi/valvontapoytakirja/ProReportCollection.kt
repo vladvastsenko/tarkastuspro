@@ -88,8 +88,8 @@ internal fun buildProCollectionPdf(context:Context,items:List<ProCollectionItem>
             val charts=if(fire)emptyList()else moisturePoints(d).flatMap{point->
                 moistureTrends(d,point.id).map{trend->"#"+moistureNumber(d,point.id)+" · "+moistureValue(d,point.id,"location") to trend}
             }
-            Prepared(item){doc,offset,_,total->renderCustomReportPages(context,store,projection,doc,settings,
-                pins,includeSharedIdentity=false,moistureCharts=charts,pageOffset=offset,documentTotal=total)}
+            Prepared(item){doc,offset,local,total->renderCustomReportPages(context,store,projection,doc,settings,
+                pins,includeSharedIdentity=false,moistureCharts=charts,pageOffset=offset,documentTotal=total,localReportTotal=local)}
         }
     }
     val counts=prepared.map{part->

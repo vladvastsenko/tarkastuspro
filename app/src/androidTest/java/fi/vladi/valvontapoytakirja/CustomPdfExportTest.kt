@@ -81,4 +81,22 @@ class CustomPdfExportTest {
         }finally{file.delete()}
         assertTrue(runCatching{buildProCollectionPdf(context,listOf(items.first(),items.last().copy(key=ProCollectionKey("id:other","id:site"))),"en")}.isFailure)
     }
+
+    @Test fun specializedLayoutHasStablePageCountWithHeadersFootersAndLongReferences(){
+        val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val store=CustomStore(context)
+        val d=newFireDocument("en").let{it.copy(countryProfile=newCountrySnapshot("SE","fire"),
+            values=it.values+mapOf("project/customer" to "Customer","project/site" to "Building A","project/address" to "Street 1","project/installer" to "Installer","project/notes" to "Long observation ".repeat(150)))}
+        val projected=firePdfProjection(d)
+        val settings=AppSettings(headerText="Company header",footerText="Company footer")
+        fun render(total:Int?):Int{
+            val doc=android.graphics.pdf.PdfDocument()
+            return try{
+                renderCustomReportPages(context,store,projected,doc,settings,includeSharedIdentity=false,documentTotal=total,localReportTotal=total)
+            }finally{doc.close()}
+        }
+        val count=render(null)
+        assertTrue(count>=2)
+        assertEquals(count,render(count))
+    }
 }

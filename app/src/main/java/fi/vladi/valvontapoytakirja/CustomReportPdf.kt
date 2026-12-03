@@ -11,9 +11,17 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
     includeSharedIdentity: Boolean = true, moistureCharts: List<Pair<String,MoistureTrend>> = emptyList()): android.net.Uri {
     require(filePrefix in setOf("custom_", "palokatkopoytakirja_", "kosteusraportti_"))
     val settings = fi.vladi.valvontapoytakirja.data.ReportRepository(context).loadSettings()
+    // Match Valvonta's first-page logo, last-page footer and page X/Y.
+    val specialized=isFireDocument(report) || isMoistureReport(report)
+    val total=if(specialized)PdfDocument().let{counting->
+        try{renderCustomReportPages(context,store,report,counting,settings,planPins,includeSharedIdentity,moistureCharts)}
+        finally{counting.close()}
+    }else null
     val pdf = PdfDocument()
     try {
-        renderCustomReportPages(context, store, report, pdf, settings, planPins, includeSharedIdentity, moistureCharts)
+        val pages=renderCustomReportPages(context, store, report, pdf, settings, planPins, includeSharedIdentity, moistureCharts,
+            documentTotal=total,localReportTotal=total)
+        check(total==null || pages==total){"PDF page count changed between passes"}
         val file = File.createTempFile(filePrefix, ".pdf", context.cacheDir)
         try {
             file.outputStream().use { pdf.writeTo(it) }
@@ -29,40 +37,98 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
     pdf: PdfDocument, settings: fi.vladi.valvontapoytakirja.model.AppSettings,
     planPins: List<fi.vladi.tarkastuspoytakirja.plans.NumberedPlanPin> = emptyList(),
     includeSharedIdentity: Boolean = true, moistureCharts: List<Pair<String,MoistureTrend>> = emptyList(),
-    pageOffset: Int = 0, documentTotal: Int? = null): Int {
+    pageOffset: Int = 0, documentTotal: Int? = null, localReportTotal: Int? = null): Int {
     val fireReport = isFireDocument(report)
     val moistureReport = isMoistureReport(report)
+    val specialized=fireReport || moistureReport
     val labels = customLabels(report.pdfLanguage.ifBlank { fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context) })
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; textSize = 12f }
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; textSize = 12f; isFilterBitmap=true }
+    val bodyColor=if(specialized)Color.rgb(40,45,50) else Color.BLACK
+    val sectionColor=if(specialized)Color.rgb(35,75,95) else Color.BLACK
     var pageNumber = 0
-    var page = pdf.startPage(PdfDocument.PageInfo.Builder(595,842,pageOffset + ++pageNumber).create())
     var y = 44f
-    fun finish() { paint.typeface = Typeface.DEFAULT; paint.textSize = 9f
-        val footer = settings.footerText.replace("\n"," ")
-        if (report.useSharedSettings && footer.isNotBlank()) page.canvas.drawText(footer.take(paint.breakText(footer,true,490f,null)),42f,815f,paint)
-        paint.textSize = 10f
-        val number = (pageOffset + pageNumber).toString() + (documentTotal?.let { "/$it" } ?: "")
-        page.canvas.drawText(number, 553f-paint.measureText(number), 815f, paint); pdf.finishPage(page) }
-    fun newPage() { finish(); page = pdf.startPage(PdfDocument.PageInfo.Builder(595,842,pageOffset + ++pageNumber).create()); y = 44f }
+    fun startPage():PdfDocument.Page{
+        val next=pdf.startPage(PdfDocument.PageInfo.Builder(595,842,pageOffset + ++pageNumber).create())
+        y=if(specialized)42f else 44f
+        if(specialized && report.useSharedSettings && settings.headerText.isNotBlank()){
+            val header=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=Color.DKGRAY;textSize=8.5f}
+            val right=pageNumber==1 && settings.logoPath.isNotBlank()
+            val text=settings.headerText.replace("\n"," ")
+            val shown=text.take(header.breakText(text,true,if(right)255f else 511f,null))
+            next.canvas.drawText(shown,if(right)553f-header.measureText(shown) else 42f,27f,header)
+            y=48f
+        }
+        return next
+    }
+    var page=startPage()
+    fun finish() {
+        val footerPaint=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=Color.DKGRAY;textSize=if(specialized)8.5f else 9f}
+        val footer=settings.footerText.replace("\n"," ")
+        if(specialized){
+            page.canvas.drawLine(42f,808f,553f,808f,Paint().apply{color=Color.LTGRAY;strokeWidth=0.6f})
+        }
+        if(report.useSharedSettings && footer.isNotBlank() && (!specialized || pageNumber==localReportTotal)){
+            val max=if(specialized)440f else 490f
+            var rest=footer
+            repeat(if(specialized)2 else 1){index->
+                if(rest.isNotBlank()){
+                    val n=footerPaint.breakText(rest,true,max,null).coerceAtLeast(1)
+                    val cut=if(n<rest.length)rest.take(n).lastIndexOf(' ').takeIf{it>0}?:n else n
+                    page.canvas.drawText(rest.take(cut),42f,818f+index*10f,footerPaint)
+                    rest=rest.drop(cut).trimStart()
+                }
+            }
+        }
+        val number=(pageOffset+pageNumber).toString()+(documentTotal?.let{"/$it"}?:"")
+        page.canvas.drawText(number,553f-footerPaint.measureText(number),if(specialized)824f else 815f,footerPaint)
+        pdf.finishPage(page)
+    }
+    fun newPage() { finish(); page=startPage() }
     fun space(height: Float) { if (y + height > 790.01f) newPage() }
     var afterDedicatedPhotos = false
     fun resumeText() { if (afterDedicatedPhotos) { newPage(); afterDedicatedPhotos = false } }
     fun line(text: String, bold: Boolean = false) {
         resumeText()
+        val size=if(specialized){if(bold)13f else 10.5f}else if(bold)15f else 12f
+        val height=if(specialized){if(bold)19f else 14f}else 20f
         paint.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-        paint.textSize = if (bold) 15f else 12f
+        paint.textSize = size
+        paint.color=if(bold)sectionColor else bodyColor
         for (paragraph in text.split("\n")) {
             var rest = paragraph
             do {
-                paint.textSize = if (bold) 15f else 12f
                 val n = if (rest.isEmpty()) 0 else paint.breakText(rest,true,510f,null).coerceAtLeast(1)
                 val cut = if (n < rest.length) rest.take(n).lastIndexOf(' ').takeIf { it > 0 } ?: n else n
-                space(22f); paint.textSize = if (bold) 15f else 12f
-                paint.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                page.canvas.drawText(rest.take(cut),42f,y,paint); y += 20f
+                space(height+2f)
+                page.canvas.drawText(rest.take(cut),42f,y+if(specialized)size else 0f,paint); y += height
                 rest = rest.drop(cut).trimStart()
             } while (rest.isNotEmpty())
         }
+        paint.color=bodyColor
+    }
+    fun title(text:String){
+        if(!specialized){line(text,true);return}
+        resumeText()
+        space(48f)
+        val titlePaint=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=Color.rgb(20,35,48);textSize=20f;typeface=Typeface.DEFAULT_BOLD}
+        var rest=text
+        while(rest.isNotEmpty()){
+            val n=titlePaint.breakText(rest,true,511f,null).coerceAtLeast(1)
+            val cut=if(n<rest.length)rest.take(n).lastIndexOf(' ').takeIf{it>0}?:n else n
+            space(26f);page.canvas.drawText(rest.take(cut),42f,y+19f,titlePaint);y+=26f;rest=rest.drop(cut).trimStart()
+        }
+        y+=6f
+        page.canvas.drawLine(42f,y,553f,y,Paint().apply{color=Color.rgb(170,185,195);strokeWidth=1f})
+        y+=13f
+    }
+    fun section(text:String){
+        resumeText()
+        if(specialized){space(48f);y+=12f}
+        line(text,true)
+    }
+    fun field(label:String,value:String){
+        if(value.isBlank())return
+        if(specialized)line("$label: $value") else {line(label,true);line(value)}
     }
     fun table(f: CustomField, value: String) {
         val columns = customColumns(f)
@@ -176,13 +242,17 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
             var sample = 1
             while (bounds.outWidth/sample > 1200 || bounds.outHeight/sample > 1200) sample *= 2
             BitmapFactory.decodeFile(settings.logoPath,BitmapFactory.Options().apply { inSampleSize = sample })?.let { bitmap ->
-                try { val scale = minOf(180f/bitmap.width,65f/bitmap.height); val w = bitmap.width*scale; val h = bitmap.height*scale
-                    page.canvas.drawBitmap(bitmap,null,RectF(42f,y,42f+w,y+h),paint); y += h+20f
+                try {
+                    val scale=minOf((if(specialized)170f else 180f)/bitmap.width,(if(specialized)58f else 65f)/bitmap.height)
+                    val w=bitmap.width*scale;val h=bitmap.height*scale
+                    val top=if(specialized)22f else y
+                    page.canvas.drawBitmap(bitmap,null,RectF(42f,top,42f+w,top+h),paint)
+                    y=if(specialized)maxOf(y,92f)else y+h+20f
                 } finally { bitmap.recycle() }
             }
         }
-        if (report.useSharedSettings && settings.headerText.isNotBlank()) line(settings.headerText)
-        line(report.template.title,true)
+        if (!specialized && report.useSharedSettings && settings.headerText.isNotBlank()) line(settings.headerText)
+        title(report.template.title)
         if(fireReport || moistureReport){
             val lang=report.pdfLanguage.ifBlank{fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context)}
             val words=fireLabels(lang)
@@ -193,14 +263,14 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
                 proAddressLabel(lang) to proPartyValue(report,"address"),
                 words.getValue("installer") to proPartyValue(report,"installer"),
                 words.getValue("inspector") to proPartyValue(report,"inspector")
-            ).filter{it.second.isNotBlank()}.forEach{(label,value)->line(label,true);line(value)}
+            ).forEach{(label,value)->field(label,value)}
         }
-        if(fireReport || moistureReport)report.countryProfile?.let{profile->
+        if(specialized)report.countryProfile?.let{profile->
             val language=report.pdfLanguage.ifBlank{fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context)}
-            line(countryWords(language)[0],true)
-            countrySummary(profile,language).forEach{line(it)}
+            field(countryWords(language)[0],countryName(profile.countryCode,language)+" ("+profile.countryCode+")")
+            field(countryWords(language)[2],profile.version)
         }
-        if (report.useSharedSettings && includeSharedIdentity) {
+        if (!specialized && report.useSharedSettings && includeSharedIdentity) {
             listOf(report.customerText, report.siteText, report.inspectorText.ifBlank { listOf(settings.inspectorName, settings.inspectorCertificateNumber, settings.inspectorPhone, settings.inspectorEmail).filter { it.isNotBlank() }.joinToString("\n") }).filter { it.isNotBlank() }.forEach { line(it) }
         }
         for (s in report.template.sections) {
@@ -214,19 +284,21 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
                 }
             }
             if (fields.isEmpty()) continue
-            if (s.title.isNotBlank()) {
-                if (fireReport || moistureReport) space(64f)
-                line(s.title,true)
-            }
+            if (s.title.isNotBlank()) section(s.title)
             for (f in fields) {
                 if (f.kind == CustomKind.PHOTOS) {
                     photoGrid(f,report.attachments[f.id].orEmpty())
                     continue
                 }
-                if (fireReport || moistureReport) space(44f)
-                line(f.label.ifBlank { labels[25+f.kind.ordinal] },true)
-                val value = report.values[f.id] ?: f.defaultValue
-                if (f.kind == CustomKind.TABLE) table(f,value) else if (f.kind != CustomKind.HEADING && value.isNotBlank()) line(if (f.kind == CustomKind.CHECKBOX) (if (value == "true") "☑" else "☐") else value)
+                val label=f.label.ifBlank { labels[25+f.kind.ordinal] }
+                val value=report.values[f.id]?:f.defaultValue
+                if(specialized && f.kind !in setOf(CustomKind.TABLE,CustomKind.HEADING,CustomKind.SIGNATURE)){
+                    field(label,if(f.kind==CustomKind.CHECKBOX)(if(value=="true")"☑" else "☐")else value)
+                }else{
+                    line(label,true)
+                    if(f.kind==CustomKind.TABLE)table(f,value)
+                    else if(f.kind!=CustomKind.HEADING && value.isNotBlank())line(if(f.kind==CustomKind.CHECKBOX)(if(value=="true")"☑" else "☐")else value)
+                }
                 for (name in report.attachments[f.id].orEmpty()) {
                     val file = store.image(name)
                     val bitmap = decodeCustomImage(file,1600) ?: error("Unreadable image")
@@ -262,6 +334,12 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
                 } }
                 y += 100f
             }
+        }
+        // Keep full reference evidence with the report, after its project and observation data.
+        if(specialized)report.countryProfile?.let{profile->
+            val language=report.pdfLanguage.ifBlank{fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context)}
+            section(fireLabels(language).getValue("references"))
+            countrySummary(profile,language).drop(2).forEach{line(it)}
         }
         if (moistureReport) {
             val words=moistureLabels(report.pdfLanguage)
