@@ -127,7 +127,8 @@ fun TarkastusApp(onManagement: (() -> Unit)? = null, homeFooter: @Composable () 
     freeformOnly:Boolean=false,onExit:(()->Unit)?=null,defaultCountryCode:String="",
     countryControl:(@Composable (String,(String)->Unit)->Unit)?=null,
     photoControl:(@Composable (Int,(Int)->Unit)->Unit)?=null,
-    previewContent:(@Composable (File,()->Unit)->Unit)?=null) {
+    previewContent:(@Composable (File,()->Unit)->Unit)?=null,
+    partyLabels:List<String> = emptyList()) {
     val context = LocalContext.current
     val repository = remember { ReportRepository(context) }
     LaunchedEffect(repository) {
@@ -234,6 +235,18 @@ fun TarkastusApp(onManagement: (() -> Unit)? = null, homeFooter: @Composable () 
     }
 
     val active = currentReport
+    androidx.activity.compose.BackHandler(enabled=freeformOnly){
+        if(!pdfBusy && previewFile==null){
+            if(active==null)onExit?.invoke()
+            else coroutineScope.launch{
+                pendingGalleryJob?.join()
+                pendingSaveJob?.cancelAndJoin()
+                withContext(Dispatchers.IO){repository.save(currentReport?:active)}
+                reports=withContext(Dispatchers.IO){repository.listReports()}
+                currentReport=null
+            }
+        }
+    }
 
     if (active == null) {
         HomeScreen(
@@ -284,6 +297,7 @@ fun TarkastusApp(onManagement: (() -> Unit)? = null, homeFooter: @Composable () 
             freeformOnly=freeformOnly,
             countryControl=countryControl,
             photoControl=photoControl,
+            partyLabels=partyLabels,
             pdfBusy=pdfBusy,
             onBack = {
                 coroutineScope.launch {
@@ -484,7 +498,8 @@ private fun EditorScreen(
     freeformOnly:Boolean=false,
     countryControl:(@Composable (String,(String)->Unit)->Unit)?=null,
     photoControl:(@Composable (Int,(Int)->Unit)->Unit)?=null,
-    pdfBusy:Boolean=false
+    pdfBusy:Boolean=false,
+    partyLabels:List<String> = emptyList()
 ) {
     val planNavigationScope = rememberCoroutineScope()
     val observationRequesters = remember(report.id, report.observations.map { it.id }) {
@@ -657,12 +672,15 @@ private fun EditorScreen(
             }
         }
         if(freeformOnly){
-            Field(stringResource(R.string.loc4_customer_prefix,"").trim().trimEnd(':'), report.customerName){
+            Field(partyLabels.getOrNull(0)?:stringResource(R.string.loc4_customer_prefix,"").trim().trimEnd(':'), report.customerName){
                 onChange(report.copy(customerName=it,customerId="",siteId="",customerBusinessId="",customerAddress="",customerPostalCode="",customerCity="",planPages=attachedPages.filter{p->p.standalone}))
             }
-            Field(stringResource(R.string.loc_site_detail), report.siteName){onChange(report.copy(siteName=it,siteId="",planPages=attachedPages.filter{p->p.standalone}))}
+            Field(partyLabels.getOrNull(1)?:stringResource(R.string.settings_site_name), report.siteName){onChange(report.copy(siteName=it,siteId="",planPages=attachedPages.filter{p->p.standalone}))}
         }
-        Field(stringResource(R.string.loc_site_detail), report.siteAddress) { onChange(report.copy(siteAddress = it,siteId=if(freeformOnly)"" else report.siteId)) }
+        Field(partyLabels.getOrNull(2)?:stringResource(R.string.loc_site_detail), report.siteAddress) {
+            onChange(if(freeformOnly)report.copy(siteAddress=it,siteId="",planPages=attachedPages.filter{p->p.standalone}) else report.copy(siteAddress=it))
+        }
+        if(freeformOnly)Field(partyLabels.getOrNull(3)?:"Installer",report.installer){onChange(report.copy(installer=it))}
         if (report.customerId.isBlank()) {
             Field(stringResource(R.string.loc4_client_rep), report.clientOrRepresentative) { onChange(report.copy(clientOrRepresentative = it)) }
             Field(stringResource(R.string.loc_phone), report.clientPhone) { onChange(report.copy(clientPhone = it)) }
@@ -769,7 +787,7 @@ private fun EditorScreen(
                             if (it.id == observation.id) it.copy(recommendedAction = value) else it
                         }))
                     }
-                    ObservationFollowUp(observation, AppLanguage.selected(pdfContext)) { updated ->
+                    if(!freeformOnly)ObservationFollowUp(observation, AppLanguage.selected(pdfContext)) { updated ->
                         onChange(report.copy(observations = report.observations.map {
                             if (it.id == updated.id) updated else it
                         }))
@@ -937,7 +955,7 @@ private fun PhotoCard(
                     bitmap = loadedBitmap,
                     contentDescription = "Havaintokuva",
                     modifier = Modifier.fillMaxWidth().height(180.dp),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Fit
                 )
             } else {
                 Text(stringResource(R.string.loc4_image_failed, File(photo.filePath).name))

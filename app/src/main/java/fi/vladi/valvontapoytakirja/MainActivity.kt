@@ -216,6 +216,7 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, registrationCheckout: Boolean
     var showValvonta by rememberSaveable { mutableStateOf(false) }
     var showFireReport by rememberSaveable { mutableStateOf(false) }
     var showMoistureReport by rememberSaveable { mutableStateOf(false) }
+    var showFreeReport by rememberSaveable { mutableStateOf(false) }
     var showReportCollection by rememberSaveable { mutableStateOf(false) }
     var showLocalBackup by rememberSaveable { mutableStateOf(false) }
     val checkoutState = androidx.compose.runtime.rememberUpdatedState(registrationCheckout)
@@ -278,6 +279,18 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, registrationCheckout: Boolean
         }
     } else if (showReportCollection) {
         ProReportCollectionScreen(onBack = { showReportCollection = false }, reportListEffect = { PdfInterstitialReportList(interstitial) })
+    } else if(showFreeReport){
+        val context=LocalContext.current
+        val country=remember{ReportRepository(context).loadSettings().defaultCountryCode}
+        fi.vladi.tarkastuspoytakirja.TarkastusApp(
+            freeformOnly=true,onExit={showFreeReport=false},defaultCountryCode=country,
+            homeFooter={PdfInterstitialReportList(interstitial)},
+            countryControl={code,change->CountryPicker(code.ifBlank{country},onSelect=change)},
+            photoControl={count,change->ProPhotoCountChoice(count,onChange=change)},
+            previewContent={file,close->ProPdfPreviewDialog(file,close)},
+            partyLabels=listOf(fireText(AppLanguage.selected(context),"customer"),stringResource(R.string.settings_site_name),
+                proAddressLabel(AppLanguage.selected(context)),fireText(AppLanguage.selected(context),"installer"))
+        )
     } else if (showMoistureReport) {
         MoistureReportScreen(onBack = { showMoistureReport = false }, reportListEffect = { PdfInterstitialReportList(interstitial) })
     } else if (showFireReport) {
@@ -288,11 +301,12 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, registrationCheckout: Boolean
             reportListEffect = { PdfInterstitialReportList(interstitial) }
         )
     } else {
-        // Pro exposes only specialized editors. Keep legacy report storage intact.
+        // Expose specialized editors and freeform only; retain other legacy records without exposing their editors.
         UnifiedStartScreen(
             onValvonta = { showValvonta = true },
             onFireReport = { showFireReport = true },
             onMoistureReport = { showMoistureReport = true },
+            onFreeReport = { showFreeReport = true },
             onCollection = { showReportCollection = true },
             onManagement = { showManagement = true },
             showAds = pdfAdsEnabled
@@ -305,12 +319,13 @@ private fun UnifiedStartScreen(
     onValvonta: () -> Unit,
     onFireReport: () -> Unit,
     onMoistureReport: () -> Unit,
+    onFreeReport: () -> Unit,
     onCollection: () -> Unit,
     onManagement: () -> Unit,
     showAds: Boolean
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(
@@ -338,10 +353,13 @@ private fun UnifiedStartScreen(
         Button(onClick = onMoistureReport, modifier = Modifier.fillMaxWidth()) {
             Text(moistureLabels(AppLanguage.selected(LocalContext.current)).getValue("title"))
         }
+        Button(onClick=onFreeReport,modifier=Modifier.fillMaxWidth()){
+            Text(fi.vladi.tarkastuspoytakirja.model.ReportTypes.title("freeform",AppLanguage.selected(LocalContext.current)))
+        }
         Button(onClick = onCollection, modifier = Modifier.fillMaxWidth()) {
             Text(fi.vladi.tarkastuspoytakirja.reportCollectionLabels(AppLanguage.selected(LocalContext.current)).bundle)
         }
-        Spacer(modifier = Modifier.weight(1f))
+        Spacer(Modifier.height(20.dp))
         if (showAds) CloudAdMobBanner()
     }
 }

@@ -27,7 +27,8 @@ internal fun proCollectionSiteLabel(name:String,address:String):String =
     listOf(name,address).map{it.trim()}.filter{it.isNotBlank()}.distinct().joinToString(" · ")
 
 internal data class ProCollectionItem(val id:String,val title:String,val date:String,val customer:String,val site:String,
-    val key:ProCollectionKey,val valvonta:InspectionReport?=null,val custom:CustomDocument?=null) {
+    val key:ProCollectionKey,val valvonta:InspectionReport?=null,val custom:CustomDocument?=null,
+    val freeform:fi.vladi.tarkastuspoytakirja.model.InspectionReport?=null) {
     val siteLabel:String get()=listOf(customer,site).filter{it.isNotBlank()}.distinct().joinToString(" · ").ifBlank{title+" · "+date}
 }
 internal fun loadProCollectionItems(context:Context,language:String):List<ProCollectionItem> {
@@ -49,7 +50,14 @@ internal fun loadProCollectionItems(context:Context,language:String):List<ProCol
         ProCollectionItem(id,if(fire)fireText(language,"title")else moistureLabels(language).getValue("title"),
             r.values["project/date"].orEmpty(),customer,site,proCollectionKey(r.customerId,r.siteId,customer,site,id),custom=r)
     }
-    return groupProCollectionItems(valvonta+custom).sortedWith(compareByDescending<ProCollectionItem>{it.date}.thenBy{it.id})
+    val free=fi.vladi.tarkastuspoytakirja.data.ReportRepository(context).listReports().filter{it.reportType=="freeform"}.map{r->
+        val customer=r.customerName.ifBlank{r.clientOrRepresentative}
+        val site=proCollectionSiteLabel(r.siteName,r.siteAddress)
+        val id="free:"+r.id
+        ProCollectionItem(id,fi.vladi.tarkastuspoytakirja.model.ReportTypes.title(r,language),r.inspectionDate,customer,site,
+            proCollectionKey(r.customerId,r.siteId,customer,site,id),freeform=r)
+    }
+    return groupProCollectionItems(valvonta+custom+free).sortedWith(compareByDescending<ProCollectionItem>{it.date}.thenBy{it.id})
 }
 
 /** Resolve matching addresses across editors, even when a report was entered manually.
@@ -61,11 +69,12 @@ internal fun groupProCollectionItems(items:List<ProCollectionItem>):List<ProColl
     fun identity(item:ProCollectionItem):Identity{
         val v=item.valvonta
         val d=item.custom
-        val rawName=norm(v?.siteName?:d?.let{proPartyValue(it,"site")}.orEmpty())
-        val address=norm(v?.siteAddress?:d?.let{proPartyValue(it,"address")}.orEmpty())
-        return Identity(v?.customerId?:d?.customerId.orEmpty(),v?.siteId?:d?.siteId.orEmpty(),
+        val f=item.freeform
+        val rawName=norm(v?.siteName?:f?.siteName?:d?.let{proPartyValue(it,"site")}.orEmpty())
+        val address=norm(v?.siteAddress?:f?.siteAddress?:d?.let{proPartyValue(it,"address")}.orEmpty())
+        return Identity(v?.customerId?:f?.customerId?:d?.customerId.orEmpty(),v?.siteId?:f?.siteId?:d?.siteId.orEmpty(),
             norm(item.customer.substringBefore('\n')),rawName.takeUnless{it==address}.orEmpty(),address,
-            v?.countryProfile?.countryCode?:d?.countryProfile?.countryCode.orEmpty())
+            v?.countryProfile?.countryCode?:f?.countryCode?:d?.countryProfile?.countryCode.orEmpty())
     }
     fun conflict(a:String,b:String)=a.isNotBlank()&&b.isNotBlank()&&a!=b
     fun matches(a:Identity,b:Identity):Boolean{
@@ -114,7 +123,15 @@ internal fun buildProCollectionPdf(context:Context,items:List<ProCollectionItem>
     data class Prepared(val item:ProCollectionItem,val draw:(PdfDocument,Int,Int?,Int?)->Int)
     val prepared=items.map{item->
         val v=item.valvonta
-        if(v!=null){
+        val f=item.freeform
+        if(f!=null){
+            require(f.reportType=="freeform" && v==null && item.custom==null)
+            val freeSettings=fi.vladi.tarkastuspoytakirja.data.ReportRepository(context).loadSettings()
+            Prepared(item){doc,offset,local,total->
+                if(local==null)fi.vladi.tarkastuspoytakirja.pdf.ReportPdfGenerator.collectionPageCount(context,f,freeSettings)
+                else fi.vladi.tarkastuspoytakirja.pdf.ReportPdfGenerator.appendCollectionPages(context,f,freeSettings,doc,offset,local,requireNotNull(total))
+            }
+        }else if(v!=null){
             require(item.custom==null)
             validateCountryProfile(v.countryProfile,"waterproofing")
             Prepared(item){doc,offset,local,total->

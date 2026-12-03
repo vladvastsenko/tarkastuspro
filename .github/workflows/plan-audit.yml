@@ -11,6 +11,8 @@ on:
       - 'app/src/main/java/fi/vladi/valvontapoytakirja/ProReportSearch.kt'
       - 'app/src/main/java/fi/vladi/valvontapoytakirja/ProReportCollection*.kt'
       - 'app/src/main/java/fi/vladi/valvontapoytakirja/ProReportInspector.kt'
+      - 'app/src/main/java/fi/vladi/valvontapoytakirja/MainActivity.kt'
+      - 'tarkastus/src/main/java/fi/vladi/tarkastuspoytakirja/MainActivity.kt'
       - 'app/src/main/java/fi/vladi/valvontapoytakirja/ProPartiesCard.kt'
       - 'app/src/main/java/fi/vladi/valvontapoytakirja/ProPdfPreviewDialog.kt'
       - 'tarkastus/src/main/java/fi/vladi/tarkastuspoytakirja/ReportCollectionLabels.kt'

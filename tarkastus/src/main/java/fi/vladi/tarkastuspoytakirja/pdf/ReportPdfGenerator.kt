@@ -57,8 +57,8 @@ object ReportPdfGenerator {
         val writer = PdfWriter(document, logoPath, headerText, footerText, totalPages, language,pageOffset,localTotal,report.photosPerPdfPage.takeIf{freeform})
         writer.title(fi.vladi.tarkastuspoytakirja.model.ReportTypes.title(report, language))
         if(freeform && report.countryCode.isNotBlank()){
-            val country=java.util.Locale.Builder().setRegion(report.countryCode).build().getDisplayCountry(java.util.Locale.forLanguageTag(language))
-            writer.labeledField("","$country (${report.countryCode})")
+            val country=runCatching{java.util.Locale.Builder().setRegion(report.countryCode).build().getDisplayCountry(java.util.Locale.forLanguageTag(language))}.getOrDefault(report.countryCode)
+            writer.field("","$country (${report.countryCode})")
         }
         if (report.reportType != "freeform" || report.useSharedSettings) {
         if (report.customerName.isNotBlank()) writer.labeledField("Tilaaja", report.customerName)

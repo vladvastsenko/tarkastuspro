@@ -36,7 +36,7 @@ internal fun ProReportCollectionScreen(onBack:()->Unit,reportListEffect:@Composa
     var busy by remember{mutableStateOf(false)}
     var previewFile by remember{mutableStateOf<java.io.File?>(null)}
     var message by remember{mutableStateOf("")}
-    val candidates=selectedSite?.let{groups[it]}.orEmpty().sortedWith(compareBy<ProCollectionItem>{when(it.id.substringBefore(':')){"v"->0;"f"->1;else->2}}.thenByDescending{it.date})
+    val candidates=selectedSite?.let{groups[it]}.orEmpty().sortedWith(compareBy<ProCollectionItem>{when(it.id.substringBefore(':')){"v"->0;"f"->1;"m"->2;else->3}}.thenByDescending{it.date})
     val chosen=selected.mapNotNull{id->candidates.firstOrNull{it.id==id}}
     fun move(id:String,delta:Int){
         val index=selected.indexOf(id);val target=index+delta
@@ -61,7 +61,7 @@ internal fun ProReportCollectionScreen(onBack:()->Unit,reportListEffect:@Composa
             DropdownMenu(expanded,{expanded=false}){
                 groups.forEach{(key,items)->DropdownMenuItem(text={Text(items.first().siteLabel+" ("+items.size+")")},onClick={
                     expanded=false;selectedSite=key
-                    selected=items.sortedWith(compareBy<ProCollectionItem>{when(it.id.substringBefore(':')){"v"->0;"f"->1;else->2}}.thenByDescending{it.date}).map{it.id}
+                    selected=items.sortedWith(compareBy<ProCollectionItem>{when(it.id.substringBefore(':')){"v"->0;"f"->1;"m"->2;else->3}}.thenByDescending{it.date}).map{it.id}
                     message=""
                 })}
             }
