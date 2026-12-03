@@ -2,6 +2,32 @@ package fi.vladi.valvontapoytakirja
 
 /** Draft translations of the exact source-version notes; never reinterpret an older snapshot. */
 internal val pendingCountryReferenceNotes=mapOf(
+    "eeKeramix" to mapOf(
+        "pt" to "Zonas húmidas interiores revestidas: duas demãos, película seca ≥0,8 mm, mistura 1,5 kg/m². Verifique sistema, ralo, suporte e juntas; não para imersão permanente nem acima de 70 °C.",
+        "cs" to "Obkládané vnitřní mokré prostory: dvě vrstvy, suchá vrstva ≥0,8 mm, směs 1,5 kg/m². Ověřte systém, vpusť, podklad a spoje; ne pro trvalé ponoření nebo nad 70 °C.",
+        "ro" to "Încăperi umede interioare placate: două straturi, peliculă uscată ≥0,8 mm, amestec 1,5 kg/m². Verificați sistemul, sifonul, suportul și îmbinările; nu pentru imersie permanentă sau peste 70 °C.",
+        "hu" to "Burkolt beltéri nedves helyiségek: két réteg, száraz réteg ≥0,8 mm, kevert anyag 1,5 kg/m². Ellenőrizze a rendszert, összefolyót, aljzatot és csatlakozásokat; nem tartós merítéshez vagy 70 °C felett.",
+        "el" to "Εσωτερικοί υγροί χώροι με πλακίδια: δύο στρώσεις, ξηρό πάχος ≥0,8 mm, μείγμα 1,5 kg/m². Ελέγξτε σύστημα, αποχέτευση, υπόστρωμα και αρμούς· όχι μόνιμη εμβάπτιση ή άνω των 70 °C.",
+        "sk" to "Obkladané vnútorné mokré priestory: dve vrstvy, suchá vrstva ≥0,8 mm, zmes 1,5 kg/m². Overte systém, vpust, podklad a spoje; nie na trvalé ponorenie alebo nad 70 °C.",
+        "bg" to "Облицовани вътрешни мокри помещения: два слоя, сух слой ≥0,8 mm, смес 1,5 kg/m². Проверете системата, сифона, основата и връзките; не за постоянно потапяне или над 70 °C.",
+        "hr" to "Popločani unutarnji mokri prostori: dva sloja, suhi sloj ≥0,8 mm, smjesa 1,5 kg/m². Provjerite sustav, slivnik, podlogu i spojeve; ne za trajno uranjanje ili iznad 70 °C.",
+        "sl" to "Obloženi notranji mokri prostori: dva sloja, suhi sloj ≥0,8 mm, mešanica 1,5 kg/m². Preverite sistem, odtok, podlago in stike; ne za trajno potopitev ali nad 70 °C.",
+        "uk" to "Облицьовані плиткою внутрішні мокрі приміщення: два шари, сухий шар ≥0,8 мм, суміш 1,5 кг/м². Перевірте систему, трап, основу та стики; не для постійного занурення або вище 70 °C.",
+        "is" to "Flísalögð votrými innanhúss: tvö lög, þurr himna ≥0,8 mm, blönduð massi 1,5 kg/m². Athugaðu kerfi, niðurfall, undirlag og samskeyti; ekki við stöðuga niðurdýfingu eða yfir 70 °C."
+    ),
+    "gbWpc" to mapOf(
+        "pt" to "Aplicação WPC normal: espessura total ≥0,8 mm. Sistema EAD/NHBC: película seca ≥1 mm; usar acessórios indicados em vez da fita de rede do kit. Confirmar o sistema aplicável; sem aprovação automática.",
+        "cs" to "Běžná aplikace WPC: celková tloušťka ≥0,8 mm. Systém EAD/NHBC: suchá vrstva ≥1 mm; použijte uvedené příslušenství místo síťové pásky ze sady. Potvrďte systém; bez automatického schválení.",
+        "ro" to "Aplicare WPC standard: grosime totală ≥0,8 mm. Sistem EAD/NHBC: peliculă uscată ≥1 mm; folosiți accesoriile indicate în locul benzii de plasă din kit. Confirmați sistemul aplicabil; fără aprobare automată.",
+        "hu" to "Normál WPC alkalmazás: összvastagság ≥0,8 mm. EAD/NHBC rendszer: száraz réteg ≥1 mm; a csomag hálószalagja helyett az előírt tartozékokat használja. Erősítse meg a rendszert; nincs automatikus jóváhagyás.",
+        "el" to "Συνήθης εφαρμογή WPC: συνολικό πάχος ≥0,8 mm. Σύστημα EAD/NHBC: ξηρό πάχος ≥1 mm· χρησιμοποιήστε τα αναφερόμενα εξαρτήματα αντί της ταινίας πλέγματος του κιτ. Επιβεβαιώστε το σύστημα· χωρίς αυτόματη έγκριση.",
+        "sk" to "Bežná aplikácia WPC: celková hrúbka ≥0,8 mm. Systém EAD/NHBC: suchá vrstva ≥1 mm; použite uvedené príslušenstvo namiesto sieťovej pásky zo súpravy. Potvrďte systém; bez automatického schválenia.",
+        "bg" to "Стандартно полагане на WPC: обща дебелина ≥0,8 mm. Система EAD/NHBC: сух слой ≥1 mm; използвайте посочените принадлежности вместо мрежестата лента в комплекта. Потвърдете системата; без автоматично одобрение.",
+        "hr" to "Standardna primjena WPC: ukupna debljina ≥0,8 mm. Sustav EAD/NHBC: suhi sloj ≥1 mm; koristite navedeni pribor umjesto mrežaste trake iz kompleta. Potvrdite sustav; bez automatskog odobrenja.",
+        "sl" to "Običajna uporaba WPC: skupna debelina ≥0,8 mm. Sistem EAD/NHBC: suhi sloj ≥1 mm; uporabite navedeni pribor namesto mrežastega traku iz kompleta. Potrdite sistem; brez samodejne odobritve.",
+        "uk" to "Звичайне нанесення WPC: сумарна товщина ≥0,8 мм. Система EAD/NHBC: сухий шар ≥1 мм; використовуйте зазначені компоненти замість сітчастої стрічки з комплекту. Підтвердьте систему; без автоматичного схвалення.",
+        "is" to "Venjuleg WPC-notkun: heildarþykkt ≥0,8 mm. EAD/NHBC-kerfi: þurr himna ≥1 mm; notaðu tilgreinda fylgihluti í stað netborða í pakkanum. Staðfestu viðeigandi kerfi; ekkert sjálfvirkt samþykki."
+    ),
     "deDispersionWall" to mapOf(
         "pt" to "W0-I/W1-I: paredes e pavimentos; W2-I: apenas paredes. Pelo menos 2 demãos, espessura seca total de 0,5 mm; cerca de 1,2 kg/m². Verifique o suporte, primário e detalhes do sistema. O catálogo oferece apenas membranas para paredes até ser registada a classe de exposição à água.",
         "cs" to "W0-I/W1-I stěny a podlahy; W2-I pouze stěny. Nejméně 2 vrstvy, celková suchá tloušťka 0,5 mm; přibližně 1,2 kg/m². Ověřte podklad, penetraci a detaily systému. Katalog nabízí pouze stěnové membrány, dokud není zadána třída působení vody.",

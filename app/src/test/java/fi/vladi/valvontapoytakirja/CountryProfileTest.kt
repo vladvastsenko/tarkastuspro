@@ -235,7 +235,7 @@ class CountryProfileTest {
         val primer=MaterialEntry(category="Pohjuste (primer)")
         val drain=MaterialEntry(category="Kaivolaippa / lattiakaivovahvike")
         assertTrue(hasEstonianWetCatalog(ee))
-        assertEquals(listOf(ESTONIAN_FIBERGUM_NAME),localWetOptions(ee,listOf(membrane),membrane))
+        assertEquals(listOf(ESTONIAN_FIBERGUM_NAME,ESTONIAN_KERAMIX_NAME),localWetOptions(ee,listOf(membrane),membrane))
         assertEquals(listOf("Kiilto Pro Fibergum Primer"),localWetOptions(ee,listOf(membrane,primer),primer))
         assertTrue(localWetOptions(ee,listOf(membrane,drain),drain).isEmpty())
         assertEquals(2,localWetOptions(ee,listOf(membrane.copy(surface="Lattia"),drain),drain).size)
@@ -340,5 +340,50 @@ class CountryProfileTest {
         assertTrue(localWetOptions(fr.copy(references=emptyList()),listOf(wall),wall).isEmpty())
         assertEquals("Weber",localWetProductManufacturer(fr,"BE14"))
         assertTrue(localWetSource(fr,FRENCH_WEBER_WALL).contains(FRENCH_WEBER_GUIDE))
+    }
+
+    @Test fun estonianKeramixAndBritishWpcKeepSystemsAndHistoricalSources(){
+        val ee=newCountrySnapshot("EE","waterproofing")
+        val gb=newCountrySnapshot("GB","waterproofing")
+        val membrane=MaterialEntry(category="Vedeneriste",surface="Seinä",manufacturer="Kiilto",productName=ESTONIAN_KERAMIX_NAME)
+        val primer=MaterialEntry(category="Pohjuste (primer)")
+        val glue=MaterialEntry(category="Kiinnityslaasti")
+        val drain=MaterialEntry(category="Kaivolaippa / lattiakaivovahvike")
+        val tape=MaterialEntry(category="Nurkkavahvike / vahvikenauha")
+        assertTrue(hasEstonianKeramix(ee))
+        assertEquals(listOf("Kiilto Pro Keraprimer","Kiilto PrimerOne"),localWetOptions(ee,listOf(membrane,primer),primer))
+        assertTrue(localWetOptions(ee,listOf(membrane,membrane.copy(id="floor",surface="Lattia",productName=ESTONIAN_FIBERGUM_NAME),primer),primer).isEmpty())
+        assertFalse("Kiilto Floorfix DF" in localWetOptions(ee,listOf(membrane,glue),glue))
+        assertTrue("Kiilto Floorfix DF" in localWetOptions(ee,listOf(membrane.copy(surface="Lattia"),glue.copy(surface="Lattia")),glue.copy(surface="Lattia")))
+        assertTrue(localWetSource(ee,ESTONIAN_KERAMIX_NAME).contains(ESTONIAN_KERAMIX))
+        val old=ee.copy(references=ee.references.filterNot{it.url in listOf(ESTONIAN_KERAMIX,ESTONIAN_KERAMIX_SYSTEM)})
+        assertEquals(listOf(ESTONIAN_FIBERGUM_NAME),localWetOptions(old,listOf(membrane),membrane))
+        val wpc=membrane.copy(manufacturer="ARDEX",productName=BRITISH_WPC_NAME)
+        assertTrue(hasBritishWpc(gb))
+        assertEquals(listOf("ARDEX SK 12 Tricom Tape"),localWetOptions(gb,listOf(wpc,tape),tape))
+        assertTrue(localWetOptions(gb,listOf(wpc,drain),drain).isEmpty())
+        assertEquals(listOf("ARDEX STD Matting"),localWetOptions(gb,listOf(wpc.copy(surface="Lattia"),drain),drain))
+        assertTrue(localWetOptions(gb,listOf(wpc,membrane,glue),glue).isEmpty())
+        assertTrue(localWetOptions(gb.copy(references=gb.references.filterNot{it.url==BRITISH_WPC_GUIDE}),listOf(wpc),wpc).isEmpty())
+        assertTrue(localWetSource(gb,BRITISH_WPC_NAME).contains(BRITISH_WPC_GUIDE))
+        for(profile in listOf(ee,gb))for(lang in AppLanguage.supported){
+            assertTrue(profile.references.filter{it.url in listOf(ESTONIAN_KERAMIX,BRITISH_WPC_GUIDE)}.all{lang in it.notes})
+        }
+        val report=InspectionReport(countryProfile=gb,materials=listOf(wpc.copy(localCatalogSource=localWetSource(gb,BRITISH_WPC_NAME))),inspectionResult="HYVÄKSYTTY")
+        val json=Json{ignoreUnknownKeys=true;encodeDefaults=true}
+        val temp=java.nio.file.Files.createTempDirectory("gb-wpc-zip").toFile()
+        try{
+            val root=File(temp,"files").apply{mkdirs()}
+            val restored=File(temp,"restored").apply{mkdirs()}
+            val path="reports/${report.id}.json"
+            File(root,path).apply{parentFile!!.mkdirs();writeText(json.encodeToString(report))}
+            val zip=File(temp,"backup.zip")
+            writeBackupArchive(root,zip);extractBackup(zip.inputStream(),restored)
+            val imported=json.decodeFromString<InspectionReport>(File(restored,path).readText())
+            assertEquals(report,imported)
+            val revised=changeValvontaCountry(imported,ee)
+            assertEquals(report.materials,revised.materials)
+            assertEquals("",revised.inspectionResult)
+        }finally{temp.deleteRecursively()}
     }
 }

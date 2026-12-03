@@ -12,7 +12,7 @@ data class CountryProfileSnapshot(
     val references:List<CountryReference> = emptyList()
 )
 
-internal const val COUNTRY_PROFILE_VERSION="2026-12-02.17"
+internal const val COUNTRY_PROFILE_VERSION="2026-12-03.1"
 internal const val MANUAL_COUNTRY="ZZ"
 internal val europeanCountries="AL AD AM AT AZ BY BE BA BG HR CY CZ DK EE FI FR GE DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH TR UA GB VA".split(" ")
 private fun reference(title:String,url:String,vararg domains:String,kind:String="regulation",note:String="")=CountryReference(title,url,domains.toList(),kind,countryReferenceNotes[note].orEmpty()+pendingCountryReferenceNotes[note].orEmpty())
@@ -24,6 +24,8 @@ private val referenceCatalog=mapOf(
         reference("YM 848/2017 · Rakennusten paloturvallisuus","https://www.finlex.fi/fi/lainsaadanto/2017/848","fire",note="fiFire"),
         reference("Eurofins · Hyvä kosteudenmittausraportti","https://rakentamisensertifikaatti.fi/uutiset/hyvakosteudenmittausraportti","moisture",kind="guidance")),
     "EE" to listOf(
+        reference("Kiilto EE · Pro Keramix A + X",ESTONIAN_KERAMIX,"waterproofing",kind="manufacturer",note="eeKeramix"),
+        reference("Kiilto EE · Keramix · siseruumid",ESTONIAN_KERAMIX_SYSTEM,"waterproofing",kind="manufacturer"),
         reference("Kiilto EE · Fibergum · concrete <90% RH; wall 0.4 mm, floor 0.5 mm; no continuous immersion",ESTONIAN_FIBERGUM,"waterproofing","moisture",kind="manufacturer",note="eeFibergum"),
         reference("Kiilto EE · Fibergum system components",ESTONIAN_FIBERGUM_SYSTEM,"waterproofing",kind="manufacturer"),
         reference("Ehitusseadustik · § 11","https://www.riigiteataja.ee/akt/102102025014","waterproofing","fire","moisture"),
@@ -95,6 +97,9 @@ private val referenceCatalog=mapOf(
         reference("Bbl · Wering van vocht · bestaande bouw","https://iplo.nl/regelgeving/regels-voor-activiteiten/in-stand-houden-bestaand-bouwwerk/rijksregels/wering-vocht/","waterproofing","moisture",kind="guidance"),
         reference("Bbl · Wbdbo van een brandcompartiment · nieuwbouw","https://iplo.nl/regelgeving/regels-voor-activiteiten/technische-bouwactiviteit/nieuwbouw/rijksregels/brandcompartiment/wbdbo-brandcompartiment/","fire",kind="guidance")),
     "GB" to listOf(
+        reference("ARDEX GB · WPC · ETA 15/0458",BRITISH_WPC,"waterproofing",kind="manufacturer"),
+        reference("ARDEX GB · WPC · EAD/NHBC · 2025-02",BRITISH_WPC_GUIDE,"waterproofing",kind="manufacturer",note="gbWpc"),
+        reference("ARDEX GB · WPC · TDS 2025-02",BRITISH_WPC_TDS,"waterproofing",kind="manufacturer"),
         reference("England ONLY · Approved Document C · check jurisdiction and applicable edition","https://www.gov.uk/government/publications/site-preparation-and-resistance-to-contaminates-and-moisture-approved-document-c","waterproofing","moisture",kind="guidance"),
         reference("England ONLY · Approved Document B · check jurisdiction and applicable edition","https://www.gov.uk/government/publications/fire-safety-approved-document-b","fire",kind="guidance"),
         reference("Tramex MRH III · RH Hood Method · instrument guidance","https://tramexmeters.com/perch/resources/downloads/user-guides/mrh3-online-user-guide.pdf","moisture",kind="manufacturer")),

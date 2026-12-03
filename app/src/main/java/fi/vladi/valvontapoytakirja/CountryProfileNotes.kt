@@ -1,6 +1,38 @@
 package fi.vladi.valvontapoytakirja
 // Short authored summaries of open regulations. Snapshots retain the original translations.
 internal val countryReferenceNotes=mapOf(
+    "eeKeramix" to mapOf(
+        "en" to "Indoor tiled wet rooms; two coats, ≥0.8 mm dry film, 1.5 kg/m² mixed material. Use the specified system and check the drain, substrate and joints; not permanent immersion or >70 °C.",
+        "fi" to "Laatoitettavat sisämärkätilat: kaksi kerrosta, kuivakalvo ≥0,8 mm, sekoitettu massa 1,5 kg/m². Tarkista järjestelmä, kaivo, alusta ja liitokset; ei jatkuvaan upotukseen tai yli 70 °C.",
+        "ru" to "Внутренние мокрые помещения под плитку: два слоя, сухая плёнка ≥0,8 мм, 1,5 кг/м² смешанной массы. Проверьте систему, трап, основание и узлы; не для постоянного погружения и температур выше 70 °C.",
+        "sv" to "Invändiga kaklade våtrum: två skikt, torrfilm ≥0,8 mm, blandad massa 1,5 kg/m². Kontrollera system, golvbrunn, underlag och anslutningar; inte ständig nedsänkning eller över 70 °C.",
+        "nb" to "Flislagte våtrom innendørs: to strøk, tørrfilm ≥0,8 mm, blandet masse 1,5 kg/m². Kontroller system, sluk, underlag og skjøter; ikke permanent nedsenking eller over 70 °C.",
+        "da" to "Flisebeklædte indvendige vådrum: to lag, tørfilm ≥0,8 mm, blandet masse 1,5 kg/m². Kontrollér system, afløb, underlag og samlinger; ikke permanent nedsænkning eller over 70 °C.",
+        "et" to "Plaaditavad sisemärgruumid: kaks kihti, kuivkiht ≥0,8 mm, segatud mass 1,5 kg/m². Kontrolli süsteemi, trappi, aluspinda ja liiteid; mitte pidevaks vee all olekuks ega üle 70 °C.",
+        "lv" to "Flīzētas iekštelpu mitrās telpas: divi slāņi, sausā plēve ≥0,8 mm, sajaukta masa 1,5 kg/m². Pārbaudiet sistēmu, trapu, pamatni un savienojumus; ne pastāvīgai iegremdēšanai vai virs 70 °C.",
+        "lt" to "Plytelėmis dengiamos vidaus drėgnos patalpos: du sluoksniai, sausas sluoksnis ≥0,8 mm, sumaišyta masė 1,5 kg/m². Patikrinkite sistemą, trapą, pagrindą ir jungtis; netinka nuolat panardinti ar virš 70 °C.",
+        "fr" to "Locaux humides intérieurs carrelés : deux couches, film sec ≥0,8 mm, masse mélangée 1,5 kg/m². Vérifier système, siphon, support et raccords ; ni immersion permanente ni plus de 70 °C.",
+        "es" to "Locales húmedos interiores alicatados: dos capas, película seca ≥0,8 mm, mezcla 1,5 kg/m². Verificar sistema, sumidero, soporte y juntas; no inmersión permanente ni más de 70 °C.",
+        "it" to "Locali umidi interni piastrellati: due strati, film secco ≥0,8 mm, miscela 1,5 kg/m². Verificare sistema, scarico, supporto e giunti; non per immersione continua o oltre 70 °C.",
+        "de" to "Geflieste Innen-Nassräume: zwei Aufträge, Trockenschicht ≥0,8 mm, gemischte Masse 1,5 kg/m². System, Ablauf, Untergrund und Anschlüsse prüfen; nicht dauerhaft unter Wasser oder über 70 °C.",
+        "pl" to "Wewnętrzne mokre pomieszczenia pod płytki: dwie warstwy, sucha powłoka ≥0,8 mm, mieszanka 1,5 kg/m². Sprawdzić system, odpływ, podłoże i połączenia; nie do stałego zanurzenia ani powyżej 70 °C."
+    ),
+    "gbWpc" to mapOf(
+        "en" to "Standard WPC application: ≥0.8 mm total thickness. EAD/NHBC assembly: ≥1 mm total dry film, use the listed accessories instead of bundled mesh scrim. Confirm the applicable assembly; no automatic approval.",
+        "fi" to "WPC:n tavanomainen käyttö: kokonaispaksuus ≥0,8 mm. EAD/NHBC-järjestelmä: kuivakalvo ≥1 mm; käytä lueteltuja tarvikkeita pakkauksen verkkonauhan sijasta. Varmista soveltuva järjestelmä; ei automaattista hyväksyntää.",
+        "ru" to "Обычная схема WPC: суммарная толщина ≥0,8 мм. Система EAD/NHBC: сухая плёнка ≥1 мм, указанные комплектующие вместо сетчатой ленты из упаковки. Подтвердите применимую схему; автоматического одобрения нет.",
+        "sv" to "Normal WPC-applicering: total tjocklek ≥0,8 mm. EAD/NHBC-system: torrfilm ≥1 mm; använd angivna tillbehör i stället för medföljande nätband. Bekräfta systemet; inget automatiskt godkännande.",
+        "nb" to "Vanlig WPC-påføring: samlet tykkelse ≥0,8 mm. EAD/NHBC-system: tørrfilm ≥1 mm; bruk oppgitt tilbehør i stedet for medfølgende nettbånd. Bekreft aktuelt system; ingen automatisk godkjenning.",
+        "da" to "Normal WPC-påføring: samlet tykkelse ≥0,8 mm. EAD/NHBC-system: tørfilm ≥1 mm; brug angivet tilbehør i stedet for medfølgende netbånd. Bekræft systemet; ingen automatisk godkendelse.",
+        "et" to "WPC tavakasutus: kogupaksus ≥0,8 mm. EAD/NHBC süsteem: kuivkiht ≥1 mm; kasuta loetletud tarvikuid pakendis oleva võrklindi asemel. Kinnita sobiv süsteem; automaatset heakskiitu ei ole.",
+        "lv" to "Parastā WPC uzklāšana: kopējais biezums ≥0,8 mm. EAD/NHBC sistēma: sausā plēve ≥1 mm; lietojiet norādītos piederumus iepakojuma sieta lentes vietā. Apstipriniet sistēmu; automātiska apstiprinājuma nav.",
+        "lt" to "Įprastas WPC dengimas: bendras storis ≥0,8 mm. EAD/NHBC sistema: sausas sluoksnis ≥1 mm; naudokite nurodytus priedus vietoj pakuotės tinklinės juostos. Patvirtinkite sistemą; automatinio patvirtinimo nėra.",
+        "fr" to "Application WPC standard : épaisseur totale ≥0,8 mm. Système EAD/NHBC : film sec ≥1 mm ; utiliser les accessoires indiqués plutôt que la bande grillagée du kit. Confirmer le système applicable ; pas de validation automatique.",
+        "es" to "Aplicación WPC normal: espesor total ≥0,8 mm. Sistema EAD/NHBC: película seca ≥1 mm; usar accesorios indicados en lugar de la cinta de malla del kit. Confirmar sistema aplicable; sin aprobación automática.",
+        "it" to "Applicazione WPC standard: spessore totale ≥0,8 mm. Sistema EAD/NHBC: film secco ≥1 mm; usare gli accessori indicati anziché il nastro a rete del kit. Confermare il sistema applicabile; nessuna approvazione automatica.",
+        "de" to "Standard-WPC-Anwendung: Gesamtdicke ≥0,8 mm. EAD/NHBC-System: Trockenschicht ≥1 mm; aufgeführtes Zubehör statt Gewebeband aus dem Set verwenden. Anwendbares System bestätigen; keine automatische Freigabe.",
+        "pl" to "Standardowa aplikacja WPC: łączna grubość ≥0,8 mm. System EAD/NHBC: sucha powłoka ≥1 mm; stosować wskazane akcesoria zamiast siatki z zestawu. Potwierdzić właściwy system; bez automatycznej akceptacji."
+    ),
     "deDispersionWall" to mapOf(
         "en" to "W0-I/W1-I walls and floors; W2-I walls only. Minimum 2 coats, total dry layer 0.5 mm; approx. 1.2 kg/m². Verify substrate, primer and system details. Catalog deliberately offers wall membranes only until water exposure is recorded.",
         "fi" to "W0-I/W1-I seinät ja lattiat; W2-I vain seinät. Vähintään kaksi kerrosta, kuivakalvo yhteensä 0,5 mm; noin 1,2 kg/m². Tarkista alusta, pohjuste ja järjestelmän yksityiskohdat. Luettelo tarjoaa vain seinävaihtoehdot, kunnes vesirasitusluokka kirjataan.",

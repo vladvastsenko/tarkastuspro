@@ -45,6 +45,62 @@ private fun estonianWetOptions(materials:List<MaterialEntry>,entry:MaterialEntry
         else->emptyList()
     }
 }
+internal const val ESTONIAN_KERAMIX="https://www.kiilto.ee/toote/kiilto-keramix-a-x/"
+internal const val ESTONIAN_KERAMIX_SYSTEM="https://www.kiilto.ee/ehitus/lahendused/hudroisoleerimine/kiilto-keramix-susteem/kiilto-keramix-susteem-siseruumid/"
+internal const val ESTONIAN_KERAMIX_NAME="Kiilto Pro Keramix A + X"
+internal fun hasEstonianKeramix(profile:CountryProfileSnapshot?)=profile?.countryCode=="EE" &&
+    listOf(ESTONIAN_KERAMIX,ESTONIAN_KERAMIX_SYSTEM).all{url->profile.references.any{it.url==url}}
+private val keramixOptions=mapOf(
+    "pohjuste (primer)" to listOf("Kiilto Pro Keraprimer","Kiilto PrimerOne"),
+    "nurkkavahvike / vahvikenauha" to listOf("Kiilto Butyylinauha"),
+    "läpivientivahvike" to listOf("Kiilto Läpivientivahvike"),
+    "läpivientien tiivistysmassa" to listOf(ESTONIAN_KERAMIX_NAME,"Kiilto Pro XPU"),
+    "kaivolaippa / lattiakaivovahvike" to listOf("Kiilto Pro Easy"),
+    "kiinnityslaasti" to listOf("Kiilto Highflex S2 DF","Kiilto Superfix DF","Kiilto Pro Lightfix","Kiilto Flexfix","Kiilto Kerapid DF"),
+    "seinäsaumaus" to listOf("Kiilto Pro Tile grout"),
+    "lattiasaumaus" to listOf("Kiilto Pro Tile grout","Kiilto Pro Floor Tile grout"),
+    "elastinen saumausmassa" to listOf("Kiilto Pro Sanitary Silicone","Kiilto Pro Silicone E")
+)
+private fun estonianMultiSystemOptions(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
+    val category=entry.category.trim().lowercase(java.util.Locale.ROOT)
+    val choices=(if(hasEstonianWetCatalog(profile))listOf(ESTONIAN_FIBERGUM_NAME)else emptyList())+
+        (if(hasEstonianKeramix(profile))listOf(ESTONIAN_KERAMIX_NAME)else emptyList())
+    if(category=="vedeneriste")return if(entry.surface in listOf("Seinä","Lattia"))choices else emptyList()
+    val selected=materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}
+    if(selected.isEmpty() || selected.any{it.manufacturer!="Kiilto" || it.surface !in listOf("Seinä","Lattia") || it.productName !in choices})return emptyList()
+    val membrane=selected.map{it.productName}.distinct().singleOrNull()?:return emptyList()
+    if(membrane==ESTONIAN_FIBERGUM_NAME)return estonianWetOptions(materials,entry)
+    if(category=="kaivolaippa / lattiakaivovahvike" && selected.none{it.surface=="Lattia"})return emptyList()
+    if(category=="tasoite")return when(entry.surface){
+        "Seinä"->listOf("Kiilto TM DF","Kiilto OT Light","Kiilto OT","Kiilto TT","Kiilto SK")
+        "Lattia"->listOf("Kiilto 80","Kiilto Maxirapid","Kiilto 60","Kiilto 70")
+        else->emptyList()
+    }
+    return keramixOptions[category].orEmpty()+
+        (if(category=="kiinnityslaasti" && entry.surface=="Lattia")listOf("Kiilto Floorfix DF Rapid","Kiilto Floorfix DF")else emptyList())
+}
+// UK: offer the specifically named EAD/NHBC assembly. The bundled mesh scrim is not interchangeable.
+internal const val BRITISH_WPC="https://ardex.co.uk/product/ardexwpc/"
+internal const val BRITISH_WPC_GUIDE="https://ardex.co.uk/wp-content/uploads/2025/02/ARDEX-NHBC-READY-WPC-DL-Guide.pdf"
+internal const val BRITISH_WPC_TDS="https://ardex.co.uk/wp-content/uploads/2022/01/ARDEX-WPC-TDS.pdf"
+internal const val BRITISH_WPC_NAME="ARDEX WPC"
+internal fun hasBritishWpc(profile:CountryProfileSnapshot?)=profile?.countryCode=="GB" &&
+    listOf(BRITISH_WPC,BRITISH_WPC_GUIDE,BRITISH_WPC_TDS).all{url->profile.references.any{it.url==url}}
+private fun britishWpcOptions(materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
+    val category=entry.category.trim().lowercase(java.util.Locale.ROOT)
+    if(category=="vedeneriste")return if(entry.surface in listOf("Seinä","Lattia"))listOf(BRITISH_WPC_NAME)else emptyList()
+    val selected=materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}
+    if(selected.isEmpty() || selected.any{it.manufacturer!="ARDEX" || it.productName!=BRITISH_WPC_NAME || it.surface !in listOf("Seinä","Lattia")})return emptyList()
+    return when(category){
+        "nurkkavahvike / vahvikenauha"->listOf("ARDEX SK 12 Tricom Tape")
+        "läpivientivahvike"->listOf("ARDEX STD Matting","ARDEX SRM 12/22 Tape")
+        "kaivolaippa / lattiakaivovahvike"->if(selected.any{it.surface=="Lattia"})listOf("ARDEX STD Matting")else emptyList()
+        "läpivientien tiivistysmassa"->listOf(BRITISH_WPC_NAME)
+        "kiinnityslaasti"->listOf("ARDEX X 7 G","ARDEX X77","ARDEX X78")
+        "seinäsaumaus","lattiasaumaus"->listOf("ARDEX FLEX FS","ARDEX FLEX FL")
+        else->emptyList()
+    }
+}
 // Norwegian TG 2402: use only the intersection of consistently documented component names.
 // No automatic requirements: published source revisions and component suffixes must be checked at the site.
 internal const val NORWEGIAN_MAPEI_TG="https://www.sintefcertification.no/Product/Index/1445"
@@ -191,7 +247,8 @@ internal fun hasGermanWetCatalog(profile:CountryProfileSnapshot?):Boolean =
 internal fun localWetManufacturer(profile:CountryProfileSnapshot?):String=when{
     hasSwedishWetCatalog(profile)->"Kiilto"
     hasGermanWetCatalog(profile)->"ARDEX"
-    hasEstonianWetCatalog(profile)->"Kiilto"
+    hasEstonianWetCatalog(profile) || hasEstonianKeramix(profile)->"Kiilto"
+    hasBritishWpc(profile)->"ARDEX"
     hasFrenchWeber(profile)->"Weber"
     hasNorwegianMapei(profile)->"Mapei"
     norwegianSystems(profile).isNotEmpty()->norwegianSystems(profile).first().maker
@@ -247,7 +304,8 @@ private fun germanWetOptions(materials:List<MaterialEntry>,entry:MaterialEntry):
 }
 internal fun localWetOptions(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
     if(profile?.countryCode=="DE" && hasLocalWetCatalog(profile))return germanMultiSystemOptions(profile,materials,entry)
-    if(hasEstonianWetCatalog(profile))return estonianWetOptions(materials,entry)
+    if(hasEstonianWetCatalog(profile) || hasEstonianKeramix(profile))return estonianMultiSystemOptions(profile,materials,entry)
+    if(hasBritishWpc(profile))return britishWpcOptions(materials,entry)
     if(hasFrenchWeber(profile))return frenchWeberOptions(materials,entry)
     if(profile?.countryCode=="NO" && hasLocalWetCatalog(profile))return norwegianMultiSystemOptions(profile,materials,entry)
     // Require explicit Swedish profile. No automatic changes to old records or Finnish catalog.
@@ -287,7 +345,10 @@ internal fun localWetSource(profile:CountryProfileSnapshot?,name:String):String 
         (if(name in listOf("ARDEX SK-G","ARDEX SK-B"))" · https://www.ardex.de/produkte/abdichtungen/produktdetails/ardex-sk-g" else "")
     else if(norwegianSystemForProduct(profile,name)!=null)norwegianSystemForProduct(profile,name)!!.let{"${it.maker} NO · TG ${it.tg} · $name · ${it.source}"}
     else if(hasNorwegianMapei(profile))"Mapei NO · TG 2402 · $name · $NORWEGIAN_MAPEI_TG · $NORWEGIAN_MAPEI_PDF · $NORWEGIAN_MAPEI_FAQ"
-    else if(hasEstonianWetCatalog(profile))"Kiilto EE · $name · $ESTONIAN_FIBERGUM · $ESTONIAN_FIBERGUM_SYSTEM"
+    else if(hasBritishWpc(profile))"ARDEX GB · $name · EAD/NHBC · $BRITISH_WPC_GUIDE · $BRITISH_WPC_TDS"
+    else if(hasEstonianKeramix(profile) && name==ESTONIAN_KERAMIX_NAME)"Kiilto EE · $name · $ESTONIAN_KERAMIX · $ESTONIAN_KERAMIX_SYSTEM"
+    else if(hasEstonianWetCatalog(profile) && name==ESTONIAN_FIBERGUM_NAME)"Kiilto EE · $name · $ESTONIAN_FIBERGUM · $ESTONIAN_FIBERGUM_SYSTEM"
+    else if(hasEstonianWetCatalog(profile) || hasEstonianKeramix(profile)) listOf("Kiilto EE · $name",if(hasEstonianWetCatalog(profile))ESTONIAN_FIBERGUM_SYSTEM else "",if(hasEstonianKeramix(profile))ESTONIAN_KERAMIX_SYSTEM else "").filter(String::isNotBlank).joinToString(" · ")
     else localWetSource(name)
 internal fun localFireProducts(profile:CountryProfileSnapshot?):Map<String,List<String>> = when {
     profile?.countryCode=="SE" && profile.references.any{it.url==SWEDISH_D2_GUIDE}->
@@ -319,7 +380,7 @@ internal fun localWetReviewNeeded(report:InspectionReport):Boolean {
         it.manufacturer in listOf("Kiilto","ARDEX","Weber","Schönox","Mapei"))}
     if(known.size!=membranes.size || known.map{it.manufacturer}.distinct().size!=1)return true
     val maker=known.first().manufacturer
-    if(report.countryProfile?.countryCode=="NO" && known.map{it.productName}.distinct().size>1)return true
+    if(report.countryProfile?.countryCode in listOf("NO","EE") && known.map{it.productName}.distinct().size>1)return true
     // A common tile adhesive does not establish a tested transition between S1 and S7.
     if(hasGermanWetCatalog(report.countryProfile)){
         val membranes=entries.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}
