@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -127,5 +129,63 @@ class Android16PlanUiTest {
             compose.onNodeWithTag("pro-preview-close",useUnmergedTree=true).performClick()
             compose.waitUntil(30_000){!file.exists()}
         }finally{file.delete()}
+    }
+
+    @Test fun allPhotoCardsRemainInOneScrollableForm(){
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val store=CustomStore(context)
+        val image=Bitmap.createBitmap(32,32,Bitmap.Config.ARGB_8888)
+        val names=try{List(10){store.saveBitmap(image)}}finally{image.recycle()}
+        try{
+            compose.setContent{
+                MaterialTheme{
+                    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())){
+                        CustomPhotos(names,store,{}, {},customLabels("en"),{},captionFor={"Caption "+it},onCaption={_,_->})
+                    }
+                }
+            }
+            compose.onNodeWithTag("custom-photo-"+names.first(),useUnmergedTree=true).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("custom-photo-"+names.last(),useUnmergedTree=true).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("custom-photo-"+names.first(),useUnmergedTree=true).performScrollTo().assertIsDisplayed()
+        }finally{names.forEach{store.image(it).delete()}}
+    }
+    @Test fun fireEntryAndEarlierPhotoStayVisibleWhenAddingAnotherEntry(){
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val store=CustomStore(context)
+        val draft=newFireDocument("en")
+        val section=draft.template.sections.last().id
+        val bmp=Bitmap.createBitmap(32,32,Bitmap.Config.ARGB_8888)
+        val photo=try{store.saveBitmap(bmp)}finally{bmp.recycle()}
+        val saved=draft.copy(siteText="Visibility test "+draft.id,attachments=mapOf(fireFieldId(section,"before") to listOf(photo)))
+        store.saveDocument(saved)
+        try{
+            compose.setContent{MaterialTheme{FireReportScreen(onBack={})}}
+            compose.waitUntil(60_000){compose.onAllNodesWithTag("fire-open-"+saved.id,useUnmergedTree=true).fetchSemanticsNodes().isNotEmpty()}
+            compose.onNodeWithTag("fire-open-"+saved.id,useUnmergedTree=true).performScrollTo().performClick()
+            compose.onNodeWithTag("fire-add-entry",useUnmergedTree=true).performScrollTo().performClick()
+            compose.onNodeWithTag("fire-section-"+section,useUnmergedTree=true).assertExists()
+            compose.onNodeWithTag("custom-photo-"+photo,useUnmergedTree=true).performScrollTo().assertIsDisplayed()
+        }finally{store.deleteDocument(saved.id);store.image(photo).delete()}
+    }
+    @Test fun previousMeasurementAndPointStayVisibleWhenAddingNewOnes(){
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val store=CustomStore(context)
+        val draft=newMoisture("en")
+        val point=moisturePoints(draft).single().id
+        val reading=moistureReadings(draft,point).single().id
+        val bmp=Bitmap.createBitmap(32,32,Bitmap.Config.ARGB_8888)
+        val photo=try{store.saveBitmap(bmp)}finally{bmp.recycle()}
+        val saved=draft.copy(siteText="Visibility test "+draft.id,attachments=mapOf(moistureId(reading,"photos") to listOf(photo)))
+        store.saveDocument(saved)
+        try{
+            compose.setContent{MaterialTheme{MoistureReportScreen(onBack={})}}
+            compose.waitUntil(60_000){compose.onAllNodesWithTag("moisture-open-"+saved.id,useUnmergedTree=true).fetchSemanticsNodes().isNotEmpty()}
+            compose.onNodeWithTag("moisture-open-"+saved.id,useUnmergedTree=true).performScrollTo().performClick()
+            compose.onNodeWithTag("moisture-add-reading-"+point,useUnmergedTree=true).performScrollTo().performClick()
+            compose.onNodeWithTag("moisture-reading-"+reading,useUnmergedTree=true).assertExists()
+            compose.onNodeWithTag("moisture-add-point",useUnmergedTree=true).performScrollTo().performClick()
+            compose.onNodeWithTag("moisture-point-"+point,useUnmergedTree=true).assertExists()
+            compose.onNodeWithTag("custom-photo-"+photo,useUnmergedTree=true).performScrollTo().assertIsDisplayed()
+        }finally{store.deleteDocument(saved.id);store.image(photo).delete()}
     }
 }

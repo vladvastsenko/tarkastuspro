@@ -948,13 +948,8 @@ private fun PhotoCard(
 ) {
     val displayPath = photo.annotatedPath.takeIf { it.isNotBlank() && File(it).exists() } ?: photo.filePath
     val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(initialValue = null, displayPath) {
-        value = withContext(Dispatchers.IO) {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(displayPath, bounds)
-            var sample = 1
-            while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1024) sample *= 2
-            BitmapFactory.decodeFile(displayPath, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
-        }
+        value=null
+        value = withContext(Dispatchers.IO) { decodeReportThumbnail(displayPath)?.asImageBitmap() }
     }
     val loadedBitmap = bitmap
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -1364,4 +1359,17 @@ private fun MeasurementEditor(items: List<MeasurementItem>, language: String, on
             Text(MeasurementLabels.text("add", language))
         }
     }
+}
+
+/** Bounded editor thumbnail only; the original and the PDF retain their existing resolution. */
+fun decodeReportThumbnail(path:String):Bitmap?{
+    val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
+    BitmapFactory.decodeFile(path,bounds)
+    if(bounds.outWidth<=0 || bounds.outHeight<=0)return null
+    var sample=1
+    while(maxOf(bounds.outWidth,bounds.outHeight)/sample>480)sample*=2
+    return BitmapFactory.decodeFile(path,BitmapFactory.Options().apply{
+        inSampleSize=sample
+        inPreferredConfig=Bitmap.Config.ARGB_8888
+    })
 }

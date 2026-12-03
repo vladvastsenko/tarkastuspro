@@ -282,7 +282,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                             Text(report.values["project/date"].orEmpty())
                             Text(l.getValue("entry") + ": " + report.template.sections.count(::isFireEntry))
                             Row {
-                                Button(enabled = !busy, onClick = { open(report) }) { Text(common[13]) }
+                                Button(enabled = !busy, modifier=Modifier.testTag("fire-open-"+report.id),onClick = { open(report) }) { Text(common[13]) }
                                 TextButton(enabled = !busy, onClick = { deleteId = report.id }) { Text(common[17]) }
                             }
                         }
@@ -306,10 +306,8 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                     update { withFirePages(it,pages) }
                 }
                 val canNavigate = !busy && imports == 0 && !planWorking
-                Button(enabled = canNavigate,modifier = Modifier.fillMaxWidth(),onClick = {
-
+                Button(enabled = canNavigate,modifier = Modifier.fillMaxWidth().testTag("fire-add-entry"),onClick = {
                     update { addFireEntry(it,language) }
-
                 }) { Text(l.getValue("add")) }
                 // Every saved entry remains in the same scrolling form.
                 for (section in d.template.sections) key(section.id) {

@@ -269,7 +269,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                         Text(moistureValue(report,"project","site").ifBlank{l.getValue("title")})
                         Text(l[moistureValue(report,"project","purpose")].orEmpty()+" · "+moisturePoints(report).size)
                         Text(moistureValue(report,"project","date"))
-                        Row{Button(enabled=enabled,onClick={open(report)}){Text(common[13])};TextButton(enabled=enabled,onClick={deleteId=report.id}){Text(common[17])}}
+                        Row{Button(enabled=enabled,modifier=Modifier.testTag("moisture-open-"+report.id),onClick={open(report)}){Text(common[13])};TextButton(enabled=enabled,onClick={deleteId=report.id}){Text(common[17])}}
                     }}
                 }}
             }
@@ -301,7 +301,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                     else MoistureText(l.getValue(k),v,enabled,k){change("project",k,it)}
                 }
                 ReportPlanAttachments(d.siteId,d.id,d.planPages,root="custom_reports",pins=moisturePins(d),onWorkingChange={planWorking=it}){pages->update{moistureWithPages(it,pages)}}
-                Button(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={
+                Button(enabled=enabled,modifier=Modifier.fillMaxWidth().testTag("moisture-add-point"),onClick={
                     update{addMoisturePoint(it,language)}
                 }){Text(l.getValue("addPoint"))}
                 // Do not collapse previous points or readings when adding new ones.
@@ -393,7 +393,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                 if(moistureReadings(d,p.id).size>1)
                                     TextButton(enabled=enabled,onClick={deleteReading=id}){Text(common[17]+" · "+l.getValue("reading"))}
                             }
-                            Button(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={update{addMoistureReading(it,p.id,language)}}){Text(l.getValue("addReading"))}
+                            Button(enabled=enabled,modifier=Modifier.fillMaxWidth().testTag("moisture-add-reading-"+p.id),onClick={update{addMoistureReading(it,p.id,language)}}){Text(l.getValue("addReading"))}
                             moistureTrends(d,p.id).forEach{trend->MoistureChart(trend,l)}
                             TextButton(enabled=enabled,onClick={deleteSection=p.id}){Text(common[17])}
                         }

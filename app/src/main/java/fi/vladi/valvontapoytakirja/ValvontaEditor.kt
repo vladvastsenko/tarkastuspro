@@ -46,6 +46,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -1263,14 +1264,18 @@ private fun PhotoCard(
     onMarked: (String) -> Unit
 ) {
     var editing by remember(photo.id){mutableStateOf(false)}
-    val bitmap = remember(photo.filePath) {
-        BitmapFactory.decodeFile(photo.filePath)?.asImageBitmap()
+    val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null,photo.filePath){
+        value=null
+        value=withContext(Dispatchers.IO){
+            fi.vladi.tarkastuspoytakirja.decodeReportThumbnail(photo.filePath)?.asImageBitmap()
+        }
     }
+    val loadedBitmap=bitmap
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (bitmap != null) {
+            if (loadedBitmap != null) {
                 Image(
-                    bitmap = bitmap,
+                    bitmap = loadedBitmap,
                     contentDescription = "Valokuva",
                     modifier = Modifier.fillMaxWidth().height(180.dp).clickable { editing=true },
                     contentScale = ContentScale.Fit

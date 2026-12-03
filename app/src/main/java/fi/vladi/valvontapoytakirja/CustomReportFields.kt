@@ -85,9 +85,15 @@ private fun CustomPreview(name: String, store: CustomStore, onOpen: (() -> Unit)
     val bitmap by produceState<Bitmap?>(null,name) {
         value = withContext(Dispatchers.IO) { runCatching { decodeCustomImage(store.image(name), 480) }.getOrNull() }
     }
-    bitmap?.let {
-        val preview=Modifier.fillMaxWidth().heightIn(max = 240.dp)
-        Image(it.asImageBitmap(),contentDescription = null,modifier = if(onOpen!=null)preview.clickable(onClick=onOpen)else preview)
+    val loaded=bitmap
+    if(loaded!=null){
+        val preview=Modifier.fillMaxWidth().height(180.dp)
+        Image(loaded.asImageBitmap(),contentDescription = null,modifier = if(onOpen!=null)preview.clickable(onClick=onOpen)else preview,
+            contentScale=androidx.compose.ui.layout.ContentScale.Fit)
+    }else{
+        Box(Modifier.fillMaxWidth().height(180.dp),contentAlignment=androidx.compose.ui.Alignment.Center){
+            Text(androidx.compose.ui.res.stringResource(R.string.loc4_image_failed,name),style=MaterialTheme.typography.bodySmall)
+        }
     }
 }
 @Composable
