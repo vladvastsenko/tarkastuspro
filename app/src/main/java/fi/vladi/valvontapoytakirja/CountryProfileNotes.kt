@@ -1,6 +1,33 @@
 package fi.vladi.valvontapoytakirja
 // Short authored summaries of open regulations. Snapshots retain the original translations.
 internal val countryReferenceNotes=mapOf(
+    "dkKerafiber" to mapOf(
+        "en" to "DK: MK/TGA requires ≥1.0 mm dry film on walls and floors. ETAG values (0.4/0.5 mm) are different; do not use them as MK/TGA limits. Concrete <90% RH; verify current approval and drain.",
+        "fi" to "DK: MK/TGA edellyttää ≥1,0 mm kuivakalvoa seinillä ja lattioilla. ETAG-arvot (0,4/0,5 mm) eivät ole MK/TGA-rajoja. Betoni <90 % RH; tarkista voimassa oleva hyväksyntä ja kaivo.",
+        "ru" to "DK: MK/TGA требует сухой слой ≥1,0 мм на стенах и полу. Значения ETAG (0,4/0,5 мм) не являются пределами MK/TGA. Бетон <90% RH; проверьте действующее одобрение и трап.",
+        "sv" to "DK: MK/TGA kräver ≥1,0 mm torrfilm på väggar och golv. ETAG-värden (0,4/0,5 mm) är inte MK/TGA-gränser. Betong <90 % RH; kontrollera aktuellt godkännande och brunn.",
+        "nb" to "DK: MK/TGA krever ≥1,0 mm tørrfilm på vegger og gulv. ETAG-verdier (0,4/0,5 mm) er ikke MK/TGA-grenser. Betong <90 % RF; kontroller gjeldende godkjenning og sluk.",
+        "da" to "DK: MK/TGA kræver ≥1,0 mm tørfilm på vægge og gulve. ETAG-værdier (0,4/0,5 mm) er ikke MK/TGA-grænser. Beton <90 % RF; kontrollér gældende godkendelse og afløb.",
+        "et" to "DK: MK/TGA nõuab seintel ja põrandal ≥1,0 mm kuivkihti. ETAG väärtused (0,4/0,5 mm) ei ole MK/TGA piirid. Betoon <90% RH; kontrolli kehtivat heakskiitu ja trappi.",
+        "lv" to "DK: MK/TGA prasa ≥1,0 mm sauso slāni sienām un grīdām. ETAG vērtības (0,4/0,5 mm) nav MK/TGA robežvērtības. Betons <90% RH; pārbaudiet spēkā esošo apstiprinājumu un trapu.",
+        "lt" to "DK: MK/TGA reikalauja ≥1,0 mm sauso sluoksnio sienoms ir grindims. ETAG vertės (0,4/0,5 mm) nėra MK/TGA ribos. Betonas <90 % RH; patikrinkite galiojantį patvirtinimą ir trapą.",
+        "fr" to "DK : MK/TGA exige ≥1,0 mm de film sec sur murs et sols. Les valeurs ETAG (0,4/0,5 mm) ne sont pas les limites MK/TGA. Béton <90 % HR ; vérifier l’agrément actuel et le siphon.",
+        "es" to "DK: MK/TGA exige ≥1,0 mm de película seca en paredes y suelos. Los valores ETAG (0,4/0,5 mm) no son límites MK/TGA. Hormigón <90% HR; verificar aprobación vigente y sumidero.",
+        "it" to "DK: MK/TGA richiede ≥1,0 mm di film secco su pareti e pavimenti. I valori ETAG (0,4/0,5 mm) non sono limiti MK/TGA. Calcestruzzo <90% UR; verificare approvazione vigente e scarico.",
+        "de" to "DK: MK/TGA fordert ≥1,0 mm Trockenschicht an Wänden und Böden. ETAG-Werte (0,4/0,5 mm) sind keine MK/TGA-Grenzen. Beton <90 % rF; aktuelle Zulassung und Ablauf prüfen.",
+        "pl" to "DK: MK/TGA wymaga ≥1,0 mm suchej powłoki na ścianach i podłogach. Wartości ETAG (0,4/0,5 mm) nie są limitami MK/TGA. Beton <90% RH; sprawdzić aktualną aprobatę i odpływ.",
+        "pt" to "DK: MK/TGA exige ≥1,0 mm de película seca em paredes e pavimentos. Os valores ETAG (0,4/0,5 mm) não são limites MK/TGA. Betão <90% HR; verificar aprovação vigente e ralo.",
+        "cs" to "DK: MK/TGA vyžaduje ≥1,0 mm suché vrstvy na stěnách a podlahách. Hodnoty ETAG (0,4/0,5 mm) nejsou limity MK/TGA. Beton <90 % RH; ověřte platné schválení a vpusť.",
+        "ro" to "DK: MK/TGA impune ≥1,0 mm de peliculă uscată pe pereți și pardoseli. Valorile ETAG (0,4/0,5 mm) nu sunt limite MK/TGA. Beton <90% UR; verificați aprobarea actuală și sifonul.",
+        "hu" to "DK: MK/TGA szerint a falon és padlón ≥1,0 mm száraz réteg szükséges. Az ETAG-értékek (0,4/0,5 mm) nem MK/TGA-határértékek. Beton <90% RH; ellenőrizze a jóváhagyást és összefolyót.",
+        "el" to "DK: Το MK/TGA απαιτεί ξηρό στρώμα ≥1,0 mm σε τοίχους και δάπεδα. Οι τιμές ETAG (0,4/0,5 mm) δεν είναι όρια MK/TGA. Σκυρόδεμα <90% RH· ελέγξτε την ισχύουσα έγκριση και το σιφόνι.",
+        "sk" to "DK: MK/TGA vyžaduje ≥1,0 mm suchej vrstvy na stenách a podlahách. Hodnoty ETAG (0,4/0,5 mm) nie sú limity MK/TGA. Betón <90 % RH; overte platné schválenie a vpust.",
+        "bg" to "DK: MK/TGA изисква ≥1,0 mm сух слой на стени и подове. Стойностите ETAG (0,4/0,5 mm) не са граници MK/TGA. Бетон <90% RH; проверете действащото одобрение и сифона.",
+        "hr" to "DK: MK/TGA zahtijeva ≥1,0 mm suhog sloja na zidovima i podovima. ETAG vrijednosti (0,4/0,5 mm) nisu MK/TGA granice. Beton <90% RH; provjerite važeće odobrenje i slivnik.",
+        "sl" to "DK: MK/TGA zahteva ≥1,0 mm suhega sloja na stenah in tleh. Vrednosti ETAG (0,4/0,5 mm) niso meje MK/TGA. Beton <90 % RH; preverite veljavno odobritev in odtok.",
+        "uk" to "DK: MK/TGA вимагає сухий шар ≥1,0 мм на стінах і підлозі. Значення ETAG (0,4/0,5 мм) не є межами MK/TGA. Бетон <90% RH; перевірте чинне схвалення і трап.",
+        "is" to "DK: MK/TGA krefst ≥1,0 mm þurrlags á veggjum og gólfum. ETAG-gildi (0,4/0,5 mm) eru ekki MK/TGA-mörk. Steinsteypa <90% RH; athugaðu gildandi samþykki og niðurfall."
+    ),
     "deSchoenoxFoil" to mapOf(
         "en" to "AB 10/30 + iFIX: indoor W0-I–W2-I. W3-I requires special design. Verify substrate, seams, drain and certificate; sheet thickness is not liquid dry film.",
         "fi" to "AB 10/30 + iFIX: sisätilojen W0-I–W2-I. W3-I vaatii erikoissuunnittelun. Tarkista alusta, saumat, kaivo ja todistus; kalvon paksuus ei ole nestemäisen vedeneristeen kuivakalvo.",
