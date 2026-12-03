@@ -216,6 +216,7 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, registrationCheckout: Boolean
     var showValvonta by rememberSaveable { mutableStateOf(false) }
     var showFireReport by rememberSaveable { mutableStateOf(false) }
     var showMoistureReport by rememberSaveable { mutableStateOf(false) }
+    var showReportCollection by rememberSaveable { mutableStateOf(false) }
     var showLocalBackup by rememberSaveable { mutableStateOf(false) }
     val checkoutState = androidx.compose.runtime.rememberUpdatedState(registrationCheckout)
     val interstitial = remember(context, premium, consent) {
@@ -275,6 +276,8 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, registrationCheckout: Boolean
             }
             if ((pdfAdsEnabled)) CloudAdMobBanner()
         }
+    } else if (showReportCollection) {
+        ProReportCollectionScreen(onBack = { showReportCollection = false }, reportListEffect = { PdfInterstitialReportList(interstitial) })
     } else if (showMoistureReport) {
         MoistureReportScreen(onBack = { showMoistureReport = false }, reportListEffect = { PdfInterstitialReportList(interstitial) })
     } else if (showFireReport) {
@@ -290,6 +293,7 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, registrationCheckout: Boolean
             onValvonta = { showValvonta = true },
             onFireReport = { showFireReport = true },
             onMoistureReport = { showMoistureReport = true },
+            onCollection = { showReportCollection = true },
             onManagement = { showManagement = true },
             showAds = pdfAdsEnabled
         )
@@ -301,6 +305,7 @@ private fun UnifiedStartScreen(
     onValvonta: () -> Unit,
     onFireReport: () -> Unit,
     onMoistureReport: () -> Unit,
+    onCollection: () -> Unit,
     onManagement: () -> Unit,
     showAds: Boolean
 ) {
@@ -332,6 +337,9 @@ private fun UnifiedStartScreen(
         }
         Button(onClick = onMoistureReport, modifier = Modifier.fillMaxWidth()) {
             Text(moistureLabels(AppLanguage.selected(LocalContext.current)).getValue("title"))
+        }
+        Button(onClick = onCollection, modifier = Modifier.fillMaxWidth()) {
+            Text(fi.vladi.tarkastuspoytakirja.reportCollectionLabels(AppLanguage.selected(LocalContext.current)).bundle)
         }
         Spacer(modifier = Modifier.weight(1f))
         if (showAds) CloudAdMobBanner()

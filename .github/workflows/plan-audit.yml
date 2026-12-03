@@ -9,6 +9,8 @@ on:
       - 'app/src/main/java/fi/vladi/valvontapoytakirja/SignaturePad.kt'
       - 'app/src/main/java/fi/vladi/valvontapoytakirja/ProPhotoCountChoice.kt'
       - 'app/src/main/java/fi/vladi/valvontapoytakirja/ProReportSearch.kt'
+      - 'app/src/main/java/fi/vladi/valvontapoytakirja/ProReportCollection*.kt'
+      - 'tarkastus/src/main/java/fi/vladi/tarkastuspoytakirja/ReportCollectionLabels.kt'
       - 'tarkastus/src/main/java/fi/vladi/tarkastuspoytakirja/PdfProgressDialog.kt'
       - 'tarkastus/src/main/java/fi/vladi/tarkastuspoytakirja/model/PdfPhotoLayout.kt'
       - 'scripts/check-cloud-locales.py'

@@ -1,0 +1,113 @@
+package fi.vladi.valvontapoytakirja
+
+import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import fi.vladi.tarkastuspoytakirja.AppLanguage
+import fi.vladi.tarkastuspoytakirja.PdfProgressDialog
+import fi.vladi.tarkastuspoytakirja.pdfProgressText
+import fi.vladi.tarkastuspoytakirja.reportCollectionLabels
+import fi.vladi.tarkastuspoytakirja.storage.SharedDocumentsArchive
+import fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter
+import kotlinx.coroutines.*
+
+@Composable
+internal fun ProReportCollectionScreen(onBack:()->Unit,reportListEffect:@Composable ()->Unit={}){
+    val context=LocalContext.current
+    val language=AppLanguage.selected(context)
+    val l=reportCollectionLabels(language)
+    val scope=rememberCoroutineScope()
+    val loaded by produceState<Result<List<ProCollectionItem>>?>(null,context,language){
+        value=withContext(Dispatchers.IO){runCatching{loadProCollectionItems(context,language)}}
+    }
+    val groups=remember(loaded){loaded?.getOrNull().orEmpty().groupBy{it.key}}
+    var selectedSite by remember{mutableStateOf<ProCollectionKey?>(null)}
+    var selected by remember{mutableStateOf(emptyList<String>())}
+    var expanded by remember{mutableStateOf(false)}
+    var busy by remember{mutableStateOf(false)}
+    var message by remember{mutableStateOf("")}
+    val candidates=selectedSite?.let{groups[it]}.orEmpty()
+    val chosen=selected.mapNotNull{id->candidates.firstOrNull{it.id==id}}
+    fun move(id:String,delta:Int){
+        val index=selected.indexOf(id);val target=index+delta
+        if(index>=0&&target in selected.indices)selected=selected.toMutableList().apply{add(target,removeAt(index))}
+    }
+    BackHandler{if(!busy)onBack()}
+    if(busy)PdfProgressDialog() else reportListEffect()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+        OutlinedButton(onClick=onBack,enabled=!busy){Text(l.back)}
+        Text(l.bundle,style=MaterialTheme.typography.headlineSmall)
+        Text(l.currentData,style=MaterialTheme.typography.bodySmall)
+        if(loaded==null)LinearProgressIndicator(Modifier.fillMaxWidth())
+        else if(loaded?.isFailure==true)Text(pdfProgressText(language).error)
+        else if(groups.isEmpty())Text(l.noResults)
+        if(message.isNotBlank())Text(message,color=MaterialTheme.colorScheme.error)
+        Text(l.customer+" / "+l.site)
+        Box{
+            OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth(),enabled=!busy&&groups.isNotEmpty()){
+                Text(candidates.firstOrNull()?.siteLabel?:l.site+" ▾")
+            }
+            DropdownMenu(expanded,{expanded=false}){
+                groups.forEach{(key,items)->DropdownMenuItem(text={Text(items.first().siteLabel)},onClick={
+                    expanded=false;selectedSite=key;selected=emptyList();message=""
+                })}
+            }
+        }
+        if(candidates.isNotEmpty()){
+            Text(l.selectReports,style=MaterialTheme.typography.titleMedium)
+            Row{
+                TextButton(onClick={selected=candidates.map{it.id}},enabled=!busy){Text(l.all)}
+                TextButton(onClick={selected=emptyList()},enabled=!busy){Text(l.clear)}
+            }
+            (chosen+candidates.filter{it.id !in selected}).forEach{report->key(report.id){
+                val index=selected.indexOf(report.id)
+                Card(Modifier.fillMaxWidth()){
+                    Row(Modifier.padding(6.dp),verticalAlignment=Alignment.CenterVertically){
+                        Checkbox(index>=0,{checked->selected=if(checked)(selected+report.id).distinct()else selected.filterNot{it==report.id}},enabled=!busy)
+                        Column(Modifier.weight(1f)){
+                            Text((if(index>=0)(index+1).toString()+". "else "")+report.title)
+                            Text(report.date,style=MaterialTheme.typography.bodySmall)
+                        }
+                        if(index>=0){
+                            TextButton(onClick={move(report.id,-1)},enabled=!busy&&index>0){Text("↑")}
+                            TextButton(onClick={move(report.id,1)},enabled=!busy&&index<selected.lastIndex){Text("↓")}
+                        }
+                    }
+                }
+            }}
+            Button(enabled=!busy&&chosen.isNotEmpty(),modifier=Modifier.fillMaxWidth(),onClick={
+                if(busy||chosen.isEmpty())return@Button
+                val snapshot=chosen.toList()
+                busy=true;message=""
+                scope.launch{
+                    try{
+                        val uri=withContext(Dispatchers.IO){
+                            val file=buildProCollectionPdf(context,snapshot,language)
+                            try{
+                                val archived=checkNotNull(SharedDocumentsArchive.archiveFile(context,file,"Raportit/PDF/Kokonaisraportit",
+                                    "Tarkastus-Pro-"+java.time.LocalDate.now()+"-"+java.util.UUID.randomUUID()+".pdf","application/pdf",overwrite=false))
+                                PdfCreationCounter.recordSuccess(context)
+                                archived
+                            }finally{file.delete()}
+                        }
+                        val intent=Intent(Intent.ACTION_SEND).apply{
+                            type="application/pdf";putExtra(Intent.EXTRA_STREAM,uri);addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(Intent.createChooser(intent,l.bundle))
+                    }catch(cancelled:CancellationException){throw cancelled}
+                    catch(error:Exception){message=error.localizedMessage?:pdfProgressText(language).error}
+                    finally{busy=false}
+                }
+            }){Text(l.create+" ("+chosen.size+")")}
+        }
+        OutlinedButton(onClick=onBack,enabled=!busy,modifier=Modifier.fillMaxWidth()){Text(l.back)}
+    }
+}
