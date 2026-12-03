@@ -32,7 +32,7 @@ class CountryProfileTest {
         val norway=newCountrySnapshot("NO","waterproofing")
         assertTrue(countrySummary(norway,"ru").any{it.contains("1:50")})
         assertTrue(norway.references.single{it.title.contains("TEK17 § 13-15")}.notes.keys.containsAll(AppLanguage.supported))
-        assertTrue(newCountrySnapshot("LV","waterproofing").references.isEmpty())
+        assertTrue(newCountrySnapshot("LV","waterproofing").references.all{it.kind=="manufacturer"})
         assertTrue(newCountrySnapshot("LV","moisture").references.single().title.contains("envelope"))
         assertTrue(newCountrySnapshot("LV","fire").references.isNotEmpty())
         assertEquals(2,newCountrySnapshot("IE","fire").references.size)
@@ -455,6 +455,55 @@ class CountryProfileTest {
         val report=InspectionReport(countryProfile=de,materials=listOf(wall,glue.copy(manufacturer="Mapei",productName="Adesilex P9",localCatalogSource=source)))
         val json=Json{ignoreUnknownKeys=true;encodeDefaults=true}
         val temp=java.nio.file.Files.createTempDirectory("de-mapei-zip").toFile()
+        try{
+            val root=File(temp,"files").apply{mkdirs()}
+            val restored=File(temp,"restored").apply{mkdirs()}
+            val path="reports/${report.id}.json"
+            File(root,path).apply{parentFile!!.mkdirs();writeText(json.encodeToString(report))}
+            val zip=File(temp,"backup.zip")
+            writeBackupArchive(root,zip);extractBackup(zip.inputStream(),restored)
+            assertEquals(report,json.decodeFromString<InspectionReport>(File(restored,path).readText()))
+        }finally{temp.deleteRecursively()}
+    }
+
+    @Test fun danishAndLatvianKiiltoKeepLocalComponentsAndHistoricalSnapshots(){
+        val dk=newCountrySnapshot("DK","waterproofing")
+        val lv=newCountrySnapshot("LV","waterproofing")
+        val wall=MaterialEntry(category="Vedeneriste",surface="Seinä",manufacturer="Kiilto",productName=DANISH_KERAFIBER_NAME)
+        val floor=wall.copy(id="floor",surface="Lattia")
+        val primer=MaterialEntry(category="Pohjuste (primer)")
+        val drain=MaterialEntry(category="Kaivolaippa / lattiakaivovahvike")
+        val glue=MaterialEntry(category="Kiinnityslaasti")
+        assertEquals(listOf(DANISH_KERAFIBER_NAME),localWetOptions(dk,listOf(wall),wall))
+        assertEquals(listOf("Kiilto Pro Keraprimer","Kiilto Pro PrimerOne"),localWetOptions(dk,listOf(wall),primer))
+        assertEquals(listOf("Kiilto Superfix DF","Kiilto Flexfix"),localWetOptions(dk,listOf(wall),glue))
+        assertTrue(localWetOptions(dk,listOf(wall),drain).isEmpty())
+        assertTrue("Kiilto Easy" in localWetOptions(dk,listOf(floor),drain))
+        assertTrue(localWetOptions(dk,listOf(wall),glue.copy(surface="Lattia")).isEmpty())
+        assertTrue(localWetOptions(dk,listOf(wall,wall.copy(id="mixed",manufacturer="Mapei")),primer).isEmpty())
+        val lvWall=wall.copy(productName=LATVIAN_FIBERGUM_NAME)
+        assertEquals(listOf(LATVIAN_FIBERGUM_NAME),localWetOptions(lv,listOf(lvWall),lvWall))
+        assertEquals(listOf("Kiilto Pro Fibergum Primer"),localWetOptions(lv,listOf(lvWall),primer))
+        assertEquals(listOf("Kiilto Kaivolaippa"),localWetOptions(lv,listOf(lvWall.copy(surface="Lattia")),drain))
+        assertFalse("Kiilto Flexfix" in localWetOptions(lv,listOf(lvWall),glue))
+        assertTrue(localWetOptions(lv,listOf(wall),primer).isEmpty())
+        assertTrue(localWetOptions(dk,listOf(lvWall),primer).isEmpty())
+        assertTrue(localWetReviewNeeded(InspectionReport(countryProfile=dk,materials=listOf(wall,primer.copy(manufacturer="Kiilto",productName="Kiilto Pro Fibergum Primer")))))
+        assertTrue(localWetSourceForEntry(dk,listOf(wall),glue,"Kiilto Superfix DF").contains(DANISH_KERAFIBER))
+        assertTrue(localWetSourceForEntry(lv,listOf(lvWall),glue,"Kiilto Superfix DF").contains(LATVIAN_FIBERGUM))
+        assertFalse(localWetSourceForEntry(lv,listOf(lvWall),glue,"Kiilto Superfix DF").contains(ESTONIAN_FIBERGUM))
+        val historical=dk.copy(version="2026-12-03.4",references=dk.references.filterNot{it.url in listOf(DANISH_KERAFIBER,DANISH_KERAFIBER_SYSTEM)})
+        assertTrue(localWetOptions(historical,listOf(wall),wall).isEmpty())
+        assertFalse(hasDanishKerafiber(newCountrySnapshot("DK","fire")))
+        assertFalse(hasLatvianFibergum(newCountrySnapshot("LV","moisture")))
+        assertTrue(dk.references.single{it.url==DANISH_KERAFIBER}.notes.keys.containsAll(AppLanguage.supported))
+        assertTrue(lv.references.single{it.url==LATVIAN_FIBERGUM}.notes.keys.containsAll(AppLanguage.supported))
+        val no=newCountrySnapshot("NO","waterproofing")
+        assertFalse("webertec 822" in localWetOptions(no,listOf(wall),wall))
+        assertTrue(no.references.any{it.title.contains("discontinued product archive")})
+        val report=InspectionReport(countryProfile=lv,materials=listOf(lvWall.copy(localCatalogSource=localWetSource(lv,LATVIAN_FIBERGUM_NAME))))
+        val json=Json{ignoreUnknownKeys=true;encodeDefaults=true}
+        val temp=java.nio.file.Files.createTempDirectory("lv-fibergum-zip").toFile()
         try{
             val root=File(temp,"files").apply{mkdirs()}
             val restored=File(temp,"restored").apply{mkdirs()}
