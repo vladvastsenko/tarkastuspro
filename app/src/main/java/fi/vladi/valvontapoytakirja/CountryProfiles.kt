@@ -12,7 +12,7 @@ data class CountryProfileSnapshot(
     val references:List<CountryReference> = emptyList()
 )
 
-internal const val COUNTRY_PROFILE_VERSION="2026-12-03.6"
+internal const val COUNTRY_PROFILE_VERSION="2026-12-03.7"
 internal const val MANUAL_COUNTRY="ZZ"
 internal val europeanCountries="AL AD AM AT AZ BY BE BA BG HR CY CZ DK EE FI FR GE DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH TR UA GB VA".split(" ")
 private fun reference(title:String,url:String,vararg domains:String,kind:String="regulation",note:String="")=CountryReference(title,url,domains.toList(),kind,countryReferenceNotes[note].orEmpty()+pendingCountryReferenceNotes[note].orEmpty())
@@ -31,6 +31,8 @@ private val referenceCatalog=mapOf(
         reference("Ehitusseadustik · § 11","https://www.riigiteataja.ee/akt/102102025014","waterproofing","fire","moisture"),
         reference("Ehitisele esitatavad tuleohutusnõuded · määrus nr 17","https://www.riigiteataja.ee/akt/123022021013","fire")),
     "SE" to listOf(
+        reference("SCHÖNOX SE · Folie 1/2 · April 2026 · catalog offers Folie 1 (WSF + iFIX PLUS); Folie 2 remains manual",SWEDISH_SCHOENOX_GUIDE,"waterproofing",kind="manufacturer"),
+        reference("SCHÖNOX SE · current installation guide index",SWEDISH_SCHOENOX_LIST,"waterproofing",kind="manufacturer"),
         reference("Boverket · BFS 2024:8","https://www.boverket.se/en/start/laws-and-regulations/national-regulations/building-regulations/",*moistureAndWet),
         reference("Kiilto SE · KeraSafe+ / Pro KeraSafe Project · May 2026 · system components and restrictions",SWEDISH_FOIL_GUIDE,"waterproofing","moisture",kind="manufacturer"),
         reference("Sewatek SE · D2 · installation 2026-01-23 · ETA-12/0045 · verify exact drawing",SWEDISH_D2_GUIDE,"fire",kind="manufacturer"),
@@ -60,6 +62,10 @@ private val referenceCatalog=mapOf(
         reference("TEK17 § 13-14 · Byggfukt","https://www.dibk.no/regelverk/byggteknisk-forskrift-tek17/13/vi/13-14","moisture"),
         reference("TEK17 § 11-10 · Tekniske installasjoner","https://www.dibk.no/regelverk/byggteknisk-forskrift-tek17/11/iii/11-10","fire")),
     "DK" to listOf(
+        reference("ARDEX DK · S 1-K PLUS · TDS 07/2026 · organic 1.0 mm / inorganic 0.5 mm · residential walls/floors",DANISH_ARDEX_S1,"waterproofing",kind="manufacturer"),
+        reference("ARDEX DK · 8+9 · TDS 07/2026 · 2 layers / 1 mm / 1.8 kg/m² mixed · verify MK approval",DANISH_ARDEX_89,"waterproofing",kind="manufacturer"),
+        reference("ARDEX DK · STA · drain detail",DANISH_ARDEX_STA,"waterproofing",kind="manufacturer"),
+        reference("ARDEX DK · SK 12 TRICOM · system tape",DANISH_ARDEX_SK12,"waterproofing",kind="manufacturer"),
         reference("Kiilto DK · Kerafiber · MK/TGA versus ETAG thickness",DANISH_KERAFIBER,"waterproofing",kind="manufacturer",note="dkKerafiber"),
         reference("Kiilto DK · Kerafiber vådrumssystem",DANISH_KERAFIBER_SYSTEM,"waterproofing",kind="manufacturer"),
         reference("BR18 § 339 · Vådrum","https://www.bygningsreglementet.dk/Tekniske-bestemmelser/14/Krav/339","waterproofing",note="dkWet"),
@@ -115,6 +121,11 @@ private val referenceCatalog=mapOf(
         reference("Bbl · Wering van vocht · bestaande bouw","https://iplo.nl/regelgeving/regels-voor-activiteiten/in-stand-houden-bestaand-bouwwerk/rijksregels/wering-vocht/","waterproofing","moisture",kind="guidance"),
         reference("Bbl · Wbdbo van een brandcompartiment · nieuwbouw","https://iplo.nl/regelgeving/regels-voor-activiteiten/technische-bouwactiviteit/nieuwbouw/rijksregels/brandcompartiment/wbdbo-brandcompartiment/","fire",kind="guidance")),
     "GB" to listOf(
+        reference("Scotland ONLY · Domestic Technical Handbook · April 2026 · section 2 fire / section 3 environment · warrant / start date from 6 April 2026","https://www.gov.scot/publications/building-standards-technical-handbook-domestic-april-2026-pdf/","fire","waterproofing","moisture",kind="guidance"),
+        reference("Scotland ONLY · Non-domestic Technical Handbook · April 2026 · sections 2 / 3 · verify applicable edition","https://www.gov.scot/publications/building-standards-technical-handbook-non-domestic-april-2026-pdf/","fire","waterproofing","moisture",kind="guidance"),
+        reference("Wales ONLY · Approved Document B · volumes 1/2 and applicable amendments","https://www.gov.wales/approved-document-b-fire-safety","fire",kind="guidance"),
+        reference("Northern Ireland ONLY · Technical Booklet E · 2012 + AMD 7 (2022) / AMD 9 (2025)","https://www.finance-ni.gov.uk/publications/technical-booklet-e","fire",kind="guidance"),
+        reference("MAPEI GB · waterproofing product family · candidate systems not yet verified for selection","https://www.mapei.com/gb/en/products-and-solutions/lines/waterproofing","waterproofing",kind="manufacturer"),
         reference("ARDEX GB · WPC · ETA 15/0458",BRITISH_WPC,"waterproofing",kind="manufacturer"),
         reference("ARDEX GB · WPC · EAD/NHBC · 2025-02",BRITISH_WPC_GUIDE,"waterproofing",kind="manufacturer",note="gbWpc"),
         reference("ARDEX GB · WPC · TDS 2025-02",BRITISH_WPC_TDS,"waterproofing",kind="manufacturer"),
