@@ -17,7 +17,7 @@ import java.io.File
 object ReportPdfGenerator {
     fun generate(context: Context, report: InspectionReport, settings: AppSettings): File {
         val selectedLanguage = report.pdfLanguage.ifBlank { fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context) }
-        val snapshot = if (report.settingsSnapshotCreated) settings.copy(logoPath = report.logoPath, headerText = report.headerText, footerText = report.footerText, signatureImagePath = report.signatureImagePath, signatureStrokes = report.signatureStrokes, inspectorName = report.inspectorName, inspectorCertificateNumber = report.inspectorCertificateNumber, inspectorPhone = report.inspectorPhone, inspectorEmail = report.inspectorEmail) else settings
+        val snapshot = reportSettings(report, settings)
         val firstPass = render(context, report, snapshot, totalPages = null, language = selectedLanguage)
         val totalPages = firstPass.second
         firstPass.first.close()
@@ -34,16 +34,36 @@ object ReportPdfGenerator {
         return output
     }
 
+    private fun reportSettings(report: InspectionReport, settings: AppSettings): AppSettings =
+        if (report.settingsSnapshotCreated) settings.copy(logoPath = report.logoPath, headerText = report.headerText, footerText = report.footerText, signatureImagePath = report.signatureImagePath, signatureStrokes = report.signatureStrokes, inspectorName = report.inspectorName, inspectorCertificateNumber = report.inspectorCertificateNumber, inspectorPhone = report.inspectorPhone, inspectorEmail = report.inspectorEmail) else settings
+
+    internal fun collectionPageCount(context: Context, report: InspectionReport, settings: AppSettings): Int {
+        val document = PdfDocument()
+        try {
+            val language = report.pdfLanguage.ifBlank { fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context) }
+            return render(context, report, reportSettings(report, settings), null, language, document).second
+        } finally { document.close() }
+    }
+
+    internal fun appendCollectionPages(context: Context, report: InspectionReport, settings: AppSettings,
+        document: PdfDocument, pageOffset: Int, reportPages: Int, documentTotal: Int): Int {
+        val language = report.pdfLanguage.ifBlank { fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context) }
+        return render(context, report, reportSettings(report, settings), reportPages, language, document, pageOffset, documentTotal).second
+    }
+
     private fun render(
         context: Context,
         report: InspectionReport,
         settings: AppSettings,
         totalPages: Int?,
-        language: String
+        language: String,
+        document: PdfDocument = PdfDocument(),
+        pageOffset: Int = 0,
+        documentTotal: Int? = null
     ): Pair<PdfDocument, Int> {
-        val document = PdfDocument()
-        val writer = PdfWriter(document, settings.logoPath, settings.headerText, settings.footerText, totalPages, language)
+        val writer = PdfWriter(document, settings.logoPath, settings.headerText, settings.footerText, totalPages, language, pageOffset, documentTotal)
 
+        try {
             writer.title("VALVONTAPÖYTÄKIRJA")
             report.countryProfile?.let{profile->
                 writer.field(fi.vladi.valvontapoytakirja.countryWords(language)[0],fi.vladi.valvontapoytakirja.countrySummary(profile,language).joinToString("\n"),translateLabel=false,wrapLongTokens=true)
@@ -159,7 +179,11 @@ object ReportPdfGenerator {
                 finally { bitmap?.recycle() }
             }
             writer.finish()
-        return document to writer.pageCount
+            return document to writer.pageCount
+        } catch (failure: Throwable) {
+            runCatching { writer.finish() }
+            throw failure
+        }
     }
 
     private class PdfWriter(
@@ -168,7 +192,9 @@ object ReportPdfGenerator {
         private val headerText: String,
         private val footerText: String,
         private val totalPages: Int?,
-        language: String
+        language: String,
+        private val pageOffset: Int = 0,
+        private val documentTotal: Int? = null
     ) {
         private val labels = PdfLabels(language)
         val pageCount: Int get() = pageNumber
@@ -202,7 +228,7 @@ object ReportPdfGenerator {
 
         private fun startPage(): PdfDocument.Page {
             pageNumber++
-            val info = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create()
+            val info = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageOffset + pageNumber).create()
             val newPage = document.startPage(info)
             y = 42f
             if (headerText.isNotBlank()) {
@@ -258,7 +284,7 @@ object ReportPdfGenerator {
                     page.canvas.drawText(line, margin, pageHeight - 24f + index * 10f, footerPaint)
                 }
             }
-            val pageLabel = "$pageNumber/${totalPages ?: pageNumber}"
+            val pageLabel = "${pageOffset + pageNumber}/${documentTotal ?: totalPages ?: pageNumber}"
             page.canvas.drawText(
                 pageLabel,
                 pageWidth - margin - footerPaint.measureText(pageLabel),

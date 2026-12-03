@@ -10,20 +10,40 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
     filePrefix: String = "custom_", planPins: List<fi.vladi.tarkastuspoytakirja.plans.NumberedPlanPin> = emptyList(),
     includeSharedIdentity: Boolean = true, moistureCharts: List<Pair<String,MoistureTrend>> = emptyList()): android.net.Uri {
     require(filePrefix in setOf("custom_", "palokatkopoytakirja_", "kosteusraportti_"))
+    val settings = fi.vladi.valvontapoytakirja.data.ReportRepository(context).loadSettings()
+    val pdf = PdfDocument()
+    try {
+        renderCustomReportPages(context, store, report, pdf, settings, planPins, includeSharedIdentity, moistureCharts)
+        val file = File.createTempFile(filePrefix, ".pdf", context.cacheDir)
+        try {
+            file.outputStream().use { pdf.writeTo(it) }
+            val uri = checkNotNull(SharedDocumentsArchive.archiveFile(context,file,"Raportit/PDF",filePrefix+report.id+"_"+java.util.UUID.randomUUID()+".pdf","application/pdf", overwrite = false))
+            if (file.isFile && file.length() > 0L) fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess(context)
+            return uri
+        } finally { file.delete() }
+    } finally { pdf.close() }
+}
+
+/** Draw the existing vector report into a caller-owned document, without archiving or counting a PDF export. */
+internal fun renderCustomReportPages(context: Context, store: CustomStore, report: CustomDocument,
+    pdf: PdfDocument, settings: fi.vladi.valvontapoytakirja.model.AppSettings,
+    planPins: List<fi.vladi.tarkastuspoytakirja.plans.NumberedPlanPin> = emptyList(),
+    includeSharedIdentity: Boolean = true, moistureCharts: List<Pair<String,MoistureTrend>> = emptyList(),
+    pageOffset: Int = 0, documentTotal: Int? = null): Int {
     val fireReport = isFireDocument(report)
     val moistureReport = isMoistureReport(report)
-    val settings = fi.vladi.valvontapoytakirja.data.ReportRepository(context).loadSettings()
     val labels = customLabels(report.pdfLanguage.ifBlank { fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context) })
-    val pdf = PdfDocument()
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; textSize = 12f }
     var pageNumber = 0
-    var page = pdf.startPage(PdfDocument.PageInfo.Builder(595,842,++pageNumber).create())
+    var page = pdf.startPage(PdfDocument.PageInfo.Builder(595,842,pageOffset + ++pageNumber).create())
     var y = 44f
     fun finish() { paint.typeface = Typeface.DEFAULT; paint.textSize = 9f
         val footer = settings.footerText.replace("\n"," ")
         if (report.useSharedSettings && footer.isNotBlank()) page.canvas.drawText(footer.take(paint.breakText(footer,true,490f,null)),42f,815f,paint)
-        paint.textSize = 10f; page.canvas.drawText(pageNumber.toString(), 550f, 815f, paint); pdf.finishPage(page) }
-    fun newPage() { finish(); page = pdf.startPage(PdfDocument.PageInfo.Builder(595,842,++pageNumber).create()); y = 44f }
+        paint.textSize = 10f
+        val number = (pageOffset + pageNumber).toString() + (documentTotal?.let { "/$it" } ?: "")
+        page.canvas.drawText(number, 553f-paint.measureText(number), 815f, paint); pdf.finishPage(page) }
+    fun newPage() { finish(); page = pdf.startPage(PdfDocument.PageInfo.Builder(595,842,pageOffset + ++pageNumber).create()); y = 44f }
     fun space(height: Float) { if (y + height > 790.01f) newPage() }
     var afterDedicatedPhotos = false
     fun resumeText() { if (afterDedicatedPhotos) { newPage(); afterDedicatedPhotos = false } }
@@ -281,12 +301,9 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
             }
         }
         finish()
-        val file = File.createTempFile(filePrefix, ".pdf", context.cacheDir)
-        try {
-            file.outputStream().use { pdf.writeTo(it) }
-            val uri = checkNotNull(SharedDocumentsArchive.archiveFile(context,file,"Raportit/PDF",filePrefix+report.id+"_"+java.util.UUID.randomUUID()+".pdf","application/pdf", overwrite = false))
-            if (file.isFile && file.length() > 0L) fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess(context)
-            return uri
-        } finally { file.delete() }
-    } finally { pdf.close() }
+        return pageNumber
+    } catch (failure: Throwable) {
+        runCatching { pdf.finishPage(page) }
+        throw failure
+    }
 }
