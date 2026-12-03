@@ -217,7 +217,7 @@ internal const val GERMAN_WEBER_FOIL_ABP="https://www.de.weber/files/de/2024-04/
 internal const val GERMAN_WEBER_FOIL="weber.tec 825"
 internal fun hasGermanWeberFoil(profile:CountryProfileSnapshot?)=profile?.countryCode=="DE" &&
     listOf(GERMAN_WEBER_FOIL_TDS,GERMAN_WEBER_FOIL_GUIDE,GERMAN_WEBER_FOIL_ABP).all{url->profile.references.any{it.url==url}}
-internal fun offersLocalFoilAdhesive(profile:CountryProfileSnapshot?)=hasSwedishWetCatalog(profile) || hasGermanWeberFoil(profile) || hasGermanSchoenoxFoil(profile)
+internal fun offersLocalFoilAdhesive(profile:CountryProfileSnapshot?)=hasSwedishWetCatalog(profile) || hasSwedishSchoenox(profile) || hasGermanWeberFoil(profile) || hasGermanSchoenoxFoil(profile)
 private val germanWeberFoilComponents=mapOf(
     "pohjuste (primer)" to listOf("weber.prim 801","weber.prim 803"),
     "folielim" to listOf("weber.tec 824"),
@@ -411,8 +411,8 @@ private fun danishArdexOptions(materials:List<MaterialEntry>,entry:MaterialEntry
         (!wall && (entry.surface=="Seinä" || category=="seinäsaumaus")))return emptyList()
     val s1=membrane==danishArdexMembranes.first()
     return when(category){
-        "pohjuste (primer)"->if(s1)listOf("ARDEX P 51","ARDEX P2D")else emptyList()
-        "nurkkavahvike / vahvikenauha"->listOf("ARDEX SK 12 TRICOM","ARDEX SFB 10")
+        "pohjuste (primer)"->if(s1)listOf("ARDEX P 51")else emptyList() // P2D is a vapour barrier, not a generic primer.
+        "nurkkavahvike / vahvikenauha"->listOf("ARDEX SK 12 TRICOM")+(if(!s1)listOf("ARDEX SFB 10")else emptyList())
         "kaivolaippa / lattiakaivovahvike"->if(floor)listOf("ARDEX STA")else emptyList()
         "läpivientien tiivistysmassa"->listOf(membrane)
         "kiinnityslaasti"->listOf("ARDEX X 77","ARDEX X 77 W","ARDEX X 77 S","ARDEX X 90","ARDEX X 32","ARDEX S 48")+
@@ -438,8 +438,38 @@ private fun danishArdexSource(name:String,membrane:String?)="ARDEX DK · $name �
     danishArdexMembranes.last()->DANISH_ARDEX_89
     else->"$DANISH_ARDEX_S1 · $DANISH_ARDEX_89"
 })+" · $DANISH_ARDEX_STA · $DANISH_ARDEX_SK12"
+// April 2026 Swedish guide supersedes October 2025. Only Folie 1 is selectable until
+// the editor can distinguish Folie 2's absorbent-substrate and separate seam requirements.
+internal const val SWEDISH_SCHOENOX_GUIDE="https://media-pms2.schoenox.net/schonox/brochures/schonox-folie-monteringsanvisning-202604-low-res_1.pdf"
+internal const val SWEDISH_SCHOENOX_LIST="https://www.schonox.com/se/service-center/multi-nedladdning/"
+internal const val SWEDISH_SCHOENOX_WSF="SCHÖNOX WSF"
+internal const val SWEDISH_SCHOENOX_MOUNT="SCHÖNOX iFIX PLUS"
+internal fun hasSwedishSchoenox(profile:CountryProfileSnapshot?)=profile?.countryCode=="SE" &&
+    listOf(SWEDISH_SCHOENOX_GUIDE,SWEDISH_SCHOENOX_LIST).all{url->profile.references.any{it.url==url}}
+private fun swedishSchoenoxOptions(materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
+    val category=entry.category.trim().lowercase(java.util.Locale.ROOT)
+    val selected=materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}
+    if(selected.isEmpty() || selected.any{it.manufacturer!="Schönox" || it.productName!=SWEDISH_SCHOENOX_WSF || it.surface !in listOf("Seinä","Lattia")})return emptyList()
+    val wall=selected.any{it.surface=="Seinä"}
+    val floor=selected.any{it.surface=="Lattia"}
+    if((!floor && (entry.surface=="Lattia" || category in listOf("lattiasaumaus","kaivolaippa / lattiakaivovahvike"))) ||
+        (!wall && (entry.surface=="Seinä" || category=="seinäsaumaus")))return emptyList()
+    return when(category){
+        "folielim"->listOf(SWEDISH_SCHOENOX_MOUNT)
+        "pohjuste (primer)"->listOf("SCHÖNOX KH","SCHÖNOX KH FIX")
+        "nurkkavahvike / vahvikenauha"->listOf("WetStop Tätband KL","WetStop Tätband Butyl","WetStop PC Innerhörn","WetStop PC-E Ytterhörn")
+        "läpivientivahvike"->listOf("WetStop C Rörmanschett")
+        "kaivolaippa / lattiakaivovahvike"->listOf("WetStop MG Brunnsmanschett 370 x 370 mm","WetStop MG-L Brunnsmanschett 250 x 1500 mm")
+        "läpivientien tiivistysmassa"->listOf(SWEDISH_SCHOENOX_MOUNT)
+        "kiinnityslaasti"->listOf("SCHÖNOX Q4","SCHÖNOX Q4 Rapid","SCHÖNOX Q6","SCHÖNOX Q6 W","SCHÖNOX Q8","SCHÖNOX Q9 W","SCHÖNOX Q12","SCHÖNOX PFK Plus")+
+            (if(floor && entry.surface!="Seinä")listOf("SCHÖNOX TT S8")else emptyList())
+        else->emptyList()
+    }
+}
+private fun swedishSchoenoxSource(name:String)="SCHÖNOX SE · Folie 1 · $name · April 2026 pp. 9–12 · $SWEDISH_SCHOENOX_GUIDE · $SWEDISH_SCHOENOX_LIST"
 internal fun localWetManufacturer(profile:CountryProfileSnapshot?):String=when{
     hasSwedishWetCatalog(profile)->"Kiilto"
+    hasSwedishSchoenox(profile)->"Schönox"
     hasDanishKerafiber(profile) || hasLatvianFibergum(profile) || hasLithuanianFibergum(profile)->"Kiilto"
     hasDanishArdex(profile)->"ARDEX"
     hasPolishWeber(profile)->"Weber"
@@ -454,6 +484,7 @@ internal fun localWetManufacturer(profile:CountryProfileSnapshot?):String=when{
 }
 internal fun hasLocalWetCatalog(profile:CountryProfileSnapshot?)=localWetManufacturer(profile).isNotBlank() || hasGermanWeber(profile) || hasGermanWeberFoil(profile) || hasGermanSchoenox(profile) || hasGermanSchoenoxFoil(profile)
 internal fun localWetProductManufacturer(profile:CountryProfileSnapshot?,name:String):String=when{
+    hasSwedishSchoenox(profile) && (name.startsWith("SCHÖNOX ") || name.startsWith("WetStop "))->"Schönox"
     hasDanishArdex(profile) && name.startsWith("ARDEX ")->"ARDEX"
     hasGermanMapei(profile) && germanMapeiProduct(name)->"Mapei"
     norwegianSystemForProduct(profile,name)!=null->norwegianSystemForProduct(profile,name)!!.maker
@@ -527,6 +558,12 @@ internal fun localWetOptions(profile:CountryProfileSnapshot?,materials:List<Mate
     if(hasBritishWpc(profile))return britishWpcOptions(materials,entry)
     if(hasFrenchWeber(profile))return frenchWeberOptions(materials,entry)
     if(profile?.countryCode=="NO" && hasLocalWetCatalog(profile))return norwegianMultiSystemOptions(profile,materials,entry)
+    if(hasSwedishSchoenox(profile)){
+        if(entry.category.trim().equals("Vedeneriste",true))return if(entry.surface in listOf("Seinä","Lattia"))
+            (if(hasSwedishWetCatalog(profile))swedishFoils else emptyList())+SWEDISH_SCHOENOX_WSF else emptyList()
+        val selected=materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}
+        if(selected.any{it.manufacturer=="Schönox" || it.productName==SWEDISH_SCHOENOX_WSF})return swedishSchoenoxOptions(materials,entry)
+    }
     // Require explicit Swedish profile. No automatic changes to old records or Finnish catalog.
     if(profile?.countryCode!="SE" || profile.references.none{it.url==SWEDISH_FOIL_GUIDE})return emptyList()
     val category=entry.category.trim().lowercase(java.util.Locale.ROOT)
@@ -557,7 +594,8 @@ internal fun localWetOptions(profile:CountryProfileSnapshot?,materials:List<Mate
 }
 internal fun localWetSource(name:String)="Kiilto KeraSafe+ / Pro KeraSafe Project · 2026-05 · pp. 13–16 · $name · $SWEDISH_FOIL_GUIDE"
 internal fun localWetSource(profile:CountryProfileSnapshot?,name:String):String =
-    if(hasDanishArdex(profile) && name.startsWith("ARDEX "))danishArdexSource(name,name)
+    if(hasSwedishSchoenox(profile) && (name.startsWith("SCHÖNOX ") || name.startsWith("WetStop ")))swedishSchoenoxSource(name)
+    else if(hasDanishArdex(profile) && name.startsWith("ARDEX "))danishArdexSource(name,name)
     else if(hasDanishKerafiber(profile))"Kiilto DK · $name · $DANISH_KERAFIBER · $DANISH_KERAFIBER_SYSTEM"
     else if(hasLatvianFibergum(profile))"Kiilto LV · $name · $LATVIAN_FIBERGUM · $LATVIAN_FIBERGUM_SYSTEM"
     else if(hasLithuanianFibergum(profile))"Kiilto LT · $name · $LITHUANIAN_FIBERGUM · $LITHUANIAN_FIBERGUM_SYSTEM"
@@ -579,6 +617,7 @@ internal fun localWetSource(profile:CountryProfileSnapshot?,name:String):String 
     else localWetSource(name)
 internal fun localWetSourceForEntry(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry,name:String):String {
     val system=if(entry.category.equals("Vedeneriste",true))name else materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}.map{it.productName}.distinct().singleOrNull()
+    if(hasSwedishSchoenox(profile) && system==SWEDISH_SCHOENOX_WSF)return swedishSchoenoxSource(name)
     if(hasDanishArdex(profile) && system in danishArdexMembranes)return danishArdexSource(name,system)
     if(hasPolishWeber(profile))return polishWeberSource(name,system)
     if(system==GERMAN_MAPEI_MEMBRANE && hasGermanMapei(profile))return germanMapeiSource(name)
@@ -623,6 +662,7 @@ internal fun localWetReviewNeeded(report:InspectionReport):Boolean {
     if(hasPolishWeber(report.countryProfile))return true
     // Substrate, exposure and exact drain still require documented review.
     if(hasDanishArdex(report.countryProfile) && maker=="ARDEX")return true
+    if(hasSwedishSchoenox(report.countryProfile) && maker=="Schönox")return true
     if(known.any{it.productName in germanSchoenoxFoils} && (known.any{it.productName !in germanSchoenoxFoils} || entries.none{it.category==LOCAL_FOIL_ADHESIVE && it.manufacturer=="Schönox" && it.productName=="SCHÖNOX iFIX"}))return true
     if(known.any{it.productName==GERMAN_WEBER_FOIL} && (known.any{it.productName!=GERMAN_WEBER_FOIL} || entries.none{it.category==LOCAL_FOIL_ADHESIVE && it.manufacturer=="Weber" && it.productName=="weber.tec 824"}))return true
     if(report.countryProfile?.countryCode in listOf("NO","EE") && known.map{it.productName}.distinct().size>1)return true
