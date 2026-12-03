@@ -482,10 +482,15 @@ private fun HomeScreen(
             }
         }
         Text(stringResource(R.string.loc_saved), style = MaterialTheme.typography.titleLarge)
+        var search by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+        ProReportSearch(search, { search = it })
+        val visibleReports = reports.filter { matchesProReport(search, it.siteName, it.siteAddress, it.customerName, it.clientOrRepresentative, it.inspectorName, it.inspectionDate, it.folderPath, it.countryProfile?.countryCode.orEmpty()) }
         if (reports.isEmpty()) {
             Text(stringResource(R.string.ui_no_reports))
+        } else if (visibleReports.isEmpty()) {
+            Text(proSearchLabels(AppLanguage.selected(LocalContext.current)).second)
         } else {
-            reports.forEach { report ->
+            visibleReports.forEach { report ->
                 Card(
                     modifier = Modifier.fillMaxWidth().clickable { onOpen(report) },
                     shape = RoundedCornerShape(12.dp)

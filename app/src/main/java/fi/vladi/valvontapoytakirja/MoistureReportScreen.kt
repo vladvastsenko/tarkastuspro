@@ -60,6 +60,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
     var pointSearch by rememberSaveable { mutableStateOf("") }
     var graphs by rememberSaveable { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
+    var search by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var pdfBusy by remember { mutableStateOf(false) }
     var imports by remember { mutableIntStateOf(0) }
     var planWorking by remember { mutableStateOf(false) }
@@ -233,8 +234,11 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
             reportListEffect()
             Button(enabled=enabled,onClick={create()},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ui_new_report))}
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())){
+                ProReportSearch(search, { search = it })
+                val visibleReports = reports.filter { matchesCustomProReport(it, search) }
                 if(reports.isEmpty())Text(stringResource(R.string.ui_no_reports))
-                reports.forEach{report->key(report.id){
+                else if(visibleReports.isEmpty())Text(proSearchLabels(language).second)
+                visibleReports.forEach{report->key(report.id){
                     Card(Modifier.fillMaxWidth().padding(vertical=4.dp)){Column(Modifier.padding(12.dp)){
                         Text(moistureValue(report,"project","site").ifBlank{l.getValue("title")})
                         Text(l[moistureValue(report,"project","purpose")].orEmpty()+" · "+moisturePoints(report).size)

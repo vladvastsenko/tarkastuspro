@@ -88,6 +88,7 @@ internal fun CustomReportScreen(onBack: () -> Unit) {
         enqueue({ store.saveTemplate(next); store.rememberEditor("t:" + next.id) }, key = "template:" + next.id)
     }
     var busy by remember { mutableStateOf(false) }
+    var search by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var imports by remember { mutableStateOf(0) }
     var deletion by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     val extra = when (language.substringBefore("-")) {
@@ -290,7 +291,10 @@ internal fun CustomReportScreen(onBack: () -> Unit) {
                 }
             }
             Text(l[3], style = MaterialTheme.typography.titleMedium)
-            for (item in library.documents) key(item.id) {
+            ProReportSearch(search, { search = it })
+            val visibleDocuments = library.documents.filter { matchesCustomProReport(it, search) }
+            if (library.documents.isNotEmpty() && visibleDocuments.isEmpty()) Text(proSearchLabels(language).second)
+            for (item in visibleDocuments) key(item.id) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp)) {
                         OutlinedButton(enabled = ready, onClick = { updateDocument(item) }, modifier = Modifier.fillMaxWidth()) { Text(item.template.title.ifBlank { l[4] }) }

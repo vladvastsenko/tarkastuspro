@@ -5,6 +5,17 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/plan-audit.yml'
+      - 'app/src/main/java/fi/vladi/valvontapoytakirja/InspectorSettingsDraft.kt'
+      - 'app/src/main/java/fi/vladi/valvontapoytakirja/SignaturePad.kt'
+      - 'app/src/main/java/fi/vladi/valvontapoytakirja/ProPhotoCountChoice.kt'
+      - 'app/src/main/java/fi/vladi/valvontapoytakirja/ProReportSearch.kt'
+      - 'tarkastus/src/main/java/fi/vladi/tarkastuspoytakirja/PdfProgressDialog.kt'
+      - 'tarkastus/src/main/java/fi/vladi/tarkastuspoytakirja/model/PdfPhotoLayout.kt'
+      - 'scripts/check-cloud-locales.py'
+      - 'app/src/test/java/fi/vladi/valvontapoytakirja/Pro*Test.kt'
+      - 'app/src/test/java/fi/vladi/valvontapoytakirja/InspectorSettingsDraftTest.kt'
+      - 'app/src/test/java/fi/vladi/valvontapoytakirja/PdfPhotoLayoutTest.kt'
+      - 'app/src/test/java/fi/vladi/valvontapoytakirja/PdfProgressTextTest.kt'
       - 'app/src/main/java/fi/vladi/valvontapoytakirja/CountryProfile*.kt'
       - 'app/src/main/java/fi/vladi/valvontapoytakirja/European*LanguageDrafts.kt'
       - 'app/src/test/java/fi/vladi/valvontapoytakirja/European*Test.kt'
@@ -92,7 +103,9 @@ jobs:
             fi
           fi
       - name: Audit staged European locale resources
-        run: python3 scripts/audit-european-locales.py
+        run: |
+          python3 scripts/audit-european-locales.py
+          python3 scripts/check-cloud-locales.py
       - name: Validate Firebase configuration
         env:
           FIREBASE_CONFIG: ${{ secrets.PRO_GOOGLE_SERVICES_JSON }}

@@ -59,6 +59,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
     var entrySearch by rememberSaveable { mutableStateOf("") }
     var entryFilter by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var search by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var pdfBusy by remember { mutableStateOf(false) }
     var imports by remember { mutableIntStateOf(0) }
     var planWorking by remember { mutableStateOf(false) }
@@ -264,8 +265,11 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                     } }
                 }
                 Text(common[3], style = MaterialTheme.typography.titleMedium)
+                ProReportSearch(search, { search = it })
+                val visibleReports = reports.filter { matchesCustomProReport(it, search) }
                 if (reports.isEmpty()) Text(stringResource(R.string.ui_no_reports))
-                reports.forEach { report -> key(report.id) {
+                else if (visibleReports.isEmpty()) Text(proSearchLabels(language).second)
+                visibleReports.forEach { report -> key(report.id) {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp)) {
                             val title = report.values["project/site"].orEmpty().ifBlank { report.siteText }.ifBlank { l.getValue("title") }
