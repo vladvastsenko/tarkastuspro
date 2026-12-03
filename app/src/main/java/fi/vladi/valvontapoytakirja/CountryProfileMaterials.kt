@@ -294,8 +294,55 @@ private val germanMapeiComponents=mapOf(
 )
 private fun germanMapeiProduct(name:String)=name==GERMAN_MAPEI_MEMBRANE || germanMapeiComponents.values.any{name in it}
 private fun germanMapeiSource(name:String)="Mapei DE · $name · TDB · Gesamtkatalog 2025 pp. 57, 62 · $GERMAN_MAPEI_TDS · $GERMAN_MAPEI_CATALOG"
+// Local Kiilto systems are independent even where product names overlap.
+internal const val DANISH_KERAFIBER="https://www.kiilto.dk/product/kiilto-kerafiber/"
+internal const val DANISH_KERAFIBER_SYSTEM="https://www.kiilto.dk/byggeri/losninger/vadrumssikring/"
+internal const val DANISH_KERAFIBER_NAME="Kiilto Kerafiber"
+internal const val LATVIAN_FIBERGUM="https://www.kiilto.lv/produkts/kiilto-fibergum/"
+internal const val LATVIAN_FIBERGUM_SYSTEM="https://www.kiilto.lv/celtnieciba/risinajumi/hidroizolacija/kiilto-fibergum-sistema/"
+internal const val LATVIAN_FIBERGUM_NAME="Kiilto Fibergum"
+internal fun hasDanishKerafiber(profile:CountryProfileSnapshot?)=profile?.countryCode=="DK" &&
+    listOf(DANISH_KERAFIBER,DANISH_KERAFIBER_SYSTEM).all{url->profile.references.any{it.url==url}}
+internal fun hasLatvianFibergum(profile:CountryProfileSnapshot?)=profile?.countryCode=="LV" &&
+    listOf(LATVIAN_FIBERGUM,LATVIAN_FIBERGUM_SYSTEM).all{url->profile.references.any{it.url==url}}
+private fun localNordicBalticKiiltoOptions(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
+    val danish=hasDanishKerafiber(profile)
+    if(!danish && !hasLatvianFibergum(profile))return emptyList()
+    val membrane=if(danish)DANISH_KERAFIBER_NAME else LATVIAN_FIBERGUM_NAME
+    val category=entry.category.trim().lowercase(java.util.Locale.ROOT)
+    if(category=="vedeneriste")return if(entry.surface in listOf("Seinä","Lattia"))listOf(membrane)else emptyList()
+    val selected=materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}
+    if(selected.isEmpty() || selected.any{it.manufacturer!="Kiilto" || it.productName!=membrane || it.surface !in listOf("Seinä","Lattia")})return emptyList()
+    if(selected.none{it.surface=="Lattia"} && (entry.surface=="Lattia" || category in listOf("lattiasaumaus","kaivolaippa / lattiakaivovahvike")))return emptyList()
+    if(selected.none{it.surface=="Seinä"} && (entry.surface=="Seinä" || category=="seinäsaumaus"))return emptyList()
+    return if(danish)when(category){
+        "pohjuste (primer)"->listOf("Kiilto Pro Keraprimer","Kiilto Pro PrimerOne")
+        "nurkkavahvike / vahvikenauha"->listOf("Kiilto Nurkkavahvikenauha")
+        "läpivientien tiivistysmassa"->listOf("Kiilto Pro XPU")
+        "kaivolaippa / lattiakaivovahvike"->listOf("Kiilto Lattiakaivovahvike","Kiilto Easy")
+        "kiinnityslaasti"->listOf("Kiilto Superfix DF","Kiilto Flexfix")
+        // The system page does not name exact grout/silicone or pipe-collar variants.
+        else->emptyList()
+    }else when(category){
+        "pohjuste (primer)"->listOf("Kiilto Pro Fibergum Primer")
+        "nurkkavahvike / vahvikenauha"->listOf("Kiilto Nurkkavahvikenauha","Kiilto Butyylinauha","Kiilto KeraSafe Saumanauha","Kiilto Sisänurkkavahvike","Kiilto Ulkonurkkavahvike")
+        "läpivientivahvike"->listOf("Kiilto Läpivientivahvike")
+        "kaivolaippa / lattiakaivovahvike"->listOf("Kiilto Kaivolaippa")
+        "kiinnityslaasti"->listOf("Kiilto Superfix DF","Kiilto Kerapid DF")
+        "tasoite"->when(entry.surface){
+            "Seinä"->listOf("Kiilto OT Light","Kiilto OT","Kiilto KL","Kiilto TT")
+            "Lattia"->listOf("Kiilto 70","Kestonit Optio","Kestonit Termo")
+            else->emptyList()
+        }
+        "seinäsaumaus"->listOf("Kiilto Pro Tile grout")
+        "lattiasaumaus"->listOf("Kiilto Pro Tile grout","Kiilto Pro Floor Tile grout")
+        "elastinen saumausmassa"->listOf("Kiilto Pro Sanitary Silicone")
+        else->emptyList()
+    }
+}
 internal fun localWetManufacturer(profile:CountryProfileSnapshot?):String=when{
     hasSwedishWetCatalog(profile)->"Kiilto"
+    hasDanishKerafiber(profile) || hasLatvianFibergum(profile)->"Kiilto"
     hasGermanWetCatalog(profile)->"ARDEX"
     hasGermanMapei(profile)->"Mapei"
     hasEstonianWetCatalog(profile) || hasEstonianKeramix(profile)->"Kiilto"
@@ -373,6 +420,7 @@ private fun germanWetOptions(materials:List<MaterialEntry>,entry:MaterialEntry):
 internal fun localWetOptions(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
     if(profile?.countryCode=="DE" && hasLocalWetCatalog(profile))return germanMultiSystemOptions(profile,materials,entry)
     if(hasEstonianWetCatalog(profile) || hasEstonianKeramix(profile))return estonianMultiSystemOptions(profile,materials,entry)
+    if(hasDanishKerafiber(profile) || hasLatvianFibergum(profile))return localNordicBalticKiiltoOptions(profile,materials,entry)
     if(hasBritishWpc(profile))return britishWpcOptions(materials,entry)
     if(hasFrenchWeber(profile))return frenchWeberOptions(materials,entry)
     if(profile?.countryCode=="NO" && hasLocalWetCatalog(profile))return norwegianMultiSystemOptions(profile,materials,entry)
@@ -406,7 +454,9 @@ internal fun localWetOptions(profile:CountryProfileSnapshot?,materials:List<Mate
 }
 internal fun localWetSource(name:String)="Kiilto KeraSafe+ / Pro KeraSafe Project · 2026-05 · pp. 13–16 · $name · $SWEDISH_FOIL_GUIDE"
 internal fun localWetSource(profile:CountryProfileSnapshot?,name:String):String =
-    if(hasGermanMapei(profile) && germanMapeiProduct(name))germanMapeiSource(name)
+    if(hasDanishKerafiber(profile))"Kiilto DK · $name · $DANISH_KERAFIBER · $DANISH_KERAFIBER_SYSTEM"
+    else if(hasLatvianFibergum(profile))"Kiilto LV · $name · $LATVIAN_FIBERGUM · $LATVIAN_FIBERGUM_SYSTEM"
+    else if(hasGermanMapei(profile) && germanMapeiProduct(name))germanMapeiSource(name)
     else if(hasGermanWeberFoil(profile) && (name==GERMAN_WEBER_FOIL || (germanWeberFoilComponents.values.any{name in it} && !hasGermanWeber(profile)))) germanWeberFoilSource(name)
     else if(hasGermanWeber(profile) && name.startsWith("weber.")) "Weber DE · $name · TDB 2026-07-15 · $GERMAN_WEBER_822 · $GERMAN_WEBER_SYSTEM · $GERMAN_WEBER_SCOPE"
     else if(hasGermanSchoenoxFoil(profile) && (name in germanSchoenoxFoils || (!hasGermanSchoenox(profile) && germanSchoenoxFoilComponents.values.any{name in it}))) germanSchoenoxFoilSource(name)
