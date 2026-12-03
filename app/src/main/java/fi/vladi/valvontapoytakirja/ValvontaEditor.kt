@@ -849,7 +849,7 @@ private fun EditorScreen(
                         else -> ""
                     }
 
-                    if (selectedFamilyManufacturer.isNotBlank() &&
+                    if (finnishCatalog && selectedFamilyManufacturer.isNotBlank() &&
                         isWaterproofingFamilyCategory(changed.category)
                     ) {
                         updatedMaterials.indices.forEach { familyIndex ->

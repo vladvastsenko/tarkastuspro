@@ -205,6 +205,11 @@ internal fun countrySnapshot(code:String,domain:String):CountryProfileSnapshot? 
 internal fun countryName(code:String,language:String):String =
     if(code.isBlank() || code==MANUAL_COUNTRY) countryWords(language)[1]
     else Locale("",code).getDisplayCountry(Locale.forLanguageTag(language)).ifBlank{code}
+internal fun countryMatches(code:String,language:String,query:String):Boolean {
+    val term=query.trim()
+    return term.isBlank() || listOf(code,countryName(code,language),countryName(code,"en"),countryName(code,"et"),
+        countryName(code,"fi"),countryName(code,"ru")).any{it.contains(term,ignoreCase=true)}
+}
 internal fun countrySummary(snapshot:CountryProfileSnapshot,language:String):List<String>{
     val words=countryWords(language)
     return listOf(countryName(snapshot.countryCode,language)+" ("+snapshot.countryCode+")",words[2]+": "+snapshot.version,words[3])+

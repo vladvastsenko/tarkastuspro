@@ -86,7 +86,7 @@ fun SettingsScreen(
         }
 
         privacySettings()
-        CountryPicker(settings.defaultCountryCode) { onSettingsChange(settings.copy(defaultCountryCode=it)) }
+        CountryPicker(settings.defaultCountryCode,defaultSetting=true) { onSettingsChange(settings.copy(defaultCountryCode=it)) }
         Text(countryWords(fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context))[9],style=MaterialTheme.typography.bodySmall)
         SettingsSection(stringResource(R.string.settings_personal))
         val shownPersonal = personalDraft ?: settings
