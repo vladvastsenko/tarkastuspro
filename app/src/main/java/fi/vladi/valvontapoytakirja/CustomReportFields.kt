@@ -21,6 +21,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -166,17 +167,9 @@ internal fun CustomPhotos(images: List<String>, store: CustomStore, onImages: (L
         }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_camera)) }
     }
     if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
-    var page by rememberSaveable { mutableStateOf(0) }
-    val lastPage = ((images.size - 1).coerceAtLeast(0)) / 8
-    val visiblePage = page.coerceIn(0,lastPage)
-    if (images.size > 8) Row {
-        TextButton(enabled = visiblePage > 0, onClick = { page = visiblePage - 1 }) { Text("‹") }
-        Text("${visiblePage + 1} / ${lastPage + 1}")
-        TextButton(enabled = visiblePage < lastPage, onClick = { page = visiblePage + 1 }) { Text("›") }
-    }
-    images.drop(visiblePage * 8).take(8).forEachIndexed { localIndex,name -> key(name) {
-        val i = visiblePage * 8 + localIndex
-        Card(Modifier.fillMaxWidth()) {
+    // PDF pagination is independent of the editor. Show every attachment here.
+    images.forEachIndexed { i,name -> key(name,i) {
+        Card(Modifier.fillMaxWidth().testTag("custom-photo-"+name)) {
             Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                 CustomPreview(name,store,onOpen=if(!importing)({editingPhoto=name;onImport(true)})else null)
                 if(captionFor!=null && onCaption!=null)OutlinedTextField(captionFor(name),{onCaption(name,it)},

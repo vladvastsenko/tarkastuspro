@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -55,9 +56,6 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
     var reports by remember { mutableStateOf(initialLibrary.documents.filter(::isMoistureReport).map{normalizeMoisture(it,language)}) }
     var editorId by rememberSaveable { mutableStateOf<String?>(null) }
     var draft by remember { mutableStateOf(reports.firstOrNull { it.id == editorId }) }
-    var expanded by rememberSaveable { mutableStateOf("project") }
-    var reading by rememberSaveable { mutableStateOf("") }
-    var pointSearch by rememberSaveable { mutableStateOf("") }
     var graphs by rememberSaveable { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var search by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
@@ -124,9 +122,6 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
     fun open(value: CustomDocument) {
         val configured=withProDefaultInspector(value,repository.loadSettings(),repository.listInspectors().singleOrNull())
         editorId = configured.id
-        expanded = "project"
-        reading = ""
-        pointSearch = ""
         draft = configured
         message = ""
     }
@@ -214,7 +209,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
     }
     deleteReading?.let { id ->
         AlertDialog(onDismissRequest={deleteReading=null},title={Text(common[17])},text={Text(l.getValue("reading"))},
-            confirmButton={TextButton(onClick={update{deleteMoistureReading(it,id)};reading="";deleteReading=null}){Text(common[17])}},
+            confirmButton={TextButton(onClick={update{deleteMoistureReading(it,id)};deleteReading=null}){Text(common[17])}},
             dismissButton={TextButton(onClick={deleteReading=null}){Text(common[16])}})
     }
     pendingReference?.takeIf{(id,ref)->draft?.let{moistureReferenceAvailable(it,id,ref)}==true}?.let { (id,ref) ->
@@ -245,7 +240,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
         AlertDialog(onDismissRequest = { deleteSection = null }, title = { Text(common[17]) },
             text = { Text(l.getValue("point")) },
             confirmButton = { TextButton(onClick = {
-                update { deleteMoisturePoint(it,id) }; expanded = "project"; deleteSection = null
+                update { deleteMoisturePoint(it,id) }; deleteSection = null
             }) { Text(common[17]) } },
             dismissButton = { TextButton(onClick = { deleteSection = null }) { Text(common[16]) } })
     }
@@ -299,31 +294,26 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                         }
                     }
                 }
-                OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={expanded=if(expanded=="project")"" else "project"}){Text(l.getValue("project"))}
-                if(expanded=="project")moistureProjectFields.filter{it!="signature" && it !in proSharedPartyKeys}.forEach{k->
+                Text(l.getValue("project"),style=MaterialTheme.typography.titleMedium)
+                moistureProjectFields.filter{it!="signature" && it !in proSharedPartyKeys}.forEach{k->
                     val v=moistureValue(d,"project",k)
                     if(k=="purpose")MoistureChoice(l.getValue(k),l[v].orEmpty(),moisturePurposes.map{it to l.getValue(it)},enabled){change("project",k,it)}
                     else MoistureText(l.getValue(k),v,enabled,k){change("project",k,it)}
                 }
                 ReportPlanAttachments(d.siteId,d.id,d.planPages,root="custom_reports",pins=moisturePins(d),onWorkingChange={planWorking=it}){pages->update{moistureWithPages(it,pages)}}
                 Button(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={
-                    pointSearch="";update{addMoisturePoint(it,language)};expanded=draft?.let{moisturePoints(it).last().id}.orEmpty()
-                    reading=draft?.let{moistureReadings(it,expanded).last().id}.orEmpty()
+                    update{addMoisturePoint(it,language)}
                 }){Text(l.getValue("addPoint"))}
-                OutlinedTextField(pointSearch,{pointSearch=it},label={Text(l.getValue("searchPoint"))},enabled=enabled,
-                    modifier=Modifier.fillMaxWidth(),singleLine=true)
-                val matches=matchingMoisturePoints(d,pointSearch)
-                Text("${matches.size} / ${moisturePoints(d).size}",style=MaterialTheme.typography.bodySmall)
-                if(matches.isEmpty())Text(l.getValue("noPoints"))
-                for(p in moisturePoints(d).filter{it.id==expanded || matches.any{m->m.id==it.id}})key(p.id){
-                    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
+                // Do not collapse previous points or readings when adding new ones.
+                for(p in moisturePoints(d))key(p.id){
+                    Column(Modifier.fillMaxWidth().testTag("moisture-point-"+p.id),verticalArrangement=Arrangement.spacedBy(10.dp)){
                         Spacer(Modifier.height(10.dp))
                         HorizontalDivider()
                         val n=moistureNumber(d,p.id)
-                        OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={expanded=if(expanded==p.id)"" else p.id;reading=""}){Text(l.getValue("point")+" #"+n)}
+                        Text(l.getValue("point")+" #"+n,style=MaterialTheme.typography.titleMedium)
                         Text(moistureValue(d,p.id,"location"))
                         Text(l.getValue("history")+": "+moistureReadings(d,p.id).size)
-                        if(expanded==p.id){
+                        Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
                             PlanPinButton(d.id,n,moisturePin(d,p.id),d.planPages,moisturePins(d),root="custom_reports"){pin->update{moistureWithPin(it,p.id,pin)}}
                             for(k in moisturePointFields){
                                 if(k=="photos"){Text(l.getValue(k));CustomPhotos(d.attachments[moistureId(p.id,k)].orEmpty(),store,{names->update{setProPhotos(it,moistureId(p.id,k),names)}},{message=common[24]},common,{started->imports=(imports+if(started)1 else -1).coerceAtLeast(0)},captionFor={name->proPhotoCaption(d,moistureId(p.id,k),name)},onCaption={name,caption->update{setProPhotoCaption(it,moistureId(p.id,k),name,caption)}},onReplace={old,new->update{replaceProPhoto(it,moistureId(p.id,k),old,new)}})}
@@ -331,14 +321,13 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                             }
                             for(rr in moistureReadings(d,p.id))key(rr.id){
                                 val id=rr.id;val method=moistureValue(d,id,"method");val unit=moistureValue(d,id,"unit")
-                                OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={reading=if(reading==id)"" else id}){
-                                    Text(moistureValue(d,id,"date")+" · "+moistureValue(d,id,"value")+" "+l[unit].orEmpty())
-                                }
+                                Text(l.getValue("reading")+" "+(moistureReadings(d,p.id).indexOf(rr)+1)+" · "+moistureValue(d,id,"date"),
+                                    modifier=Modifier.testTag("moisture-reading-"+id),style=MaterialTheme.typography.titleMedium)
                                 Text(l.getValue(moistureComparison(d,id)))
                                 if(method in rbkMethods)Text(l.getValue("rbkNotice"),style=MaterialTheme.typography.bodySmall)
-                                if(reading==id && moistureTimingIssue(d,id))Text(l.getValue("timeWarning"),style=MaterialTheme.typography.bodySmall)
+                                if(moistureTimingIssue(d,id))Text(l.getValue("timeWarning"),style=MaterialTheme.typography.bodySmall)
                                 // Keep conditional field visibility outside the inline Compose key block.
-                                if(reading==id)for(k in moistureReadingFields.filter{moistureFieldVisible(it,method,unit)})key(k){
+                                for(k in moistureEditorReadingFields(d,id))key(k){
                                     val v=moistureValue(d,id,k);val set:(String)->Unit={change(id,k,it)}
                                     val fieldLabel=if(method in rbkMethods && k=="value")l.getValue("rbkFinal") else if(method in rbkMethods && k=="uncertainty")l.getValue(k)+" (% RH)" else if(k in listOf("value","limit","uncertainty") && method in listOf("carbide","hood","gravimetric"))l.getValue(k)+" ("+l[unit].orEmpty()+")" else l.getValue(k)
                                     when(k){
@@ -398,14 +387,13 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                         else->MoistureText(fieldLabel,v,enabled,k,set)
                                     }
                                 }
-                                if(reading==id)OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={
+                                OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={
                                     update{repeatMoistureSetup(it,p.id,id,language)}
-                                    reading=draft?.let{moistureReadings(it,p.id).last().id}.orEmpty()
                                 }){Text(l.getValue("repeatSetup"))}
-                                if(reading==id && moistureReadings(d,p.id).size>1)
+                                if(moistureReadings(d,p.id).size>1)
                                     TextButton(enabled=enabled,onClick={deleteReading=id}){Text(common[17]+" · "+l.getValue("reading"))}
                             }
-                            Button(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={update{addMoistureReading(it,p.id,language)};reading=draft?.let{moistureReadings(it,p.id).last().id}.orEmpty()}){Text(l.getValue("addReading"))}
+                            Button(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={update{addMoistureReading(it,p.id,language)}}){Text(l.getValue("addReading"))}
                             moistureTrends(d,p.id).forEach{trend->MoistureChart(trend,l)}
                             TextButton(enabled=enabled,onClick={deleteSection=p.id}){Text(common[17])}
                         }

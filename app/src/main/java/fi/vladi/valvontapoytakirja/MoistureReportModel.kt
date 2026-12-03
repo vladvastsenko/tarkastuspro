@@ -507,3 +507,14 @@ internal fun proIncompleteMoistureText(language:String):String=when(language.sub
     "is"->"ÓFULLGERÐ SKÝRSLA – án undirskriftar og samþykkis. Bættu við upplýsingum."
     else->"INCOMPLETE REPORT – unsigned and not approved. Complete the missing data."
 }
+
+/** A recorded field must remain inspectable even when a legacy document used a
+ * different set of method-specific fields. Empty irrelevant fields stay hidden. */
+internal fun moistureEditorReadingFields(d:CustomDocument,id:String):List<String>{
+    val method=moistureValue(d,id,"method")
+    val unit=moistureValue(d,id,"unit")
+    return moistureReadingFields.filter{key->
+        moistureFieldVisible(key,method,unit) || moistureValue(d,id,key).isNotBlank() ||
+            d.attachments[moistureId(id,key)].orEmpty().isNotEmpty()
+    }
+}
