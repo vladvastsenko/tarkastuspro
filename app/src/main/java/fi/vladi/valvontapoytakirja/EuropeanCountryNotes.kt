@@ -2,6 +2,19 @@ package fi.vladi.valvontapoytakirja
 
 /** Draft translations of the exact source-version notes; never reinterpret an older snapshot. */
 internal val pendingCountryReferenceNotes=mapOf(
+    "plWeberScope" to mapOf(
+        "pt" to "Weber PL: 822 para classe I (base de duche); 824 ou Superflex D3 para classe II (duche sem base). Verificar exposição, suporte e ralo; sem aprovação automática.",
+        "cs" to "Weber PL: 822 pro třídu I (sprchová vanička); 824 nebo Superflex D3 pro třídu II (sprcha bez vaničky). Ověřte zatížení, podklad a vpusť; bez automatického schválení.",
+        "ro" to "Weber PL: 822 pentru clasa I (cădiță de duș); 824 sau Superflex D3 pentru clasa II (duș fără cădiță). Verificați expunerea, suportul și sifonul; fără aprobare automată.",
+        "hu" to "Weber PL: 822 az I. osztályhoz (zuhanytálca); 824 vagy Superflex D3 a II. osztályhoz (tálca nélküli zuhany). Ellenőrizze a terhelést, aljzatot és összefolyót; nincs automatikus jóváhagyás.",
+        "el" to "Weber PL: 822 για κλάση I (ντουζιέρα με βάση)· 824 ή Superflex D3 για κλάση II (χωρίς βάση). Ελέγξτε την έκθεση, το υπόστρωμα και το σιφόνι· χωρίς αυτόματη έγκριση.",
+        "sk" to "Weber PL: 822 pre triedu I (sprchová vanička); 824 alebo Superflex D3 pre triedu II (sprcha bez vaničky). Overte zaťaženie, podklad a vpust; bez automatického schválenia.",
+        "bg" to "Weber PL: 822 за клас I (душ корито); 824 или Superflex D3 за клас II (душ без корито). Проверете натоварването, основата и сифона; без автоматично одобрение.",
+        "hr" to "Weber PL: 822 za klasu I (tuš kada); 824 ili Superflex D3 za klasu II (tuš bez kade). Provjerite opterećenje, podlogu i slivnik; bez automatskog odobrenja.",
+        "sl" to "Weber PL: 822 za razred I (tuš kad); 824 ali Superflex D3 za razred II (prha brez kadi). Preverite obremenitev, podlago in odtok; brez samodejne odobritve.",
+        "uk" to "Weber PL: 822 для класу I (душовий піддон); 824 або Superflex D3 для класу II (душ без піддона). Перевірте навантаження, основу і трап; без автоматичного схвалення.",
+        "is" to "Weber PL: 822 fyrir flokk I (sturtubakki); 824 eða Superflex D3 fyrir flokk II (sturtu án bakka). Athugaðu álag, undirlag og niðurfall; ekkert sjálfvirkt samþykki."
+    ),
     "dkKerafiber" to mapOf(
         "pt" to "DK: MK/TGA exige ≥1,0 mm de película seca em paredes e pavimentos. Os valores ETAG (0,4/0,5 mm) não são limites MK/TGA. Betão <90% HR; verificar aprovação vigente e ralo.",
         "cs" to "DK: MK/TGA vyžaduje ≥1,0 mm suché vrstvy na stěnách a podlahách. Hodnoty ETAG (0,4/0,5 mm) nejsou limity MK/TGA. Beton <90 % RH; ověřte platné schválení a vpusť.",
