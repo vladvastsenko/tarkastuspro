@@ -761,7 +761,7 @@ internal fun localWetReferenceValues(report:InspectionReport,entry:MaterialEntry
     return when{
         profile.countryCode in setOf("EE","LV","LT") && entry.productName=="Kiilto Fibergum" ->
             result(when(profile.countryCode){"EE"->ESTONIAN_FIBERGUM;"LV"->LATVIAN_FIBERGUM;else->LITHUANIAN_FIBERGUM},
-                if(wall)"0.4" else "0.5",if(wall)"0.8 kg/m²" else "1.0 kg/m²","eeFibergum")
+                if(wall)"0.4" else "0.5",if(wall)"0.6 l/m²" else "0.8 l/m²","eeFibergum")
         profile.countryCode=="EE" && entry.productName==ESTONIAN_KERAMIX_NAME ->
             result(ESTONIAN_KERAMIX,"0.8","1.5 kg/m²","eeKeramix")
         profile.countryCode=="DE" && entry.productName in germanS1 ->

@@ -380,7 +380,8 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                                         Text(l.getValue("diameter")+": "+spec.serviceDiameter)
                                                         Text("ETA 12/0045")
                                                         Text(l.getValue("warning"),style=MaterialTheme.typography.bodySmall)
-                                                        TextButton(onClick={runCatching{uriHandler.openUri(spec.reference.url)}}){Text(l.getValue("source"))}
+                                                        TextButton(onClick={runCatching{uriHandler.openUri(spec.reference.url)}}){Text(l.getValue("source")+" · Sewatek")}
+                                                        TextButton(onClick={runCatching{uriHandler.openUri(SWEDISH_D2_GUIDE)}}){Text(l.getValue("source")+" · 23.1.2026")}
                                                         OutlinedButton(enabled=canNavigate,onClick={confirmEta=true}){
                                                             Text(moistureLabels(language).getValue("applyReference")+" · ETA 12/0045")
                                                         }

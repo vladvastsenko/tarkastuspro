@@ -52,6 +52,7 @@ internal data class FireProductDimensions(val product:String,val opening:String,
 internal fun fireProductDimensions(profile:CountryProfileSnapshot?,maker:String,product:String):FireProductDimensions?{
     if(profile?.countryCode!="SE" || maker!="Sewatek" || product !in localFireProducts(profile)[maker].orEmpty())return null
     val ref=profile.references.firstOrNull{it.url==SWEDISH_D2_PRODUCT_PAGE && it.kind=="manufacturer" && "fire" in it.domains}?:return null
+    // Product page and dated installation guide disagree for D2-40/90. Use only their common nominal range.
     val sizes=when(product){
         "D2-40"->"40–45 mm" to "10–22 mm"
         "D2-60"->"60–65 mm" to "23–40 mm"
