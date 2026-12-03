@@ -49,7 +49,54 @@ internal fun loadProCollectionItems(context:Context,language:String):List<ProCol
         ProCollectionItem(id,if(fire)fireText(language,"title")else moistureLabels(language).getValue("title"),
             r.values["project/date"].orEmpty(),customer,site,proCollectionKey(r.customerId,r.siteId,customer,site,id),custom=r)
     }
-    return (valvonta+custom).sortedWith(compareByDescending<ProCollectionItem>{it.date}.thenBy{it.id})
+    return groupProCollectionItems(valvonta+custom).sortedWith(compareByDescending<ProCollectionItem>{it.date}.thenBy{it.id})
+}
+
+/** Resolve matching addresses across editors, even when a report was entered manually.
+ * Conflicting saved IDs, customers, countries, explicit site names or addresses are never merged.
+ * An ambiguous record remains separate rather than being attached to the wrong site. */
+internal fun groupProCollectionItems(items:List<ProCollectionItem>):List<ProCollectionItem>{
+    fun norm(value:String)=value.trim().lowercase(Locale.ROOT).replace(Regex("\\s+")," ")
+    data class Identity(val customerId:String,val siteId:String,val customer:String,val name:String,val address:String,val country:String)
+    fun identity(item:ProCollectionItem):Identity{
+        val v=item.valvonta
+        val d=item.custom
+        val rawName=norm(v?.siteName?:d?.let{proPartyValue(it,"site")}.orEmpty())
+        val address=norm(v?.siteAddress?:d?.let{proPartyValue(it,"address")}.orEmpty())
+        return Identity(v?.customerId?:d?.customerId.orEmpty(),v?.siteId?:d?.siteId.orEmpty(),
+            norm(item.customer.substringBefore('\n')),rawName.takeUnless{it==address}.orEmpty(),address,
+            v?.countryProfile?.countryCode?:d?.countryProfile?.countryCode.orEmpty())
+    }
+    fun conflict(a:String,b:String)=a.isNotBlank()&&b.isNotBlank()&&a!=b
+    fun matches(a:Identity,b:Identity):Boolean{
+        if(conflict(a.customerId,b.customerId)||conflict(a.siteId,b.siteId)||conflict(a.country,b.country))return false
+        val sameCustomerId=a.customerId.isNotBlank()&&a.customerId==b.customerId
+        val sameSiteId=a.siteId.isNotBlank()&&a.siteId==b.siteId
+        if(sameCustomerId&&sameSiteId)return true
+        if(!sameCustomerId&&conflict(a.customer,b.customer))return false
+        if(conflict(a.address,b.address)||conflict(a.name,b.name))return false
+        if(a.address.isNotBlank()&&a.address==b.address)return true
+        val sameCustomer=sameCustomerId||(a.customer.isNotBlank()&&a.customer==b.customer)
+        return sameCustomer&&a.name.isNotBlank()&&a.name==b.name
+    }
+    val identities=items.associate{it.id to identity(it)}
+    // Strongly identified reports establish candidate groups before records with missing customer data.
+    fun rank(id:Identity)=when{
+        id.customerId.isNotBlank()&&id.siteId.isNotBlank()->4
+        id.customer.isNotBlank()&&id.address.isNotBlank()->3
+        id.customer.isNotBlank()&&id.name.isNotBlank()->2
+        id.address.isNotBlank()->1
+        else->0
+    }
+    val groups=mutableListOf<MutableList<ProCollectionItem>>()
+    for(item in items.sortedWith(compareByDescending<ProCollectionItem>{rank(identities.getValue(it.id))}.thenBy{it.id})){
+        val matching=groups.filter{group->group.all{other->matches(identities.getValue(item.id),identities.getValue(other.id))}}
+        if(matching.size==1)matching.single().add(item) else groups.add(mutableListOf(item))
+    }
+    return groups.flatMap{group->
+        val key=ProCollectionKey("resolved-site",group.first().id)
+        group.map{it.copy(key=key)}
+    }
 }
 internal const val PRO_CONTENTS_ROWS=16
 internal fun proCollectionStartPages(counts:List<Int>):List<Int>{

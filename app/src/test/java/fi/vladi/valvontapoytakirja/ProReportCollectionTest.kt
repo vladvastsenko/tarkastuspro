@@ -33,4 +33,20 @@ class ProReportCollectionTest {
         assertEquals(25,codes.size)
         for(code in codes)if(code!="en")assertNotEquals(code,reportCollectionLabels("en").bundle,reportCollectionLabels(code).bundle)
     }
+
+    @Test fun allThreeReportTypesAtSameAddressAreGroupedEvenWithDifferentEntryMethods(){
+        fun wet(id:String,customer:String,address:String,siteId:String="",customerId:String="")=
+            ProCollectionItem("v:"+id,"Wet","",customer,address,ProCollectionKey("old",id),
+                valvonta=fi.vladi.valvontapoytakirja.model.InspectionReport(customerName=customer,siteAddress=address,siteName="Building A",customerId=customerId,siteId=siteId))
+        fun custom(id:String,fire:Boolean,customer:String,address:String)=ProCollectionItem((if(fire)"f:" else "m:")+id,"Custom","",customer,address,ProCollectionKey("old",id),
+            custom=(if(fire)newFireDocument("en")else newMoisture("en")).let{it.copy(values=it.values+mapOf("project/customer" to customer,"project/address" to address,"project/site" to address))})
+        val items=listOf(wet("1","Customer","Street 1","site","customer"),
+            custom("2",true,"customer"," street  1 "),custom("3",false,"","Street 1"),custom("4",false,"Customer","Street 2"))
+        val grouped=groupProCollectionItems(items).associateBy{it.id}
+        assertEquals(grouped.getValue("v:1").key,grouped.getValue("f:2").key)
+        assertEquals(grouped.getValue("v:1").key,grouped.getValue("m:3").key)
+        assertNotEquals(grouped.getValue("v:1").key,grouped.getValue("m:4").key)
+        val ambiguous=groupProCollectionItems(items+wet("5","Another customer","Street 1","another","another"))
+        assertEquals(1,ambiguous.count{it.key==ambiguous.first{r->r.id=="m:3"}.key})
+    }
 }
