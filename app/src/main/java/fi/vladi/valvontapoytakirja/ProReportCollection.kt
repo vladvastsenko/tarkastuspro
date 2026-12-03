@@ -23,6 +23,9 @@ internal fun proCollectionKey(customerId:String,siteId:String,customer:String,si
         return ProCollectionKey("manual:"+normalized(customer),"manual:"+normalized(site))
     return ProCollectionKey("isolated",recordId)
 }
+internal fun proCollectionSiteLabel(name:String,address:String):String =
+    listOf(name,address).map{it.trim()}.filter{it.isNotBlank()}.distinct().joinToString(" · ")
+
 internal data class ProCollectionItem(val id:String,val title:String,val date:String,val customer:String,val site:String,
     val key:ProCollectionKey,val valvonta:InspectionReport?=null,val custom:CustomDocument?=null) {
     val siteLabel:String get()=listOf(customer,site).filter{it.isNotBlank()}.distinct().joinToString(" · ").ifBlank{title+" · "+date}
@@ -31,7 +34,7 @@ internal fun loadProCollectionItems(context:Context,language:String):List<ProCol
     val repository=ReportRepository(context)
     val valvonta=repository.listReports().map{r->
         val customer=r.customerName.ifBlank{r.clientOrRepresentative}
-        val site=listOf(r.siteName,r.siteAddress).filter{it.isNotBlank()}.distinct().joinToString(" · ")
+        val site=proCollectionSiteLabel(r.siteName,r.siteAddress)
         val id="v:"+r.id
         ProCollectionItem(id,context.getString(R.string.report_valvonta),r.inspectionDate,customer,site,
             proCollectionKey(r.customerId,r.siteId,customer,site,id),valvonta=r)
@@ -40,8 +43,8 @@ internal fun loadProCollectionItems(context:Context,language:String):List<ProCol
         val fire=isFireDocument(raw)
         val pdfLang=raw.pdfLanguage.ifBlank{language}
         val r=if(fire)normalizeFireDocument(raw.copy(pdfLanguage=pdfLang),pdfLang) else normalizeMoisture(raw.copy(pdfLanguage=pdfLang),pdfLang)
-        val customer=r.customerText.ifBlank{r.values["project/customer"].orEmpty()}
-        val site=r.siteText.ifBlank{r.values["project/site"].orEmpty()}
+        val customer=proPartyValue(r,"customer")
+        val site=proCollectionSiteLabel(proPartyValue(r,"site"),proPartyValue(r,"address"))
         val id=(if(fire)"f:" else "m:")+r.id
         ProCollectionItem(id,if(fire)fireText(language,"title")else moistureLabels(language).getValue("title"),
             r.values["project/date"].orEmpty(),customer,site,proCollectionKey(r.customerId,r.siteId,customer,site,id),custom=r)

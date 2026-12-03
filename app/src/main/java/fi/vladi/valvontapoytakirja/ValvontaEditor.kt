@@ -691,7 +691,17 @@ private fun EditorScreen(
         Field(stringResource(R.string.loc4_folder_path), report.folderPath) {
             onChange(report.copy(folderPath = it.trim('/')))
         }
-        Field(stringResource(R.string.loc_site_address), report.siteAddress) { onChange(report.copy(siteAddress = it)) }
+        Field(fireLabels(AppLanguage.selected(LocalContext.current)).getValue("customer"), report.customerName) { value ->
+            if(value!=report.customerName)onChange(report.copy(customerName=value,customerId="",siteId="",
+                customerBusinessId="",customerAddress="",customerPostalCode="",customerCity="",
+                planPages=report.planPages.filter{it.standalone},siteFieldValues=emptyList()))
+        }
+        Field(stringResource(R.string.settings_site_name), report.siteName) { value ->
+            if(value!=report.siteName)onChange(report.copy(siteName=value,siteId="",planPages=report.planPages.filter{it.standalone},siteFieldValues=emptyList()))
+        }
+        Field(stringResource(R.string.loc_site_address), report.siteAddress) { value ->
+            if(value!=report.siteAddress)onChange(report.copy(siteAddress=value,siteId="",planPages=report.planPages.filter{it.standalone},siteFieldValues=emptyList()))
+        }
         Field(stringResource(R.string.loc4_client_rep), report.clientOrRepresentative) { onChange(report.copy(clientOrRepresentative = it)) }
         Field(stringResource(R.string.loc_phone), report.clientPhone) { onChange(report.copy(clientPhone = it)) }
         Field(stringResource(R.string.loc_email), report.clientEmail) { onChange(report.copy(clientEmail = it)) }
@@ -1269,8 +1279,8 @@ private fun PhotoCard(
                 Image(
                     bitmap = bitmap,
                     contentDescription = "Valokuva",
-                    modifier = Modifier.fillMaxWidth().height(180.dp),
-                    contentScale = ContentScale.Crop
+                    modifier = Modifier.fillMaxWidth().height(180.dp).clickable { editing=true },
+                    contentScale = ContentScale.Fit
                 )
             } else {
                 Text(stringResource(R.string.loc4_image_failed, File(photo.filePath).name))

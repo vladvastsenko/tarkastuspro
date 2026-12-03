@@ -251,7 +251,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
             }
         }else{
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
-                MoistureChoice(stringResource(R.string.language),AppLanguage.flaggedLabel(d.pdfLanguage),AppLanguage.options.map{it.first to AppLanguage.flaggedLabel(it.first)},enabled){v->update{it.copy(pdfLanguage=v)}}
+                MoistureChoice(stringResource(R.string.report_pdf_language),AppLanguage.flaggedLabel(d.pdfLanguage.ifBlank{language}),AppLanguage.options.map{it.first to AppLanguage.flaggedLabel(it.first)},enabled){v->update{it.copy(pdfLanguage=v)}}
                 CountryReportProfile(d.countryProfile,"moisture",enabled){profile->update{changeMoistureCountry(it,profile)}}
                 ProPhotoCountChoice(d.photosPerPdfPage ?: 4, enabled = enabled){count->update{it.copy(photosPerPdfPage=count)}}
                 Text(l.getValue("warning"),style=MaterialTheme.typography.bodySmall)
@@ -383,7 +383,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                 if(!busy)CustomSignature(d.attachments["project/signature"].orEmpty(),store,{names->update{it.copy(attachments=it.attachments+("project/signature" to names))}},{message=common[24]},common)
                 Row{Checkbox(checked=graphs,onCheckedChange={graphs=it},enabled=enabled);Text(l.getValue("chart"))}
             }
-            Button(enabled=enabled,onClick={save(true)},modifier=Modifier.fillMaxWidth()){Text(common[15])}
+            Button(enabled=enabled,onClick={save(true)},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ui_create_pdf))}
         }
     }
 }

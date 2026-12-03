@@ -287,7 +287,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
             }
         } else {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FireChoice(stringResource(R.string.language), AppLanguage.flaggedLabel(d.pdfLanguage.ifBlank { language }),
+                FireChoice(stringResource(R.string.report_pdf_language), AppLanguage.flaggedLabel(d.pdfLanguage.ifBlank { language }),
                     AppLanguage.options.map { it.first to AppLanguage.flaggedLabel(it.first) }, !busy) { value ->
                     update { it.copy(pdfLanguage = value) }
                 }
@@ -440,7 +440,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
             }
             OutlinedButton(enabled = !busy && imports == 0 && !planWorking, modifier = Modifier.fillMaxWidth(),
                 onClick = { templateName = "" }) { Text(common[12]) }
-            Button(enabled = !busy && imports == 0 && !planWorking, modifier = Modifier.fillMaxWidth(), onClick = { save(true) }) { Text(common[15]) }
+            Button(enabled = !busy && imports == 0 && !planWorking, modifier = Modifier.fillMaxWidth(), onClick = { save(true) }) { Text(stringResource(R.string.ui_create_pdf)) }
         }
     }
 }
