@@ -258,7 +258,7 @@ class CountryProfileTest {
         val drain=MaterialEntry(category="Kaivolaippa / lattiakaivovahvike")
         assertTrue(GERMAN_WEBER_MEMBRANE in localWetOptions(de,listOf(wall),wall))
         assertTrue(germanSchoenoxMembranes.all{it in localWetOptions(de,listOf(wall),wall)})
-        assertEquals(listOf(GERMAN_S7_NAME),localWetOptions(de,listOf(floor),floor))
+        assertEquals(listOf(GERMAN_S7_NAME,GERMAN_WEBER_FOIL),localWetOptions(de,listOf(floor),floor))
         assertEquals("Weber",localWetProductManufacturer(de,GERMAN_WEBER_MEMBRANE))
         assertEquals("Schönox",localWetProductManufacturer(de,germanSchoenoxMembranes.first()))
         assertEquals(listOf("weber.xerm 861"),localWetOptions(de,listOf(wall,glue),glue))
@@ -385,5 +385,24 @@ class CountryProfileTest {
             assertEquals(report.materials,revised.materials)
             assertEquals("",revised.inspectionResult)
         }finally{temp.deleteRecursively()}
+    }
+
+    @Test fun germanWeberFoilUsesDistinctMountingRoleAndSource(){
+        val de=newCountrySnapshot("DE","waterproofing")
+        val membrane=MaterialEntry(category="Vedeneriste",manufacturer="Weber",surface="Lattia",productName=GERMAN_WEBER_FOIL)
+        val mount=MaterialEntry(category=LOCAL_FOIL_ADHESIVE,manufacturer="Weber",productName="weber.tec 824")
+        val primer=MaterialEntry(category="Pohjuste (primer)")
+        val glue=MaterialEntry(category="Kiinnityslaasti")
+        assertTrue(offersLocalFoilAdhesive(de))
+        assertEquals(listOf("weber.tec 824"),localWetOptions(de,listOf(membrane,mount),mount))
+        assertEquals(listOf("weber.xerm 859 F"),localWetOptions(de,listOf(membrane,glue),glue))
+        assertTrue(localWetOptions(de,listOf(membrane,membrane.copy(id="wall",surface="Seinä",productName=GERMAN_WEBER_MEMBRANE),glue),glue).isEmpty())
+        assertTrue(localWetReviewNeeded(InspectionReport(countryProfile=de,materials=listOf(membrane))))
+        assertFalse(localWetReviewNeeded(InspectionReport(countryProfile=de,materials=listOf(membrane,mount))))
+        assertTrue(localWetSourceForEntry(de,listOf(membrane),primer,"weber.prim 801").contains(GERMAN_WEBER_FOIL_TDS))
+        assertFalse(localWetSourceForEntry(de,listOf(membrane),primer,"weber.prim 801").contains(GERMAN_WEBER_822))
+        val old=de.copy(references=de.references.filterNot{it.url==GERMAN_WEBER_FOIL_ABP})
+        assertFalse(GERMAN_WEBER_FOIL in localWetOptions(old,listOf(membrane),membrane))
+        assertTrue(de.references.single{it.url==GERMAN_WEBER_FOIL_TDS}.notes.keys.containsAll(AppLanguage.supported))
     }
 }

@@ -800,7 +800,7 @@ private fun EditorScreen(
         }
 
         if(localWetReviewNeeded(report))Text(localWetReviewNotice(AppLanguage.selected(LocalContext.current)),style=MaterialTheme.typography.bodySmall)
-        if(hasSwedishWetCatalog(report.countryProfile) && report.materials.none{it.category==LOCAL_FOIL_ADHESIVE}){
+        if(offersLocalFoilAdhesive(report.countryProfile) && report.materials.none{it.category==LOCAL_FOIL_ADHESIVE}){
             OutlinedButton(onClick={onChange(changeLocalWetMaterials(report,report.materials+MaterialEntry(category=LOCAL_FOIL_ADHESIVE)))},modifier=Modifier.fillMaxWidth()){
                 Text(localFoilLabel(AppLanguage.selected(LocalContext.current)))
             }
@@ -813,7 +813,7 @@ private fun EditorScreen(
                 useCatalog=finnishCatalog,
                 localOptions=localWetOptions(report.countryProfile,report.materials,material),
                 localManufacturer={name->localWetProductManufacturer(report.countryProfile,name)},
-                localSource={name->localWetSource(report.countryProfile,name)},
+                localSource={name->localWetSourceForEntry(report.countryProfile,report.materials,material,name)},
                 onChange = { changed ->
                     val updatedMaterials = report.materials.toMutableList()
                     updatedMaterials[index] = changed

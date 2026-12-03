@@ -1,6 +1,22 @@
 package fi.vladi.valvontapoytakirja
 // Short authored summaries of open regulations. Snapshots retain the original translations.
 internal val countryReferenceNotes=mapOf(
+    "deWeberFoil" to mapOf(
+        "en" to "825 sheet: 0.5 mm factory thickness, not liquid dry film. 824 mounting system for ordinary interiors. Check exposure class, drain, seams and certificate; chemical exposure requires a separate specified assembly.",
+        "fi" to "825-kalvo: tehdaspaksuus 0,5 mm, ei nestemäisen vedeneristeen kuivakalvo. 824-kiinnitys tavallisiin sisätiloihin. Tarkista rasitusluokka, kaivo, saumat ja todistus; kemiallinen rasitus vaatii erillisen järjestelmän.",
+        "ru" to "Плёнка 825: заводская толщина 0,5 мм, не сухой слой жидкой гидроизоляции. Монтаж 824 для обычных внутренних помещений. Проверьте класс нагрузки, трап, стыки и свидетельство; химическая нагрузка требует отдельной системы.",
+        "sv" to "825-folie: fabrikstjocklek 0,5 mm, inte torrfilm av flytande tätskikt. 824-montering för normala innemiljöer. Kontrollera belastningsklass, brunn, skarvar och intyg; kemisk belastning kräver separat system.",
+        "nb" to "825-folie: fabrikktykkelse 0,5 mm, ikke tørrfilm av flytende membran. 824-montering for vanlige innemiljøer. Kontroller belastningsklasse, sluk, skjøter og sertifikat; kjemisk belastning krever separat system.",
+        "da" to "825-folie: fabrikstykkelse 0,5 mm, ikke tørfilm af flydende membran. 824-montering til almindelige indendørsrum. Kontrollér belastningsklasse, afløb, samlinger og attest; kemisk belastning kræver særskilt system.",
+        "et" to "825 membraani tehasepaksus 0,5 mm, mitte vedela hüdroisolatsiooni kuivkiht. 824 paigaldus tavalistele siseruumidele. Kontrolli koormusklassi, trappi, liiteid ja tunnistust; keemiline koormus vajab eraldi süsteemi.",
+        "lv" to "825 membrānas rūpnīcas biezums 0,5 mm, nevis šķidras hidroizolācijas sausā plēve. 824 montāža parastām iekštelpām. Pārbaudiet slodzes klasi, trapu, šuves un apliecību; ķīmiskai slodzei vajag atsevišķu sistēmu.",
+        "lt" to "825 membranos gamyklinis storis 0,5 mm, ne skystos hidroizoliacijos sausas sluoksnis. 824 montavimas įprastoms vidaus patalpoms. Patikrinkite poveikio klasę, trapą, siūles ir liudijimą; cheminei apkrovai reikia atskiros sistemos.",
+        "fr" to "Membrane 825 : épaisseur d'usine 0,5 mm, pas un film sec liquide. Collage 824 pour intérieur courant. Vérifier classe d'exposition, siphon, joints et certificat ; exposition chimique : système distinct.",
+        "es" to "Lámina 825: espesor de fábrica 0,5 mm, no película seca líquida. Montaje 824 para interiores normales. Verificar clase de exposición, sumidero, juntas y certificado; carga química: sistema distinto.",
+        "it" to "Membrana 825: spessore di fabbrica 0,5 mm, non film secco liquido. Montaggio 824 per interni ordinari. Verificare classe di esposizione, scarico, giunti e certificato; carico chimico: sistema distinto.",
+        "de" to "825 Dichtfolie: Werksdicke 0,5 mm, keine Trockenschicht einer Flüssigabdichtung. 824-Verklebung für übliche Innenräume. Einwirkungsklasse, Ablauf, Stöße und Prüfzeugnis prüfen; chemische Beanspruchung erfordert gesonderten Aufbau.",
+        "pl" to "Membrana 825: grubość fabryczna 0,5 mm, nie sucha powłoka płynna. Montaż 824 do zwykłych wnętrz. Sprawdzić klasę oddziaływania, odpływ, połączenia i świadectwo; obciążenie chemiczne wymaga osobnego systemu."
+    ),
     "eeKeramix" to mapOf(
         "en" to "Indoor tiled wet rooms; two coats, ≥0.8 mm dry film, 1.5 kg/m² mixed material. Use the specified system and check the drain, substrate and joints; not permanent immersion or >70 °C.",
         "fi" to "Laatoitettavat sisämärkätilat: kaksi kerrosta, kuivakalvo ≥0,8 mm, sekoitettu massa 1,5 kg/m². Tarkista järjestelmä, kaivo, alusta ja liitokset; ei jatkuvaan upotukseen tai yli 70 °C.",

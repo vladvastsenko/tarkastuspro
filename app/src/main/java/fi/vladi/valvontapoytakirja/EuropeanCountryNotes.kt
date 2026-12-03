@@ -2,6 +2,19 @@ package fi.vladi.valvontapoytakirja
 
 /** Draft translations of the exact source-version notes; never reinterpret an older snapshot. */
 internal val pendingCountryReferenceNotes=mapOf(
+    "deWeberFoil" to mapOf(
+        "pt" to "Membrana 825: espessura de fábrica 0,5 mm, não película seca líquida. Montagem 824 para interiores comuns. Verifique classe de exposição, ralo, juntas e certificado; exposição química exige sistema separado.",
+        "cs" to "Membrána 825: výrobní tloušťka 0,5 mm, nikoli suchá tekutá vrstva. Montáž 824 pro běžné interiéry. Ověřte třídu působení, vpusť, spoje a osvědčení; chemické zatížení vyžaduje samostatný systém.",
+        "ro" to "Membrana 825: grosime din fabrică 0,5 mm, nu peliculă lichidă uscată. Montaj 824 pentru interioare obișnuite. Verificați clasa de expunere, sifonul, îmbinările și certificatul; solicitarea chimică necesită sistem separat.",
+        "hu" to "825 membrán: gyári vastagság 0,5 mm, nem folyékony szigetelés szárazrétege. 824 szerelés szokásos beltérre. Ellenőrizze a terhelési osztályt, összefolyót, illesztéseket és igazolást; vegyi terhelés külön rendszert igényel.",
+        "el" to "Μεμβράνη 825: εργοστασιακό πάχος 0,5 mm, όχι ξηρή υγρή μεμβράνη. Τοποθέτηση 824 για συνήθεις εσωτερικούς χώρους. Ελέγξτε κλάση έκθεσης, αποχέτευση, αρμούς και πιστοποιητικό· χημική καταπόνηση απαιτεί χωριστό σύστημα.",
+        "sk" to "Membrána 825: výrobná hrúbka 0,5 mm, nie suchá tekutá vrstva. Montáž 824 pre bežné interiéry. Overte triedu pôsobenia, vpust, spoje a osvedčenie; chemické zaťaženie vyžaduje samostatný systém.",
+        "bg" to "Мембрана 825: фабрична дебелина 0,5 mm, не сух слой на течна хидроизолация. Монтаж 824 за обичайни вътрешни помещения. Проверете класа на въздействие, сифона, фугите и удостоверението; химическо натоварване изисква отделна система.",
+        "hr" to "Membrana 825: tvornička debljina 0,5 mm, ne suhi sloj tekuće hidroizolacije. Ugradnja 824 za uobičajene unutarnje prostore. Provjerite razred izloženosti, slivnik, spojeve i potvrdu; kemijsko opterećenje zahtijeva zaseban sustav.",
+        "sl" to "Membrana 825: tovarniška debelina 0,5 mm, ne suhi sloj tekoče hidroizolacije. Vgradnja 824 za običajne notranje prostore. Preverite razred izpostavljenosti, odtok, stike in potrdilo; kemična obremenitev zahteva ločen sistem.",
+        "uk" to "Мембрана 825: заводська товщина 0,5 мм, не сухий шар рідкої гідроізоляції. Монтаж 824 для звичайних внутрішніх приміщень. Перевірте клас впливу, трап, стики й свідоцтво; хімічне навантаження потребує окремої системи.",
+        "is" to "825 himna: verksmiðjuþykkt 0,5 mm, ekki þurrt lag fljótandi vatnsþéttingar. 824 uppsetning fyrir venjuleg innirými. Athugaðu álagsflokk, niðurfall, samskeyti og vottorð; efnaálag krefst sérstaks kerfis."
+    ),
     "eeKeramix" to mapOf(
         "pt" to "Zonas húmidas interiores revestidas: duas demãos, película seca ≥0,8 mm, mistura 1,5 kg/m². Verifique sistema, ralo, suporte e juntas; não para imersão permanente nem acima de 70 °C.",
         "cs" to "Obkládané vnitřní mokré prostory: dvě vrstvy, suchá vrstva ≥0,8 mm, směs 1,5 kg/m². Ověřte systém, vpusť, podklad a spoje; ne pro trvalé ponoření nebo nad 70 °C.",

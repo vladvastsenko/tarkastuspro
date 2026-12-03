@@ -210,6 +210,25 @@ private fun frenchWeberOptions(materials:List<MaterialEntry>,entry:MaterialEntry
         else->emptyList()
     }
 }
+// Ordinary indoor 825 sheet system, not an automatic approval for chemical exposure.
+internal const val GERMAN_WEBER_FOIL_TDS="https://www.de.weber/files/de/2025-05/TM_weber_tec_825_447_de_20250506.pdf"
+internal const val GERMAN_WEBER_FOIL_GUIDE="https://www.de.weber/baustoffe-zur-fliesenverlegung/herstellen-einer-verbundabdichtung"
+internal const val GERMAN_WEBER_FOIL_ABP="https://www.de.weber/files/de/2024-04/abP_P-83631801.201.pdf"
+internal const val GERMAN_WEBER_FOIL="weber.tec 825"
+internal fun hasGermanWeberFoil(profile:CountryProfileSnapshot?)=profile?.countryCode=="DE" &&
+    listOf(GERMAN_WEBER_FOIL_TDS,GERMAN_WEBER_FOIL_GUIDE,GERMAN_WEBER_FOIL_ABP).all{url->profile.references.any{it.url==url}}
+internal fun offersLocalFoilAdhesive(profile:CountryProfileSnapshot?)=hasSwedishWetCatalog(profile) || hasGermanWeberFoil(profile)
+private val germanWeberFoilComponents=mapOf(
+    "pohjuste (primer)" to listOf("weber.prim 801","weber.prim 803"),
+    "folielim" to listOf("weber.tec 824"),
+    "nurkkavahvike / vahvikenauha" to listOf("weber.tec 828 DBG","weber.tec 828 DIG","weber.tec 828 DAG"),
+    "läpivientivahvike" to listOf("weber.tec 828 MDKG"),
+    "läpivientien tiivistysmassa" to listOf("weber.tec 824"),
+    "kiinnityslaasti" to listOf("weber.xerm 859 F"),
+    "seinäsaumaus" to listOf("weber.fug 877","weber.fug 875 F","weber.fug 873"),
+    "lattiasaumaus" to listOf("weber.fug 877","weber.fug 875 F","weber.fug 873")
+)
+private fun germanWeberFoilSource(name:String)="Weber DE · $name · TDB 2025-05-05 · abP P-83631801.201 · $GERMAN_WEBER_FOIL_TDS · $GERMAN_WEBER_FOIL_ABP · $GERMAN_WEBER_FOIL_GUIDE"
 internal const val GERMAN_WEBER_822="https://www.de.weber/files/de/2025-05/TM_weber_tec_822_1886_de.pdf?cb=35bffd4a"
 internal const val GERMAN_WEBER_SYSTEM="https://www.de.weber/baustoffe-zur-fliesenverlegung/ausfuehrung-einer-abdichtung-im-verbund-fuer-privat-genutzte-feuchtraeume-im-innenbereich"
 internal const val GERMAN_WEBER_SCOPE="https://www.de.weber/en/tile-fixing-products/waterproofing-coats/webertec-822"
@@ -254,16 +273,17 @@ internal fun localWetManufacturer(profile:CountryProfileSnapshot?):String=when{
     norwegianSystems(profile).isNotEmpty()->norwegianSystems(profile).first().maker
     else->""
 }
-internal fun hasLocalWetCatalog(profile:CountryProfileSnapshot?)=localWetManufacturer(profile).isNotBlank() || hasGermanWeber(profile) || hasGermanSchoenox(profile)
+internal fun hasLocalWetCatalog(profile:CountryProfileSnapshot?)=localWetManufacturer(profile).isNotBlank() || hasGermanWeber(profile) || hasGermanWeberFoil(profile) || hasGermanSchoenox(profile)
 internal fun localWetProductManufacturer(profile:CountryProfileSnapshot?,name:String):String=when{
     norwegianSystemForProduct(profile,name)!=null->norwegianSystemForProduct(profile,name)!!.maker
-    hasGermanWeber(profile) && name.startsWith("weber.") -> "Weber"
+    (hasGermanWeber(profile) || hasGermanWeberFoil(profile)) && name.startsWith("weber.") -> "Weber"
     hasGermanSchoenox(profile) && name.startsWith("SCHÖNOX ") -> "Schönox"
     else -> localWetManufacturer(profile)
 }
 private fun germanMembranes(profile:CountryProfileSnapshot?,entry:MaterialEntry):List<String> =
     (if(hasGermanWetCatalog(profile))germanWetOptions(emptyList(),entry)else emptyList())+
     (if(entry.surface=="Seinä" && hasGermanWeber(profile))listOf(GERMAN_WEBER_MEMBRANE)else emptyList())+
+    (if(entry.surface in listOf("Seinä","Lattia") && hasGermanWeberFoil(profile))listOf(GERMAN_WEBER_FOIL)else emptyList())+
     (if(entry.surface=="Seinä" && hasGermanSchoenox(profile))germanSchoenoxMembranes else emptyList())
 private fun germanMultiSystemOptions(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry):List<String>{
     val category=entry.category.trim().lowercase(java.util.Locale.ROOT)
@@ -273,7 +293,11 @@ private fun germanMultiSystemOptions(profile:CountryProfileSnapshot?,materials:L
     val maker=selected.map{it.manufacturer}.distinct().singleOrNull()?:return emptyList()
     return when(maker){
         "ARDEX"->germanWetOptions(materials,entry)
-        "Weber"->germanWeberOptions(category)
+        "Weber"->when(selected.map{it.productName}.distinct().singleOrNull()){
+            GERMAN_WEBER_MEMBRANE->germanWeberOptions(category)
+            GERMAN_WEBER_FOIL->germanWeberFoilComponents[category].orEmpty()
+            else->emptyList()
+        }
         "Schönox"->germanSchoenoxOptions(category)
         else->emptyList()
     }
@@ -338,7 +362,8 @@ internal fun localWetOptions(profile:CountryProfileSnapshot?,materials:List<Mate
 }
 internal fun localWetSource(name:String)="Kiilto KeraSafe+ / Pro KeraSafe Project · 2026-05 · pp. 13–16 · $name · $SWEDISH_FOIL_GUIDE"
 internal fun localWetSource(profile:CountryProfileSnapshot?,name:String):String =
-    if(hasGermanWeber(profile) && name.startsWith("weber.")) "Weber DE · $name · TDB 2026-07-15 · $GERMAN_WEBER_822 · $GERMAN_WEBER_SYSTEM · $GERMAN_WEBER_SCOPE"
+    if(hasGermanWeberFoil(profile) && (name==GERMAN_WEBER_FOIL || (germanWeberFoilComponents.values.any{name in it} && !hasGermanWeber(profile)))) germanWeberFoilSource(name)
+    else if(hasGermanWeber(profile) && name.startsWith("weber.")) "Weber DE · $name · TDB 2026-07-15 · $GERMAN_WEBER_822 · $GERMAN_WEBER_SYSTEM · $GERMAN_WEBER_SCOPE"
     else if(hasGermanSchoenox(profile) && name.startsWith("SCHÖNOX ")) "SCHÖNOX DE · $name · TDB 2023-04-21 · $GERMAN_SCHOENOX_HA · $GERMAN_SCHOENOX_MATRIX"
     else if(hasFrenchWeber(profile))"Weber FR · $name · $FRENCH_WEBER_GUIDE · $FRENCH_WEBER_HYDRO · $FRENCH_WEBER_PROTEC"
     else if(hasGermanWetCatalog(profile)) "ARDEX DE · $name · TDB 2026-07-17 · $GERMAN_ARDEX_S1 · $GERMAN_ARDEX_S7 · $GERMAN_TRICOM" +
@@ -350,6 +375,13 @@ internal fun localWetSource(profile:CountryProfileSnapshot?,name:String):String 
     else if(hasEstonianWetCatalog(profile) && name==ESTONIAN_FIBERGUM_NAME)"Kiilto EE · $name · $ESTONIAN_FIBERGUM · $ESTONIAN_FIBERGUM_SYSTEM"
     else if(hasEstonianWetCatalog(profile) || hasEstonianKeramix(profile)) listOf("Kiilto EE · $name",if(hasEstonianWetCatalog(profile))ESTONIAN_FIBERGUM_SYSTEM else "",if(hasEstonianKeramix(profile))ESTONIAN_KERAMIX_SYSTEM else "").filter(String::isNotBlank).joinToString(" · ")
     else localWetSource(name)
+internal fun localWetSourceForEntry(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry,name:String):String {
+    val system=if(entry.category.equals("Vedeneriste",true))name else materials.filter{it.category.equals("Vedeneriste",true) && it.productName.isNotBlank()}.map{it.productName}.distinct().singleOrNull()
+    if(system==GERMAN_WEBER_FOIL && hasGermanWeberFoil(profile))return germanWeberFoilSource(name)
+    if(system==ESTONIAN_KERAMIX_NAME && hasEstonianKeramix(profile))return "Kiilto EE · $name · $ESTONIAN_KERAMIX · $ESTONIAN_KERAMIX_SYSTEM"
+    if(system==ESTONIAN_FIBERGUM_NAME && hasEstonianWetCatalog(profile))return "Kiilto EE · $name · $ESTONIAN_FIBERGUM · $ESTONIAN_FIBERGUM_SYSTEM"
+    return localWetSource(profile,name)
+}
 internal fun localFireProducts(profile:CountryProfileSnapshot?):Map<String,List<String>> = when {
     profile?.countryCode=="SE" && profile.references.any{it.url==SWEDISH_D2_GUIDE}->
         mapOf("Sewatek" to listOf("D2-40","D2-60","D2-75","D2-90"))
@@ -380,6 +412,7 @@ internal fun localWetReviewNeeded(report:InspectionReport):Boolean {
         it.manufacturer in listOf("Kiilto","ARDEX","Weber","Schönox","Mapei"))}
     if(known.size!=membranes.size || known.map{it.manufacturer}.distinct().size!=1)return true
     val maker=known.first().manufacturer
+    if(known.any{it.productName==GERMAN_WEBER_FOIL} && (known.any{it.productName!=GERMAN_WEBER_FOIL} || entries.none{it.category==LOCAL_FOIL_ADHESIVE && it.manufacturer=="Weber" && it.productName=="weber.tec 824"}))return true
     if(report.countryProfile?.countryCode in listOf("NO","EE") && known.map{it.productName}.distinct().size>1)return true
     // A common tile adhesive does not establish a tested transition between S1 and S7.
     if(hasGermanWetCatalog(report.countryProfile)){
