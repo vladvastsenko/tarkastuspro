@@ -367,7 +367,8 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                                 }
                                             }
                                             localFireSource(d.countryProfile,maker,value)?.let{url->
-                                                TextButton(onClick={runCatching{uriHandler.openUri(url)}}){Text(l.getValue("source")+(if(d.countryProfile?.countryCode=="SE")" · 2026-01-23 · ETA-12/0045" else " · "+value))}
+                                                d.countryProfile?.references?.filter{it.url==url && "fire" in it.domains}?.forEach{CountryEvidenceCard(it,language)}
+                                                Text(l.getValue("warning"),style=MaterialTheme.typography.bodySmall)
                                             }
                                             fireSources[maker]?.takeIf{permitsFinnishProductCatalog(d.countryProfile)}?.let { url ->
                                                 TextButton(onClick = { runCatching { uriHandler.openUri(url) }.onFailure { message = common[24] } }) { Text(l.getValue("source")) }

@@ -835,6 +835,7 @@ private fun EditorScreen(
                 localOptions=localWetOptions(report.countryProfile,report.materials,material),
                 localManufacturer={name->localWetProductManufacturer(report.countryProfile,name)},
                 localSource={name->localWetSourceForEntry(report.countryProfile,report.materials,material,name)},
+                localEvidence=localWetMembraneEvidence(report.countryProfile,report.materials,material),
                 onChange = { changed ->
                     val updatedMaterials = report.materials.toMutableList()
                     updatedMaterials[index] = changed
@@ -906,6 +907,15 @@ private fun EditorScreen(
         }
 
         SectionTitle(stringResource(R.string.loc2_areas))
+        // Show evidence where the inspector records required values, without filling unverified limits.
+        val technicalLanguage=AppLanguage.selected(LocalContext.current)
+        report.materials.filter{it.category.equals("Vedeneriste",true)}.forEach{membrane->
+            val evidence=localWetMembraneEvidence(report.countryProfile,report.materials,membrane)
+            if(evidence.isNotEmpty()){
+                Text(membrane.productName+" · "+localizedMaterialValue(membrane.surface),fontWeight=FontWeight.SemiBold)
+                evidence.filter{it.notes.isNotEmpty()}.forEach{CountryEvidenceCard(it,technicalLanguage)}
+            }
+        }
         if (report.waterproofingSpecSource.isNotBlank()) {
             Text(
                 stringResource(R.string.ui_prefilled_material_warning, report.waterproofingSpecSource),
@@ -1120,6 +1130,7 @@ private fun MaterialCard(
     localOptions:List<String> = emptyList(),
     localManufacturer:(String)->String={""},
     localSource:(String)->String={""},
+    localEvidence:List<CountryReference> = emptyList(),
     onChange: (MaterialEntry) -> Unit,
     onRemove: () -> Unit
 ) {
@@ -1191,10 +1202,10 @@ private fun MaterialCard(
             if(localOptions.isNotEmpty()){
                 Box {
                     OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth()){
-                        Text(stringResource(R.string.ui_choose_product))
+                        Text(material.productName.takeIf{it in localOptions} ?: stringResource(R.string.ui_choose_product))
                     }
                     DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){
-                        localOptions.forEach{name->DropdownMenuItem(text={Text(name)},onClick={
+                        localOptions.forEach{name->DropdownMenuItem(text={Text(localManufacturer(name)+" · "+name)},onClick={
                             expanded=false
                             onChange(material.copy(manufacturer=localManufacturer(name),productName=name,localCatalogSource=localSource(name)))
                         })}
@@ -1212,7 +1223,9 @@ private fun MaterialCard(
             ) {
                 Text(if (material.surface.isBlank()) stringResource(R.string.ui_surface_unspecified) else localizedMaterialValue(material.surface))
             }
-            if(material.localCatalogSource.isNotBlank())Text(material.localCatalogSource,style=MaterialTheme.typography.bodySmall)
+            val evidenceLanguage=AppLanguage.selected(LocalContext.current)
+            localEvidence.forEach{CountryEvidenceCard(it,evidenceLanguage)}
+            if(material.localCatalogSource.isNotBlank() && localEvidence.isEmpty())Text(material.localCatalogSource,style=MaterialTheme.typography.bodySmall)
             Field(stringResource(R.string.loc_additional), material.notes) { onChange(material.copy(notes = it)) }
         }
     }

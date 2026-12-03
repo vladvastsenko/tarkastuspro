@@ -43,27 +43,36 @@ internal fun CountryPicker(code:String,enabled:Boolean=true,defaultSetting:Boole
 internal fun CountryReportProfile(snapshot:CountryProfileSnapshot?,domain:String,enabled:Boolean=true,onChange:(CountryProfileSnapshot)->Unit){
     val language=AppLanguage.selected(LocalContext.current)
     val words=countryWords(language)
-    val uriHandler=LocalUriHandler.current
+    var expanded by remember(snapshot?.countryCode,snapshot?.version){mutableStateOf(false)}
     var pending by remember{mutableStateOf<String?>(null)}
     CountryPicker(snapshot?.countryCode.orEmpty(),enabled){code->if(countrySnapshot(code,domain)!=snapshot)pending=code}
     if(snapshot!=null){
         Text(words[2]+": "+snapshot.version,style=MaterialTheme.typography.bodySmall)
         Text(words[3],style=MaterialTheme.typography.bodySmall)
         if(snapshot.references.isEmpty())Text(words[4],style=MaterialTheme.typography.bodySmall)
-        // Keep verified requirements visible, with a separate action for their original source.
-        snapshot.references.forEach{ref->
-            Card(Modifier.fillMaxWidth()){
-                Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-                    Text(ref.title,style=MaterialTheme.typography.titleSmall)
-                    (ref.notes[language.substringBefore('-')]?:ref.notes["en"])?.let{Text(it)}
-                    TextButton(enabled=safeCountryReferenceUrl(ref.url),onClick={runCatching{uriHandler.openUri(ref.url)}}){
-                        Text(ref.url.substringAfter("https://").substringBefore('/'))
-                    }
-                }
+        if(snapshot.references.isNotEmpty()){
+            OutlinedButton(onClick={expanded=!expanded},modifier=Modifier.fillMaxWidth()){
+                Text((fireLabels(language)["references"]?:words[2])+" ("+snapshot.references.size+") "+if(expanded)"▴" else "▾")
             }
+            if(expanded)snapshot.references.forEach{ref->CountryEvidenceCard(ref,language)}
         }
     }else Text(words[3],style=MaterialTheme.typography.bodySmall)
     pending?.let{code->AlertDialog(onDismissRequest={pending=null},title={Text(words[5])},text={Text(words[6])},
         confirmButton={TextButton(onClick={pending=null;countrySnapshot(code,domain)?.let(onChange)}){Text(words[7])}},
         dismissButton={TextButton(onClick={pending=null}){Text(words[8])}})}
+}
+
+/** A reference title and the verified local-language summary are separate from the source action. */
+@Composable
+internal fun CountryEvidenceCard(ref:CountryReference,language:String){
+    val uriHandler=LocalUriHandler.current
+    Card(Modifier.fillMaxWidth()){
+        Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+            Text(ref.title,style=MaterialTheme.typography.titleSmall)
+            (ref.notes[language.substringBefore('-')]?:ref.notes["en"])?.takeIf{it.isNotBlank()}?.let{Text(it)}
+            TextButton(enabled=safeCountryReferenceUrl(ref.url),onClick={runCatching{uriHandler.openUri(ref.url)}}){
+                Text(ref.url.substringAfter("https://").substringBefore('/'))
+            }
+        }
+    }
 }

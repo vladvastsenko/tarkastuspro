@@ -328,6 +328,8 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                             if(unit=="rh" && method in listOf("borehole","sample","monitor") && moistureReferencesFor(d.countryProfile).isNotEmpty())OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={showCatalog=!showCatalog}){Text(l.getValue("catalog")+(if(showCatalog)" ▴" else " ▾"))}
                                             if(showCatalog && unit=="rh" && method in listOf("borehole","sample","monitor"))moistureReferencesFor(d.countryProfile).forEach{ref->
                                                     TextButton(onClick={runCatching{uriHandler.openUri(ref.url)}}){Text(ref.name+" "+(if(ref.operator=="inclusive")"≤" else "<")+" "+ref.rh+"% RH")}
+                                                    if(ref.conditions.isNotBlank())Text(ref.conditions,style=MaterialTheme.typography.bodySmall)
+                                                    d.countryProfile?.references?.firstOrNull{it.url==ref.url && it.notes.isNotEmpty()}?.let{CountryEvidenceCard(it,language)}
                                                     if(!ref.historical)OutlinedButton(enabled=enabled,onClick={pendingReference=id to ref}){Text(l.getValue("applyReference"))}
                                                 }
                                             MoistureText(fieldLabel,v,enabled,k,set)
@@ -350,7 +352,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                             }
                                             TextButton(onClick={runCatching{uriHandler.openUri(reference)}}){Text(name)}
                                             localCmProtocols(d.countryProfile,method,unit).forEach{ref->
-                                                TextButton(onClick={runCatching{uriHandler.openUri(ref.url)}}){Text(ref.title)}
+                                                CountryEvidenceCard(ref,language)
                                                 OutlinedButton(enabled=enabled,onClick={update{applyLocalCmProtocol(it,id,ref)}}){Text(l.getValue("protocol")+" · "+ref.title)}
                                             }
                                         }

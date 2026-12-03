@@ -706,3 +706,35 @@ internal fun localWetReviewNotice(language:String)=mapOf(
     "de" to "Erfasste Produkte liegen außerhalb der dokumentierten Auswahl oder erfordern weitere Angaben. Kombination anhand der Montageanleitung prüfen.",
     "pl" to "Zapisane produkty wykraczają poza udokumentowane opcje lub wymagają dodatkowych informacji. Sprawdź zestawienie według instrukcji montażu."
 )[language.substringBefore('-')]?:pendingGuideAndCatalogLabels[language.substringBefore('-')]?.materialReview?: "Verify the combination against the installation guide."
+
+/** Exact product-specific evidence from the immutable country snapshot. Never infer
+ * technical values from a different membrane in the same manufacturer's catalog. */
+internal fun localWetMembraneEvidence(profile:CountryProfileSnapshot?,materials:List<MaterialEntry>,entry:MaterialEntry):List<CountryReference>{
+    if(profile==null || !entry.category.equals("Vedeneriste",true) || entry.productName.isBlank())return emptyList()
+    val name=entry.productName
+    if(entry.manufacturer!=localWetProductManufacturer(profile,name) || name !in localWetOptions(profile,materials,entry))return emptyList()
+    val urls=when(profile.countryCode){
+        "EE"->when(name){ESTONIAN_FIBERGUM_NAME->listOf(ESTONIAN_FIBERGUM,ESTONIAN_FIBERGUM_SYSTEM);ESTONIAN_KERAMIX_NAME->listOf(ESTONIAN_KERAMIX,ESTONIAN_KERAMIX_SYSTEM);else->emptyList()}
+        "LV"->listOf(LATVIAN_FIBERGUM,LATVIAN_FIBERGUM_SYSTEM)
+        "LT"->listOf(LITHUANIAN_FIBERGUM,LITHUANIAN_FIBERGUM_SYSTEM)
+        "DK"->when(name){DANISH_KERAFIBER_NAME->listOf(DANISH_KERAFIBER,DANISH_KERAFIBER_SYSTEM);"ARDEX S 1-K PLUS"->listOf(DANISH_ARDEX_S1);"ARDEX 8+9"->listOf(DANISH_ARDEX_89);else->emptyList()}
+        "DE"->when{
+            name in germanS1->listOf(GERMAN_ARDEX_S1,GERMAN_TRICOM)
+            name==GERMAN_S7_NAME->listOf(GERMAN_ARDEX_S7,GERMAN_TRICOM)
+            name==GERMAN_MAPEI_MEMBRANE->listOf(GERMAN_MAPEI_TDS,GERMAN_MAPEI_CATALOG)
+            name==GERMAN_WEBER_MEMBRANE->listOf(GERMAN_WEBER_822,GERMAN_WEBER_SYSTEM,GERMAN_WEBER_SCOPE)
+            name==GERMAN_WEBER_FOIL->listOf(GERMAN_WEBER_FOIL_TDS,GERMAN_WEBER_FOIL_GUIDE,GERMAN_WEBER_FOIL_ABP)
+            name in germanSchoenoxFoils->listOf(GERMAN_SCHOENOX_AB_TDS,GERMAN_SCHOENOX_IFIX_TDS,GERMAN_SCHOENOX_ABP)
+            name in germanSchoenoxMembranes->listOf(GERMAN_SCHOENOX_HA,GERMAN_SCHOENOX_MATRIX)
+            else->emptyList()
+        }
+        "SE"->if(name==SWEDISH_SCHOENOX_WSF)listOf(SWEDISH_SCHOENOX_GUIDE,SWEDISH_SCHOENOX_LIST) else if(name in swedishFoils)listOf(SWEDISH_FOIL_GUIDE) else emptyList()
+        "NO"->if(name==NORWEGIAN_MAPEI_MEMBRANE)listOf(NORWEGIAN_MAPEI_TG,NORWEGIAN_MAPEI_PDF,NORWEGIAN_MAPEI_FAQ)
+            else norwegianSystemForProduct(profile,name)?.let{listOf(it.source)}.orEmpty()
+        "GB"->listOf(BRITISH_WPC,BRITISH_WPC_GUIDE,BRITISH_WPC_TDS)
+        "FR"->listOf(FRENCH_WEBER_GUIDE,if(name==FRENCH_WEBER_FLOOR)FRENCH_WEBER_HYDRO else FRENCH_WEBER_PROTEC)
+        "PL"->listOf(POLISH_WEBER_GUIDE,when(name){POLISH_WEBER_LIQUID->POLISH_WEBER_822;polishWeberMinerals.first()->POLISH_WEBER_824;else->POLISH_WEBER_D3})
+        else->emptyList()
+    }
+    return urls.distinct().flatMap{url->profile.references.filter{it.url==url && it.kind=="manufacturer" && "waterproofing" in it.domains}}
+}
