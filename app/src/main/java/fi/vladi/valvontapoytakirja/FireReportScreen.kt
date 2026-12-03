@@ -293,39 +293,8 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                 CountryReportProfile(d.countryProfile,"fire",!busy && imports==0 && !planWorking){profile->update{changeFireCountry(it,profile)}}
                 ProPhotoCountChoice(d.photosPerPdfPage ?: 4, enabled = !busy && imports==0 && !planWorking){count->update{it.copy(photosPerPdfPage=count)}}
                 Text(l.getValue("warning"), style = MaterialTheme.typography.bodySmall)
-                val customers = remember(repository) { repository.listCustomers() }
-                val sites = remember(repository,d.customerId) { repository.listSites(d.customerId.takeIf { it.isNotBlank() }) }
-                val inspectors = remember(repository) { repository.listInspectors() }
-                val settings = remember(repository) { repository.loadSettings() }
-                FireChoice(l.getValue("customer"), d.customerText.substringBefore("\n"), customers.map { it.id to it.name }, !busy && imports == 0 && !planWorking) { id ->
-                    val p = customers.firstOrNull { it.id == id }
-                    update { old ->
-                        val next = listOfNotNull(p?.name,p?.businessId,p?.address).filter { it.isNotBlank() }.joinToString("\n")
-                        if (old.customerId == id) old.copy(customerText=next,values=old.values+("project/customer" to next))
-                        else withFirePages(old.copy(customerId = id, customerText = next, siteId = "", siteText = "",
-                            values = old.values + ("project/customer" to next) + ("project/site" to "")),
-                            old.planPages.filter { it.standalone })
-                    }
-                }
-                FireChoice(l.getValue("site"), d.siteText.substringBefore("\n"), sites.map { it.id to it.name }, !busy && imports == 0 && !planWorking) { id ->
-                    val p = sites.firstOrNull { it.id == id }
-                    update { old ->
-                        val next = listOfNotNull(p?.name,p?.address).filter { it.isNotBlank() }.joinToString("\n")
-                        withFirePages(old.copy(siteId = id, siteText = next, values = old.values + ("project/site" to next)),
-                            if (old.siteId == id) old.planPages else old.planPages.filter { it.standalone })
-                    }
-                }
-                FireChoice(l.getValue("inspector"), d.inspectorText.substringBefore("\n"), inspectors.map { it.id to it.name }, !busy) { id ->
-                    val p = inspectors.firstOrNull { it.id == id }
-                    update { old ->
-                        val next = listOfNotNull(p?.name,p?.certificateNumber,p?.phone,p?.email).filter { it.isNotBlank() }.joinToString("\n")
-                        old.copy(inspectorId = id, inspectorText = next, values = old.values + ("project/inspector" to next))
-                    }
-                }
-                if (d.values["project/inspector"].isNullOrBlank() && settings.inspectorName.isNotBlank()) {
-                    TextButton(enabled = !busy, onClick = {
-                        update { updateFireField(it,"project","inspector",settings.inspectorName) }
-                    }) { Text(l.getValue("inspector") + ": " + settings.inspectorName) }
+                ProPartiesCard(d,repository,language,!busy && imports==0 && !planWorking){transform->
+                    update{old->val next=transform(old);withFirePages(next,next.planPages)}
                 }
                 ReportPlanAttachments(d.siteId,d.id,d.planPages,root = "custom_reports", pins = firePins(d), onWorkingChange = { planWorking = it }) { pages ->
                     update { withFirePages(it,pages) }
@@ -363,7 +332,8 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                     }
                                 }
                                 // Filter before entering the inline Compose key block: avoid non-local return bytecode.
-                                for (f in section.fields.filterNot { fireFieldKey(it) == "rating" && d.values[it.id].isNullOrBlank() }) key(f.id) {
+                                for (f in section.fields.filterNot { (fireFieldKey(it) == "rating" && d.values[it.id].isNullOrBlank()) ||
+                                    (section.id == "project" && fireFieldKey(it) in proSharedPartyKeys) }) key(f.id) {
                                     val field = fireFieldKey(f)
                                     val label = if (field == "signature") common[33] else l[field] ?: f.label
                                     val value = d.values[f.id].orEmpty()

@@ -253,21 +253,8 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                 CountryReportProfile(d.countryProfile,"moisture",enabled){profile->update{changeMoistureCountry(it,profile)}}
                 ProPhotoCountChoice(d.photosPerPdfPage ?: 4, enabled = enabled){count->update{it.copy(photosPerPdfPage=count)}}
                 Text(l.getValue("warning"),style=MaterialTheme.typography.bodySmall)
-                val customers=remember(repository){repository.listCustomers()}
-                val sites=remember(repository,d.customerId){repository.listSites(d.customerId.takeIf{it.isNotBlank()})}
-                val inspectors=remember(repository){repository.listInspectors()}
-                MoistureChoice(l.getValue("customer"),d.customerText,customers.map{it.id to it.name},enabled){id->
-                    val p=customers.first{it.id==id};val v=listOf(p.name,p.businessId,p.address).filter{it.isNotBlank()}.joinToString("\n")
-                    update{old->if(old.customerId==id)old.copy(customerText=v,values=old.values+("project/customer" to v))
-                    else moistureWithPages(old.copy(customerId=id,customerText=v,siteId="",siteText="",values=old.values+mapOf("project/customer" to v,"project/site" to "")),old.planPages.filter{it.standalone})}
-                }
-                MoistureChoice(l.getValue("site"),d.siteText,sites.map{it.id to it.name},enabled){id->
-                    val p=sites.first{it.id==id};val v=listOf(p.name,p.address).filter{it.isNotBlank()}.joinToString("\n")
-                    update{old->moistureWithPages(old.copy(siteId=id,siteText=v,values=old.values+("project/site" to v)),if(old.siteId==id)old.planPages else old.planPages.filter{it.standalone})}
-                }
-                MoistureChoice(l.getValue("inspector"),d.inspectorText,inspectors.map{it.id to it.name},enabled){id->
-                    val p=inspectors.first{it.id==id};val v=listOf(p.name,p.phone,p.email).filter{it.isNotBlank()}.joinToString("\n")
-                    update{old->old.copy(inspectorId=id,inspectorText=v,values=old.values+mapOf("project/inspector" to v,"project/certificate" to p.certificateNumber))}
+                ProPartiesCard(d,repository,language,enabled){transform->
+                    update{old->val next=transform(old);moistureWithPages(next,next.planPages)}
                 }
                 fun change(s:String,k:String,v:String){
                     update{old->
@@ -281,7 +268,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                     }
                 }
                 OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={expanded=if(expanded=="project")"" else "project"}){Text(l.getValue("project"))}
-                if(expanded=="project")moistureProjectFields.filter{it!="signature"}.forEach{k->
+                if(expanded=="project")moistureProjectFields.filter{it!="signature" && it !in proSharedPartyKeys}.forEach{k->
                     val v=moistureValue(d,"project",k)
                     if(k=="purpose")MoistureChoice(l.getValue(k),l[v].orEmpty(),moisturePurposes.map{it to l.getValue(it)},enabled){change("project",k,it)}
                     else MoistureText(l.getValue(k),v,enabled,k){change("project",k,it)}

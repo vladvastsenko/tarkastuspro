@@ -170,6 +170,18 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
         }
         if (report.useSharedSettings && settings.headerText.isNotBlank()) line(settings.headerText)
         line(report.template.title,true)
+        if(fireReport || moistureReport){
+            val lang=report.pdfLanguage.ifBlank{fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context)}
+            val words=fireLabels(lang)
+            val captions=fi.vladi.valvontapoytakirja.pdf.PdfLabels(lang)
+            listOf(
+                words.getValue("customer") to proPartyValue(report,"customer"),
+                captions.text("Kohde") to report.values["project/site"].orEmpty().ifBlank{report.siteText},
+                proAddressLabel(lang) to proPartyValue(report,"address"),
+                words.getValue("installer") to proPartyValue(report,"installer"),
+                words.getValue("inspector") to proPartyValue(report,"inspector")
+            ).filter{it.second.isNotBlank()}.forEach{(label,value)->line(label,true);line(value)}
+        }
         if(fireReport || moistureReport)report.countryProfile?.let{profile->
             val language=report.pdfLanguage.ifBlank{fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context)}
             line(countryWords(language)[0],true)
@@ -181,7 +193,7 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
         for (s in report.template.sections) {
             val fields = s.fields.filter { f ->
                 val value = report.values[f.id] ?: f.defaultValue
-                when (f.kind) {
+                if((fireReport || moistureReport) && f.id.startsWith("project/") && f.id.substringAfter('/') in proSharedPartyKeys) false else when (f.kind) {
                     CustomKind.HEADING -> true
                     CustomKind.PHOTOS, CustomKind.SIGNATURE -> !report.attachments[f.id].isNullOrEmpty()
                     CustomKind.TABLE -> customRows(value,customColumns(f).size).any { row -> row.any { it.isNotBlank() } }

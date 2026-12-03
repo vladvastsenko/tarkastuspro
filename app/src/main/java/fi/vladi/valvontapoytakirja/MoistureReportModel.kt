@@ -113,7 +113,7 @@ internal fun moistureUpdate(d:CustomDocument,s:String,k:String,v:String):CustomD
 internal fun moistureRevise(before:CustomDocument,after:CustomDocument):CustomDocument {
     val contextChanged=before.countryProfile!=after.countryProfile || before.siteId!=after.siteId || before.customerId!=after.customerId ||
         before.inspectorId!=after.inspectorId ||
-        listOf("site","inspector","certificate","structure","thickness","dryDirection","purpose").any { moistureValue(before,"project",it)!=moistureValue(after,"project",it) }
+        listOf("site","address","customer","installer","inspector","certificate","structure","thickness","dryDirection","purpose").any { moistureValue(before,"project",it)!=moistureValue(after,"project",it) }
     val affected=moisturePoints(after).filter{p->contextChanged || before.planPages!=after.planPages ||
         moistureValue(before,p.id,"pin")!=moistureValue(after,p.id,"pin") || listOf("location","material").any{
         moistureValue(before,p.id,it)!=moistureValue(after,p.id,it)}}.flatMap{p->moistureReadings(after,p.id)}.map{moistureId(it.id,"reviewed")}.toSet()
