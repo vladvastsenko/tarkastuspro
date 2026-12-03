@@ -174,3 +174,5 @@ jobs:
 # Retry plan dialog UI test with explicit load state and diagnostic tags; final artifact remains test-gated.
 
 # 2026-12-03: signed Pro test build with unified editors, European reference data, PDF layouts and in-app preview regression tests.
+
+# 2026-12-03: signed Pro test build after scrolling editor, clean PDF and personal inspector signature corrections.
