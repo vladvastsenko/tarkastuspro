@@ -83,8 +83,8 @@ internal fun buildProCollectionPdf(context:Context,items:List<ProCollectionItem>
                 require(!missingFireEvidence(d)&&d.template.sections.any(::isFireEntry)){item.title+" · "+customLabels(language)[22]}
             }else{
                 validateMoistureReferences(d)
-                val issues=moistureExportIssues(d,language)
-                require(issues.isEmpty()){item.title+" · "+issues.joinToString("\n")}
+                // Incomplete moisture records are printable with the explicit unsigned status
+                // added by moistureProjection; never silently exclude them from a site package.
             }
             val projection=if(fire)firePdfProjection(d)else moistureProjection(d)
             val pins=if(fire)firePins(d)else moisturePins(d)

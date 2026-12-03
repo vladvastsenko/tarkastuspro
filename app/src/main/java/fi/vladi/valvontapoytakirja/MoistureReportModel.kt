@@ -273,12 +273,17 @@ internal fun moistureProjection(d:CustomDocument):CustomDocument {
         f.copy(label=when { f.kind==CustomKind.PHOTOS -> "$title · "+l.getValue(k); k=="scope" && s.id.startsWith("r-") -> l.getValue("limit"); k=="uncertainty" && s.id.startsWith("r-") && moistureValue(d,s.id,"method") in rbkMethods -> l.getValue(k)+" (% RH)"; k=="value" && s.id.startsWith("r-") && moistureValue(d,s.id,"method") in rbkMethods -> l.getValue("rbkFinal"); k in listOf("value","limit","uncertainty") && s.id.startsWith("r-") && moistureValue(d,s.id,"method") in listOf("carbide","hood","gravimetric") -> l.getValue(k)+" ("+(l[moistureValue(d,s.id,"unit")]?:moistureValue(d,s.id,"unit"))+")"; else -> l.getValue(k) })
     })
     val main=d.template.sections.single { it.id=="project" }
+    val issues=moistureExportIssues(d,d.pdfLanguage)
+    if(issues.isNotEmpty()){
+        sections+=CustomSection("incomplete-moisture","",listOf(CustomField(id="incomplete-moisture/status",kind=CustomKind.HEADING,
+            label=proIncompleteMoistureText(d.pdfLanguage)+"\n"+issues.joinToString("\n"))))
+    }
     sections+=project(main.copy(fields=main.fields.filter { moistureKey(it)!="signature" }),l.getValue("project"))
     for(p in moisturePoints(d)){
         val title=l.getValue("point")+" #"+moistureNumber(d,p.id)
         sections+=project(p,title)
         moistureReadings(d,p.id).forEachIndexed { index,r->
-            val comparison=moistureComparison(d,r.id)
+            val comparison=if(issues.isNotEmpty())"unknown" else moistureComparison(d,r.id)
             val method=moistureValue(d,r.id,"method")
             val unit=moistureValue(d,r.id,"unit")
             // Legacy methods retain their original export fields; only new methods use the new method-specific form.
@@ -373,7 +378,8 @@ internal fun moistureChartBounds(t:MoistureTrend):Pair<Double,Double>{
 internal fun moistureExportIssues(d:CustomDocument,lang:String):List<String>{
     val l=moistureLabels(lang)
     val issues=mutableListOf<String>()
-    for(k in listOf("site","inspector"))if(moistureValue(d,"project",k).isBlank())issues+=l.getValue(k)
+    if(proPartyValue(d,"site").isBlank() && proPartyValue(d,"address").isBlank())issues+=l.getValue("site")
+    if(proPartyValue(d,"inspector").isBlank())issues+=l.getValue("inspector")
     if(moistureValue(d,"project","purpose") !in moisturePurposes)issues+=l.getValue("purpose")
     if(runCatching{LocalDateTime.parse(moistureValue(d,"project","date"))}.isFailure)issues+=l.getValue("date")
     val thickness=moistureValue(d,"project","thickness")
@@ -471,4 +477,33 @@ internal fun moistureFieldVisible(key:String,method:String,unit:String):Boolean 
     "series","reference"->method !in rbkMethods
     "scale"->unit !in listOf("rh","cmPct","dryMassPct","rbkFinal")
     else->true
+}
+
+/** A printable incomplete record is not a signed or evaluated measurement report. */
+internal fun proIncompleteMoistureText(language:String):String=when(language.substringBefore('-')){
+    "fi"->"KESKENERÄINEN – ei allekirjoitusta eikä hyväksyntää. Täydennä puuttuvat tiedot."
+    "ru"->"НЕЗАВЕРШЁННЫЙ ОТЧЁТ — без подписи и подтверждения. Дополните недостающие данные."
+    "et"->"LÕPETAMATA ARUANNE – allkirja ja kinnitust ei ole. Täienda puuduvaid andmeid."
+    "sv"->"OFULLSTÄNDIG RAPPORT – utan underskrift och godkännande. Komplettera uppgifterna."
+    "nb"->"UFULLSTENDIG RAPPORT – uten signatur og godkjenning. Fyll ut manglende opplysninger."
+    "da"->"UFULDSTÆNDIG RAPPORT – uden underskrift og godkendelse. Udfyld manglende oplysninger."
+    "lv"->"NEPABEIGTS PĀRSKATS – bez paraksta un apstiprinājuma. Papildiniet datus."
+    "lt"->"NEBAIGTA ATASKAITA – be parašo ir patvirtinimo. Papildykite duomenis."
+    "fr"->"RAPPORT INCOMPLET – sans signature ni validation. Complétez les données."
+    "es"->"INFORME INCOMPLETO – sin firma ni aprobación. Complete los datos."
+    "it"->"RAPPORTO INCOMPLETO – senza firma né approvazione. Completare i dati."
+    "de"->"UNVOLLSTÄNDIGER BERICHT – ohne Unterschrift und Freigabe. Daten ergänzen."
+    "pl"->"NIEKOMPLETNY RAPORT – bez podpisu i zatwierdzenia. Uzupełnij dane."
+    "pt"->"RELATÓRIO INCOMPLETO – sem assinatura nem aprovação. Complete os dados."
+    "cs"->"NEÚPLNÝ PROTOKOL – bez podpisu a schválení. Doplňte údaje."
+    "ro"->"RAPORT INCOMPLET – fără semnătură și aprobare. Completați datele."
+    "hu"->"HIÁNYOS JELENTÉS – aláírás és jóváhagyás nélkül. Pótolja az adatokat."
+    "el"->"ΕΛΛΙΠΗΣ ΕΚΘΕΣΗ – χωρίς υπογραφή και έγκριση. Συμπληρώστε τα στοιχεία."
+    "sk"->"NEÚPLNÝ PROTOKOL – bez podpisu a schválenia. Doplňte údaje."
+    "bg"->"НЕПЪЛЕН ДОКЛАД – без подпис и одобрение. Допълнете данните."
+    "hr"->"NEPOTPUNO IZVJEŠĆE – bez potpisa i odobrenja. Dopunite podatke."
+    "sl"->"NEPOPOLNO POROČILO – brez podpisa in odobritve. Dopolnite podatke."
+    "uk"->"НЕЗАВЕРШЕНИЙ ЗВІТ – без підпису й підтвердження. Доповніть дані."
+    "is"->"ÓFULLGERÐ SKÝRSLA – án undirskriftar og samþykkis. Bættu við upplýsingum."
+    else->"INCOMPLETE REPORT – unsigned and not approved. Complete the missing data."
 }

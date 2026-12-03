@@ -354,8 +354,9 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
             val identity=proReportInspector(report,settings,inspectors)
             val legacyName=report.attachments["project/signature"].orEmpty().firstOrNull()
             val legacyPath=legacyName?.let{store.image(it).absolutePath}
-            val signaturePath=legacyPath?:identity.imagePath
-            val strokes=if(legacyPath!=null)emptyList()else identity.strokes
+            val incomplete=moistureReport && report.template.sections.any{it.id=="incomplete-moisture"}
+            val signaturePath=if(incomplete)"" else legacyPath?:identity.imagePath
+            val strokes=if(incomplete || legacyPath!=null)emptyList()else identity.strokes
             val date=report.values["project/date"].orEmpty()
             if(identity.details.isNotBlank() || date.isNotBlank() || signaturePath.isNotBlank() || strokes.isNotEmpty()){
                 val captions=fi.vladi.valvontapoytakirja.pdf.PdfLabels(lang)

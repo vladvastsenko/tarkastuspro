@@ -70,6 +70,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
     var deleteSection by remember { mutableStateOf<String?>(null) }
     var deleteReading by remember { mutableStateOf<String?>(null) }
     var pendingReference by remember { mutableStateOf<Pair<String,MoistureLimitReference>?>(null) }
+    var incompleteExport by remember { mutableStateOf<List<String>?>(null) }
     val scope = rememberCoroutineScope()
     val writer = remember { Mutex() }
     val lastWritten = remember { java.util.concurrent.atomic.AtomicReference<CustomDocument?>(null) }
@@ -121,11 +122,12 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
         onDispose { owner?.lifecycle?.removeObserver(observer) }
     }
     fun open(value: CustomDocument) {
-        editorId = value.id
+        val configured=withProDefaultInspector(value,repository.loadSettings(),repository.listInspectors().singleOrNull())
+        editorId = configured.id
         expanded = "project"
         reading = ""
         pointSearch = ""
-        draft = value
+        draft = configured
         message = ""
     }
     fun create() {
@@ -155,12 +157,12 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
             finally { busy = false }
         }
     }
-    fun save(export: Boolean, preview: Boolean = false) {
+    fun save(export: Boolean, preview: Boolean = false, confirmedIncomplete: Boolean = false) {
         if (busy || imports > 0 || planWorking) return
         val value = draft ?: return
-        if(export) {
+        if(export && !confirmedIncomplete) {
             val issues=moistureExportIssues(value,language)
-            if(issues.isNotEmpty()){message=issues.joinToString("\n");return}
+            if(issues.isNotEmpty()){incompleteExport=issues;return}
         }
         busy = true
         pdfBusy = export || preview
@@ -180,19 +182,36 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                         exportCustomPdf(context,store,moistureProjection(value),"kosteusraportti_",moisturePins(value),includeSharedIdentity=false,moistureCharts=charts)
                     }
                     message = common[23]
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/pdf")
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                    val intent=Intent(Intent.ACTION_SEND).apply{
+                        type="application/pdf"
+                        putExtra(Intent.EXTRA_STREAM,uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
+                    context.startActivity(Intent.createChooser(intent,context.getString(R.string.share_report)))
                 } else message = common[23]
             } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-            catch (_: Exception) { message = if (export || preview) fi.vladi.tarkastuspoytakirja.pdfProgressText(language).error else common[24] }
+            catch (error: Exception) {
+                android.util.Log.e("MoistureReport","PDF or report save failed",error)
+                message = if (export || preview) fi.vladi.tarkastuspoytakirja.pdfProgressText(language).error else common[24]
+                if(export)android.widget.Toast.makeText(context,message,android.widget.Toast.LENGTH_LONG).show()
+            }
             finally { busy = false; pdfBusy = false }
         }
     }
     BackHandler { if (!pdfBusy) close() }
     if (pdfBusy) fi.vladi.tarkastuspoytakirja.PdfProgressDialog()
     previewFile?.let{file->ProPdfPreviewDialog(file){previewFile=null}}
+    incompleteExport?.let{issues->
+        AlertDialog(onDismissRequest={incompleteExport=null},
+            title={Text(moistureLabels(language).getValue("invalid"))},
+            text={Column(Modifier.heightIn(max=300.dp).verticalScroll(rememberScrollState())){
+                Text(proIncompleteMoistureText(language))
+                Spacer(Modifier.height(8.dp))
+                issues.forEach{Text(it)}
+            }},
+            confirmButton={TextButton(onClick={incompleteExport=null;save(true,confirmedIncomplete=true)}){Text(stringResource(R.string.ui_create_pdf))}},
+            dismissButton={TextButton(onClick={incompleteExport=null}){Text(common[16])}})
+    }
     deleteReading?.let { id ->
         AlertDialog(onDismissRequest={deleteReading=null},title={Text(common[17])},text={Text(l.getValue("reading"))},
             confirmButton={TextButton(onClick={update{deleteMoistureReading(it,id)};reading="";deleteReading=null}){Text(common[17])}},
