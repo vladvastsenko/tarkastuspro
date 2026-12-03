@@ -21,6 +21,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.geometry.Offset
 import fi.vladi.tarkastuspoytakirja.AppLanguage
 import fi.vladi.tarkastuspoytakirja.pdfProgressText
@@ -66,17 +67,20 @@ internal fun ProPdfPreviewDialog(file:File,onClose:()->Unit){
     DisposableEffect(bitmap){onDispose{bitmap?.recycle()}}
     LaunchedEffect(file,index){
         loading=true;failed=false
+        var decoded:ProPreviewPage?=null
         try{
-            current=withContext(Dispatchers.IO){readProPreviewPage(file,index)}
+            withContext(Dispatchers.IO){decoded=readProPreviewPage(file,index)}
+            current=decoded
+            decoded=null
         }catch(cancelled:CancellationException){throw cancelled}
         catch(error:Exception){current=null;failed=true}
-        finally{loading=false}
+        finally{decoded?.bitmap?.recycle();loading=false}
     }
     Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false)){
         Surface(Modifier.fillMaxSize()){
             Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-                    OutlinedButton(onClick=onClose){Text(stringResource(R.string.ui_back))}
+                    OutlinedButton(onClick=onClose,modifier=Modifier.testTag("pro-preview-close")){Text(stringResource(R.string.ui_back))}
                     Spacer(Modifier.weight(1f))
                     Text(stringResource(R.string.ui_preview_pdf),style=MaterialTheme.typography.titleMedium)
                 }
@@ -84,7 +88,7 @@ internal fun ProPdfPreviewDialog(file:File,onClose:()->Unit){
                     if(loading)CircularProgressIndicator()
                     else if(failed)Text(pdfProgressText(language).error,color=MaterialTheme.colorScheme.error)
                     else current?.let{page->
-                        BoxWithConstraints(Modifier.fillMaxSize().pointerInput(file,index){
+                        Box(Modifier.fillMaxSize().pointerInput(file,index){
                             detectTransformGestures{_,movement,factor,_->
                                 val next=(zoom*factor).coerceIn(1f,4f)
                                 zoom=next
@@ -94,15 +98,15 @@ internal fun ProPdfPreviewDialog(file:File,onClose:()->Unit){
                             }
                         }){
                             Image(page.bitmap.asImageBitmap(),contentDescription="${page.index+1} / ${page.count}",
-                                modifier=Modifier.fillMaxSize().graphicsLayer{scaleX=zoom;scaleY=zoom;translationX=pan.x;translationY=pan.y},
+                                modifier=Modifier.fillMaxSize().testTag("pro-preview-page").graphicsLayer{scaleX=zoom;scaleY=zoom;translationX=pan.x;translationY=pan.y},
                                 contentScale=ContentScale.Fit)
                         }
                     }
                 }
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
-                    OutlinedButton(onClick={index--},enabled=!loading && index>0){Text("‹")}
+                    OutlinedButton(onClick={index--},enabled=!loading && index>0,modifier=Modifier.testTag("pro-preview-previous")){Text("‹")}
                     Text(current?.let{"${it.index+1} / ${it.count}"}.orEmpty())
-                    OutlinedButton(onClick={index++},enabled=!loading && current?.let{it.index+1<it.count}==true){Text("›")}
+                    OutlinedButton(onClick={index++},enabled=!loading && current?.let{it.index+1<it.count}==true,modifier=Modifier.testTag("pro-preview-next")){Text("›")}
                 }
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center){
                     TextButton(onClick={zoom=(zoom-0.5f).coerceAtLeast(1f);pan=Offset.Zero},enabled=!loading&&zoom>1f){Text("−")}

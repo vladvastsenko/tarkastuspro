@@ -73,8 +73,15 @@ class CustomPdfExportTest {
         val items=listOf(ProCollectionItem("v:"+v.id,"Waterproofing",v.inspectionDate,"Test customer","Test site",key,valvonta=v),
             ProCollectionItem("f:"+fire.id,"Fire",fire.values["project/date"].orEmpty(),"Test customer","Test site",key,custom=fire),
             ProCollectionItem("m:"+moisture.id,"Moisture",moisture.values["project/date"].orEmpty(),"Test customer","Test site",key,custom=moisture))
+        val prefs=context.getSharedPreferences("pdf_creation_counter",android.content.Context.MODE_PRIVATE)
+        val before=prefs.getLong("saved_pdfs_since_ad_v2",0L)
         val file=buildProCollectionPdf(context,items,"en")
         try {
+            val first=readProPreviewPage(file,0)
+            try{assertEquals(expected,first.count);assertEquals(0,first.index)}finally{first.bitmap.recycle()}
+            val last=readProPreviewPage(file,expected-1)
+            try{assertEquals(expected-1,last.index)}finally{last.bitmap.recycle()}
+            assertEquals(before,prefs.getLong("saved_pdfs_since_ad_v2",0L))
             android.os.ParcelFileDescriptor.open(file,android.os.ParcelFileDescriptor.MODE_READ_ONLY).use{fd->
                 android.graphics.pdf.PdfRenderer(fd).use{renderer->assertEquals(expected,renderer.pageCount)}
             }
@@ -98,5 +105,34 @@ class CustomPdfExportTest {
         val count=render(null)
         assertTrue(count>=2)
         assertEquals(count,render(count))
+    }
+
+    @Test fun allThreePreviewFilesArePrivateAndDoNotCountAsExports(){
+        val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs=context.getSharedPreferences("pdf_creation_counter",android.content.Context.MODE_PRIVATE)
+        val before=prefs.getLong("saved_pdfs_since_ad_v2",0L)
+        val store=CustomStore(context)
+        val settings=ReportRepository(context).loadSettings()
+        val fire=newFireDocument("en").copy(countryProfile=newCountrySnapshot("SE","fire"))
+        val moisture=newMoisture("en").copy(countryProfile=newCountrySnapshot("EE","moisture"))
+        val wet=fi.vladi.valvontapoytakirja.model.InspectionReport(pdfLanguage="en",countryProfile=newCountrySnapshot("EE","waterproofing"))
+        val creators=listOf<()->java.io.File>(
+            {fi.vladi.valvontapoytakirja.pdf.ReportPdfGenerator.generate(context,wet,settings,preview=true)},
+            {generateCustomPdfFile(context,store,firePdfProjection(fire),"palokatkopoytakirja_",firePins(fire),includeSharedIdentity=false)},
+            {generateCustomPdfFile(context,store,moistureProjection(moisture),"kosteusraportti_",moisturePins(moisture),includeSharedIdentity=false)}
+        )
+        for(create in creators){
+            val file=create()
+            try{
+                assertEquals(context.cacheDir.canonicalFile,file.parentFile?.canonicalFile)
+                assertTrue(file.length()>0L)
+                val first=readProPreviewPage(file,0)
+                val count=first.count
+                try{assertEquals(0,first.index);assertTrue(count>0)}finally{first.bitmap.recycle()}
+                val last=readProPreviewPage(file,count-1)
+                try{assertEquals(count-1,last.index);assertEquals(count,last.count)}finally{last.bitmap.recycle()}
+            }finally{file.delete()}
+        }
+        assertEquals(before,prefs.getLong("saved_pdfs_since_ad_v2",0L))
     }
 }

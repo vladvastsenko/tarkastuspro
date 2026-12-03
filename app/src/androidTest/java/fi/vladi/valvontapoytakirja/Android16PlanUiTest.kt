@@ -97,4 +97,35 @@ class Android16PlanUiTest {
             else prefs.edit().remove("ui_language").commit()
         }
     }
+
+    @Test fun previewNavigatesPagesAndDeletesPrivateFileOnClose(){
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val file=java.io.File.createTempFile("pro-preview-test-", ".pdf", context.cacheDir)
+        val document=android.graphics.pdf.PdfDocument()
+        try{
+            for(i in 1..2){
+                val page=document.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(595,842,i).create())
+                page.canvas.drawText("Page "+i,40f,40f,android.graphics.Paint())
+                document.finishPage(page)
+            }
+            file.outputStream().use{document.writeTo(it)}
+        }finally{document.close()}
+        val opened=mutableStateOf(true)
+        try{
+            compose.setContent{MaterialTheme{if(opened.value)ProPdfPreviewDialog(file){opened.value=false}}}
+            fun awaitPage(label:String){
+                compose.waitUntil(60_000){
+                    compose.onAllNodesWithContentDescription(label,useUnmergedTree=true).fetchSemanticsNodes().isNotEmpty()
+                }
+            }
+            awaitPage("1 / 2")
+            compose.onNodeWithTag("pro-preview-next",useUnmergedTree=true).performClick()
+            awaitPage("2 / 2")
+            compose.onNodeWithTag("pro-preview-next",useUnmergedTree=true).assertIsNotEnabled()
+            compose.onNodeWithTag("pro-preview-previous",useUnmergedTree=true).performClick()
+            awaitPage("1 / 2")
+            compose.onNodeWithTag("pro-preview-close",useUnmergedTree=true).performClick()
+            compose.waitUntil(30_000){!file.exists()}
+        }finally{file.delete()}
+    }
 }
