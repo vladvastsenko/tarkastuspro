@@ -141,3 +141,5 @@ jobs:
             app/build/outputs/apk/debug/*.cert.txt
             app/build/outputs/apk/debug/*.sha256
           if-no-files-found: error
+
+# 2026-12-03: request signed developer APK for country profile 2026-12-03.7.
