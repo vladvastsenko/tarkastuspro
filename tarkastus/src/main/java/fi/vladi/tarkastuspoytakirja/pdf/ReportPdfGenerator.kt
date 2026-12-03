@@ -24,7 +24,7 @@ import java.io.File
 import java.io.FileOutputStream
 
 object ReportPdfGenerator {
-    fun generate(context: Context, report: InspectionReport, settings: AppSettings = AppSettings()): File {
+    fun generate(context: Context, report: InspectionReport, settings: AppSettings = AppSettings(),preview:Boolean=false): File {
         val selectedLanguage = report.pdfLanguage.ifBlank { fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context) }
         val firstPass = render(context, report, settings, totalPages = null, language = selectedLanguage)
         val totalPages = firstPass.second
@@ -32,30 +32,42 @@ object ReportPdfGenerator {
 
         val finalPass = render(context, report, settings, totalPages, language = selectedLanguage)
         val exportDirectory = File(context.cacheDir, "exports").apply { mkdirs() }
-        val output = File(exportDirectory, PdfFileNames.name(selectedLanguage, fi.vladi.tarkastuspoytakirja.model.ReportTypes.title(report, selectedLanguage), report.siteAddress))
+        val output = if(preview)File.createTempFile("free-preview-", ".pdf", context.cacheDir)else File(exportDirectory, PdfFileNames.name(selectedLanguage, fi.vladi.tarkastuspoytakirja.model.ReportTypes.title(report, selectedLanguage), report.siteAddress))
         try {
             FileOutputStream(output).use { finalPass.first.writeTo(it) }
-        } finally {
+        }catch(error:Throwable){if(preview)output.delete();throw error}
+        finally {
             finalPass.first.close()
         }
         return output
     }
 
-    private fun render(context: Context, report: InspectionReport, settings: AppSettings, totalPages: Int?, language: String): Pair<PdfDocument, Int> {
-        val document = PdfDocument()
+    fun collectionPageCount(context:Context,report:InspectionReport,settings:AppSettings):Int{
+        val (doc,count)=render(context,report,settings,null,report.pdfLanguage.ifBlank{fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context)})
+        doc.close();return count
+    }
+    fun appendCollectionPages(context:Context,report:InspectionReport,settings:AppSettings,document:PdfDocument,offset:Int,localTotal:Int,total:Int):Int =
+        render(context,report,settings,total,report.pdfLanguage.ifBlank{fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context)},document,offset,localTotal).second
+    private fun render(context: Context, report: InspectionReport, settings: AppSettings, totalPages: Int?, language: String,
+        document:PdfDocument=PdfDocument(),pageOffset:Int=0,localTotal:Int?=totalPages): Pair<PdfDocument, Int> {
         val freeform = report.reportType == "freeform"
         val logoPath = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.logoPath else report.logoPath.ifBlank { settings.logoPath }
         val headerText = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.headerText else report.headerText.ifBlank { settings.headerText }
         val footerText = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.footerText else report.footerText.ifBlank { settings.footerText }
-        val writer = PdfWriter(document, logoPath, headerText, footerText, totalPages, language)
+        val writer = PdfWriter(document, logoPath, headerText, footerText, totalPages, language,pageOffset,localTotal,report.photosPerPdfPage.takeIf{freeform})
         writer.title(fi.vladi.tarkastuspoytakirja.model.ReportTypes.title(report, language))
+        if(freeform && report.countryCode.isNotBlank()){
+            val country=java.util.Locale.Builder().setRegion(report.countryCode).build().getDisplayCountry(java.util.Locale.forLanguageTag(language))
+            writer.labeledField("","$country (${report.countryCode})")
+        }
         if (report.reportType != "freeform" || report.useSharedSettings) {
         if (report.customerName.isNotBlank()) writer.labeledField("Tilaaja", report.customerName)
         if (report.customerBusinessId.isNotBlank()) writer.labeledField("Y-tunnus", report.customerBusinessId)
         if (report.customerAddress.isNotBlank() || report.customerPostalCode.isNotBlank() || report.customerCity.isNotBlank()) {
             writer.labeledField("Tilaajan osoite", listOf(report.customerAddress, report.customerPostalCode, report.customerCity).filter { it.isNotBlank() }.joinToString(", "))
         }
-        writer.labeledField("Kohde", listOf(report.siteName, report.siteAddress).filter { it.isNotBlank() }.joinToString(" – "))
+        writer.labeledField("Kohde", listOf(report.siteName, report.siteAddress).filter { it.isNotBlank() }.distinct().joinToString(" – "))
+        if(freeform && report.installer.isNotBlank())writer.labeledField("Urakoitsija",report.installer)
         writer.labeledField("Yhteyshenkilö", report.clientOrRepresentative)
         writer.labeledField("Tilaajan puhelinnumero", report.clientPhone)
         writer.labeledField("Tilaajan sähköposti", report.clientEmail)
@@ -151,7 +163,10 @@ object ReportPdfGenerator {
         private val headerText: String,
         private val footerText: String,
         private val totalPages: Int?,
-        private val language: String
+        private val language: String,
+        private val pageOffset:Int=0,
+        private val localTotal:Int?=null,
+        private val photoCount:Int?=null
     ) {
         private val labels = PdfLabels(language)
         val pageCount: Int get() = pageNumber
@@ -185,7 +200,7 @@ object ReportPdfGenerator {
 
         private fun startPage(): PdfDocument.Page {
             pageNumber++
-            val info = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create()
+            val info = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageOffset+pageNumber).create()
             val newPage = document.startPage(info)
             y = 42f
             if (headerText.isNotBlank()) {
@@ -228,13 +243,13 @@ object ReportPdfGenerator {
                     strokeWidth = 0.6f
                 }
             )
-            if (footerText.isNotBlank()) {
+            if (footerText.isNotBlank() && (localTotal==null || pageNumber==localTotal)) {
                 val lines = wrapCaption(footerText, footerPaint, pageWidth - margin * 2 - 70f).take(2)
                 lines.forEachIndexed { index, line ->
                     page.canvas.drawText(line, margin, pageHeight - 18f + index * 10f, footerPaint)
                 }
             }
-            val pageLabel = "$pageNumber/${totalPages ?: pageNumber}"
+            val pageLabel = "${pageOffset+pageNumber}/${totalPages ?: pageNumber}"
             page.canvas.drawText(
                 pageLabel,
                 pageWidth - margin - footerPaint.measureText(pageLabel),
@@ -319,7 +334,15 @@ object ReportPdfGenerator {
             labeledField(FollowUpLabels.text("due", language), FollowUpLabels.date(observation.remediationDeadline))
             labeledField(FollowUpLabels.text("recheck", language), FollowUpLabels.date(observation.reinspectionDate))
             }
-            if (observation.photos.isNotEmpty()) {
+            if(freeform && photoCount in fi.vladi.tarkastuspoytakirja.model.PdfPhotoLayout.choices && observation.photos.isNotEmpty()){
+                val layout=fi.vladi.tarkastuspoytakirja.model.PdfPhotoLayout.forCount(requireNotNull(photoCount))
+                observation.photos.chunked(layout.capacity).forEach{batch->
+                    nextPage()
+                    val cellHeight=(pageHeight-45f-y-10f-8f*(layout.rows-1))/layout.rows
+                    drawPhotoGrid(batch,cellHeight,layout.columns)
+                }
+                nextPage()
+            }else if (observation.photos.isNotEmpty()) {
                 // Keep a clear three-line separation between the location/details and photos.
                 spacer(42f)
                 val grouped = observation.photos.groupBy { PhotoCategories.normalize(it.category) }

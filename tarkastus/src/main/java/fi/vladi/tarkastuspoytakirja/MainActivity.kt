@@ -123,7 +123,11 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun TarkastusApp(onManagement: (() -> Unit)? = null, homeFooter: @Composable () -> Unit = {}, onValvonta: (() -> Unit)? = null) {
+fun TarkastusApp(onManagement: (() -> Unit)? = null, homeFooter: @Composable () -> Unit = {}, onValvonta: (() -> Unit)? = null,
+    freeformOnly:Boolean=false,onExit:(()->Unit)?=null,defaultCountryCode:String="",
+    countryControl:(@Composable (String,(String)->Unit)->Unit)?=null,
+    photoControl:(@Composable (Int,(Int)->Unit)->Unit)?=null,
+    previewContent:(@Composable (File,()->Unit)->Unit)?=null) {
     val context = LocalContext.current
     val repository = remember { ReportRepository(context) }
     LaunchedEffect(repository) {
@@ -143,6 +147,10 @@ fun TarkastusApp(onManagement: (() -> Unit)? = null, homeFooter: @Composable () 
     var pendingSaveJob by remember { mutableStateOf<Job?>(null) }
     var pendingGalleryJob by remember { mutableStateOf<Job?>(null) }
     var pendingSettingsSaveJob by remember { mutableStateOf<Job?>(null) }
+    var pdfBusy by remember { mutableStateOf(false) }
+    var previewFile by remember { mutableStateOf<File?>(null) }
+    if(pdfBusy)PdfProgressDialog()
+    previewFile?.let{file->previewContent?.invoke(file){previewFile=null}}
 
     fun saveReport(report: InspectionReport) {
         val isNewReport = currentReport == null
@@ -229,14 +237,15 @@ fun TarkastusApp(onManagement: (() -> Unit)? = null, homeFooter: @Composable () 
 
     if (active == null) {
         HomeScreen(
-            reports = reports,
-            templates = templates,
+            reports = reports.filter{!freeformOnly || it.reportType=="freeform"},
+            templates = templates.filter{!freeformOnly || it.reportType=="freeform"},
             onCreateFromTemplate = { template ->
                 saveReport(applySettingsSnapshot(template.copy(
                     id = java.util.UUID.randomUUID().toString(),
                     createdAt = LocalDate.now().toString(),
                     templateName = "",
                     planPages = emptyList(),
+                    countryCode=if(freeformOnly)defaultCountryCode else template.countryCode,
                     checklist = template.checklist.map { it.copy(result = "") },
                     measurements = template.measurements.map { it.asTemplate() },
                     observations = if (template.observations.isEmpty()) listOf(InspectionObservation())
@@ -246,21 +255,24 @@ fun TarkastusApp(onManagement: (() -> Unit)? = null, homeFooter: @Composable () 
             onCreate = { type ->
                 saveReport(applySettingsSnapshot(InspectionReport(
                     reportType = type,
+                    countryCode=if(freeformOnly)defaultCountryCode else "",
+                    photosPerPdfPage=if(freeformOnly)4 else null,
                     customFields = if (type == "freeform") listOf(CustomReportField()) else emptyList(),
                     customFieldsTitle = if (type == "freeform") "" else "OMAT LISÄKENTÄT",
                     inspectionDate = LocalDate.now().toString(),
                     observations = listOf(InspectionObservation())
                 )))
             },
-            onOpen = { currentReport = it },
+            onOpen = { currentReport = if(freeformOnly && !it.useSharedSettings)applySettingsSnapshot(it.copy(useSharedSettings=true)) else it },
             onDelete = { report ->
                 repository.deleteReport(report.id)
                 reports = repository.listReports()
             },
-            onBackToDocumentSelection = { (context as? Activity)?.finish() },
+            onBackToDocumentSelection = { if(onExit!=null)onExit() else (context as? Activity)?.finish() },
             onManagement = onManagement,
             homeFooter = homeFooter,
-            onValvonta = onValvonta
+            onValvonta = onValvonta,
+            freeformOnly=freeformOnly
         )
     } else {
         EditorScreen(
@@ -269,6 +281,10 @@ fun TarkastusApp(onManagement: (() -> Unit)? = null, homeFooter: @Composable () 
             customers = customers,
             sites = sites,
             onChange = ::saveReport,
+            freeformOnly=freeformOnly,
+            countryControl=countryControl,
+            photoControl=photoControl,
+            pdfBusy=pdfBusy,
             onBack = {
                 coroutineScope.launch {
                     pendingGalleryJob?.join()
@@ -297,54 +313,47 @@ fun TarkastusApp(onManagement: (() -> Unit)? = null, homeFooter: @Composable () 
                 }
             },
             onPreview = {
-                coroutineScope.launch {
-                    pendingGalleryJob?.join()
-                    val latest = currentReport ?: active
-                    val pdf = withContext(Dispatchers.IO) {
-                        ReportPdfGenerator.generate(context, latest, appSettings)
-                    }
-                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", pdf)
-                    val viewIntent = Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(uri, "application/pdf")
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                    try {
-                        context.startActivity(viewIntent)
-                    } catch (_: android.content.ActivityNotFoundException) {
-                        android.widget.Toast.makeText(context, context.getString(R.string.ui_preview_unavailable), android.widget.Toast.LENGTH_LONG).show()
+                if(!pdfBusy){
+                    pdfBusy=true
+                    coroutineScope.launch{
+                        try{
+                            pendingGalleryJob?.join()
+                            val latest=currentReport?:active
+                            val pdf=withContext(Dispatchers.IO){ReportPdfGenerator.generate(context,latest,appSettings,preview=previewContent!=null)}
+                            if(previewContent!=null)previewFile=pdf
+                            else{
+                                val uri=FileProvider.getUriForFile(context,"${context.packageName}.fileprovider",pdf)
+                                context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                            }
+                        }catch(cancelled:kotlinx.coroutines.CancellationException){throw cancelled}
+                        catch(error:Exception){android.util.Log.e("FreeReport","PDF preview failed",error);android.widget.Toast.makeText(context,pdfProgressText(AppLanguage.selected(context)).error,android.widget.Toast.LENGTH_LONG).show()}
+                        finally{pdfBusy=false}
                     }
                 }
             },
             onExport = {
-                coroutineScope.launch {
-                    pendingGalleryJob?.join()
-                    pendingSaveJob?.cancel()
-                    val latest = currentReport ?: active
-                    withContext(Dispatchers.IO) { repository.save(latest) }
-                    val pdf = withContext(Dispatchers.IO) {
-                        ReportPdfGenerator.generate(context, latest, appSettings)
+                if(!pdfBusy){
+                    pdfBusy=true
+                    coroutineScope.launch{
+                        try{
+                            pendingGalleryJob?.join()
+                            pendingSaveJob?.cancelAndJoin()
+                            val latest=currentReport?:active
+                            val uri=withContext(Dispatchers.IO){
+                                repository.save(latest)
+                                val file=ReportPdfGenerator.generate(context,latest,appSettings)
+                                val archived=checkNotNull(SharedDocumentsArchive.archiveFile(context,file,
+                                    if(freeformOnly)"Raportit/PDF/Vapaamuotoinen" else "Raportit/PDF/Tarkastuspoytakirja",file.name,"application/pdf"))
+                                fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess(context)
+                                archived
+                            }
+                            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply{
+                                type="application/pdf";putExtra(Intent.EXTRA_STREAM,uri);addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            },context.getString(R.string.share_report)))
+                        }catch(cancelled:kotlinx.coroutines.CancellationException){throw cancelled}
+                        catch(error:Exception){android.util.Log.e("FreeReport","PDF export failed",error);android.widget.Toast.makeText(context,pdfProgressText(AppLanguage.selected(context)).error,android.widget.Toast.LENGTH_LONG).show()}
+                        finally{pdfBusy=false}
                     }
-                    val archived = withContext(Dispatchers.IO) {
-                        SharedDocumentsArchive.archiveFile(
-                            context,
-                            pdf,
-                            "Raportit/PDF/Tarkastuspoytakirja",
-                            pdf.name,
-                            "application/pdf"
-                        ).also { if (it != null && pdf.isFile && pdf.length() > 0L) {
-                            fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess(context)
-                        } }
-                    }
-                    if (archived == null) android.widget.Toast.makeText(context,
-                        fi.vladi.tarkastuspoytakirja.storage.pdfArchiveFailureMessage(context),
-                        android.widget.Toast.LENGTH_LONG).show()
-                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", pdf)
-                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                        type = "application/pdf"
-                        putExtra(Intent.EXTRA_STREAM, uri)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                    context.startActivity(Intent.createChooser(sendIntent, context.getString(R.string.share_report)))
                 }
             },
             onDeletePhoto = { observationId, photo ->
@@ -380,7 +389,8 @@ private fun HomeScreen(
     onBackToDocumentSelection: () -> Unit,
     onManagement: (() -> Unit)? = null,
     homeFooter: @Composable () -> Unit = {},
-    onValvonta: (() -> Unit)? = null
+    onValvonta: (() -> Unit)? = null,
+    freeformOnly:Boolean=false
 ) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -392,8 +402,8 @@ private fun HomeScreen(
                 TextButton(onClick = onManagement) { Text("⚙", style = MaterialTheme.typography.headlineMedium) }
             }
         } else {
-        Text(stringResource(R.string.report_title_localized), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text(stringResource(R.string.loc3_general_intro))
+        Text(if(freeformOnly)ReportTypes.title("freeform",AppLanguage.selected(LocalContext.current))else stringResource(R.string.report_title_localized), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        if(!freeformOnly)Text(stringResource(R.string.loc3_general_intro))
         OutlinedButton(onClick = onBackToDocumentSelection) { Text(stringResource(R.string.ui_back_reports)) }
         }
         var typeMenu by remember { mutableStateOf(false) }
@@ -403,7 +413,8 @@ private fun HomeScreen(
                 Text(ReportTypes.title("waterproofing", language))
             }
         }
-        Box {
+        if(freeformOnly)Button(onClick={onCreate("freeform")},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ui_new_report))}
+        else Box {
             Button(onClick = { typeMenu = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.ui_new_report) + " ▾")
             }
@@ -469,7 +480,11 @@ private fun EditorScreen(
     onExport: () -> Unit,
     onPreview: () -> Unit,
     onDeletePhoto: (String, ReportPhoto) -> Unit,
-    onDeleteObservation: (InspectionObservation) -> Unit
+    onDeleteObservation: (InspectionObservation) -> Unit,
+    freeformOnly:Boolean=false,
+    countryControl:(@Composable (String,(String)->Unit)->Unit)?=null,
+    photoControl:(@Composable (Int,(Int)->Unit)->Unit)?=null,
+    pdfBusy:Boolean=false
 ) {
     val planNavigationScope = rememberCoroutineScope()
     val observationRequesters = remember(report.id, report.observations.map { it.id }) {
@@ -549,7 +564,7 @@ private fun EditorScreen(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onBack) { Text(stringResource(R.string.ui_back)) }
             Spacer(Modifier.weight(1f))
-            Button(onClick = onExport) { Text(stringResource(R.string.ui_create_pdf)) }
+            Button(onClick = onExport,enabled=!pdfBusy) { Text(stringResource(R.string.ui_create_pdf)) }
         }
         Text(ReportTypes.title(report, reportLanguage), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Field(stringResource(R.string.pro_document_title), report.documentTitle) {
@@ -558,7 +573,11 @@ private fun EditorScreen(
         Text(stringResource(R.string.loc_fill), style = MaterialTheme.typography.bodySmall)
 
         val freeform = report.reportType == "freeform"
-        if (freeform) {
+        if(freeformOnly){
+            countryControl?.invoke(report.countryCode){onChange(report.copy(countryCode=it))}
+            photoControl?.invoke(report.photosPerPdfPage?:4){onChange(report.copy(photosPerPdfPage=it))}
+        }
+        if (freeform && !freeformOnly) {
             val settingsLabel = when (AppLanguage.selected(pdfContext)) {
                 "ru" -> "Использовать настройки"; "fi" -> "Käytä asetuksia"; "sv" -> "Använd inställningar"; "nb" -> "Bruk innstillinger"; "da" -> "Brug indstillinger"; "et" -> "Kasuta seadeid"; "lv" -> "Izmantot iestatījumus"; "lt" -> "Naudoti nustatymus"; "fr" -> "Utiliser les paramètres"; "es" -> "Usar ajustes"; "it" -> "Usa impostazioni"; "de" -> "Einstellungen verwenden"; "pl" -> "Użyj ustawień"; else -> "Use settings"
             }
@@ -637,7 +656,13 @@ private fun EditorScreen(
                 }
             }
         }
-        Field(stringResource(R.string.loc_site_detail), report.siteAddress) { onChange(report.copy(siteAddress = it)) }
+        if(freeformOnly){
+            Field(stringResource(R.string.loc4_customer_prefix,"").trim().trimEnd(':'), report.customerName){
+                onChange(report.copy(customerName=it,customerId="",siteId="",customerBusinessId="",customerAddress="",customerPostalCode="",customerCity="",planPages=attachedPages.filter{p->p.standalone}))
+            }
+            Field(stringResource(R.string.loc_site_detail), report.siteName){onChange(report.copy(siteName=it,siteId="",planPages=attachedPages.filter{p->p.standalone}))}
+        }
+        Field(stringResource(R.string.loc_site_detail), report.siteAddress) { onChange(report.copy(siteAddress = it,siteId=if(freeformOnly)"" else report.siteId)) }
         if (report.customerId.isBlank()) {
             Field(stringResource(R.string.loc4_client_rep), report.clientOrRepresentative) { onChange(report.copy(clientOrRepresentative = it)) }
             Field(stringResource(R.string.loc_phone), report.clientPhone) { onChange(report.copy(clientPhone = it)) }
@@ -807,8 +832,8 @@ private fun EditorScreen(
         OutlinedButton(onClick = { onSaveTemplate(report.siteAddress.ifBlank { defaultTemplateName }) }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.ui_save_template))
         }
-        OutlinedButton(onClick = onPreview, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_preview_pdf)) }
-        Button(onClick = onExport, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_share_pdf)) }
+        OutlinedButton(onClick = onPreview, enabled=!pdfBusy,modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_preview_pdf)) }
+        Button(onClick = onExport, enabled=!pdfBusy,modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_share_pdf)) }
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_back)) }
         Spacer(Modifier.height(28.dp))
     }
