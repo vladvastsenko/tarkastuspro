@@ -20,23 +20,20 @@ jobs:
           cmp icon1.png app/src/main/res/drawable/icon.png
           cmp tarkastuspro1.png app/src/main/res/drawable/tarkastuscloud.png
       - run: python3 scripts/check-cloud-locales.py
-      - name: Build with dedicated Cloud signing key when configured
+      - name: Build with the permanent Tarkastus Pro signing key
         env:
           PRO_KEYSTORE_B64: ${{ secrets.PRO_KEYSTORE_B64 }}
           CLOUD_KEYSTORE_PASSWORD: ${{ secrets.PRO_KEYSTORE_PASSWORD }}
           CLOUD_KEY_ALIAS: ${{ secrets.PRO_KEY_ALIAS }}
         run: |
           set -eu
-          if [ -n "$PRO_KEYSTORE_B64" ]; then
-            test -n "$CLOUD_KEYSTORE_PASSWORD"
-            test -n "$CLOUD_KEY_ALIAS"
-            export CLOUD_KEYSTORE_PATH="$RUNNER_TEMP/cloud-signing.p12"
-            umask 077
-            printf '%s' "$PRO_KEYSTORE_B64" | base64 --decode > "$CLOUD_KEYSTORE_PATH"
-            trap 'rm -f "$CLOUD_KEYSTORE_PATH"' EXIT
-          else
-            echo "::warning::No permanent Cloud signing key configured; debug APK may not update previous builds."
-          fi
+          test -n "$PRO_KEYSTORE_B64" || { echo "::error::Missing permanent Pro signing key"; exit 1; }
+          test -n "$CLOUD_KEYSTORE_PASSWORD"
+          test -n "$CLOUD_KEY_ALIAS"
+          export CLOUD_KEYSTORE_PATH="$RUNNER_TEMP/cloud-signing.p12"
+          umask 077
+          printf '%s' "$PRO_KEYSTORE_B64" | base64 --decode > "$CLOUD_KEYSTORE_PATH"
+          trap 'rm -f "$CLOUD_KEYSTORE_PATH"' EXIT
           gradle :app:testDebugUnitTest :app:assembleDebug -PofflinePreview=true --no-daemon
       - name: Verify APK signature and record certificate
         run: |
@@ -45,6 +42,7 @@ jobs:
           test -n "$signer"
           for apk in app/build/outputs/apk/debug/*.apk; do
             "$signer" verify --verbose --print-certs "$apk" | tee "$apk.cert.txt"
+            grep -Ei "^[[:space:]]*(Signer #1|V[0-9]+ Signer:) ?certificate SHA-256 digest: ed1f6e42d8f8ce0a2a2d3e72a38961651fd98d4f0e5a4e3ab86883ebd5b163ba[[:space:]]*$" "$apk.cert.txt" || { echo "::error::Unexpected Pro signing certificate"; exit 1; }
             sha256sum "$apk" > "$apk.sha256"
           done
       - name: Publish unit test reports
