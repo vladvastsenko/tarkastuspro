@@ -10,6 +10,7 @@ internal fun writeBackupArchive(root: File, tempZip: File, maxEntries: Int = 200
                 var entries = 1
                 var bytes = 0L
                 root.walkTopDown()
+                    .onFail { _, error -> throw error }
                     .filter { it.isFile && !it.name.endsWith(".pending") && !it.name.endsWith(".new") }
                     .forEach { file ->
                         val relative = file.relativeTo(root).invariantSeparatorsPath
@@ -31,5 +32,6 @@ internal fun writeBackupArchive(root: File, tempZip: File, maxEntries: Int = 200
                         }
                         zip.closeEntry()
                     }
+                check(entries > 1) { "Backup contains no data files" }
             }
 }
