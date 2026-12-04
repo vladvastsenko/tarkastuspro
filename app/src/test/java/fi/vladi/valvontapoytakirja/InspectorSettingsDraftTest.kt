@@ -10,7 +10,7 @@ class InspectorSettingsDraftTest {
     private val saved = AppSettings(
         inspectorName = "Original", inspectorCertificateNumber = "123",
         inspectorPhone = "555", inspectorEmail = "original@example.com",
-        signatureImagePath = "/settings/signature_original.png",
+        signatureImagePath = "/settings/signature_original.png", logoPath = "original-logo",
         headerText = "Original header", footerText = "Original footer"
     )
 
@@ -23,19 +23,21 @@ class InspectorSettingsDraftTest {
         assertEquals("/settings/signature_original.png", saved.signatureImagePath)
     }
 
-    @Test fun explicitSaveAppliesInspectorFieldsAndHeadersButPreservesLogo() {
+    @Test fun explicitSaveAppliesInspectorFieldsAndLogoAndPreservesCountry() {
         val strokes = listOf(SignatureStroke(listOf(SignaturePoint(0.5f, 0.5f))))
         val draft = saved.copy(inspectorName = "New", inspectorCertificateNumber = "456",
             inspectorPhone = "777", inspectorEmail = "new@example.com",
             signatureImagePath = "", signatureStrokes = strokes,
-            headerText = "new header", footerText = "new footer")
-        val current = saved.copy(logoPath = "new-logo")
-        assertEquals(draft.copy(logoPath = "new-logo"),
+            headerText = "new header", footerText = "new footer", logoPath = "new-logo")
+        val current = saved.copy(defaultCountryCode = "EE")
+        assertEquals(draft.copy(defaultCountryCode = "EE"),
             current.withInspectorDetailsFrom(draft))
     }
 
     @Test fun replacingImageRequiresExplicitCommit() {
-        val draft = saved.copy(signatureImagePath = "/settings/signature_new.png")
+        val draft = saved.copy(signatureImagePath = "/settings/signature_new.png", logoPath = "")
+        assertEquals("original-logo", saved.logoPath)
+        assertEquals("", saved.withInspectorDetailsFrom(draft).logoPath)
         assertEquals("/settings/signature_original.png", saved.signatureImagePath)
         assertEquals("/settings/signature_new.png", saved.withInspectorDetailsFrom(draft).signatureImagePath)
     }
