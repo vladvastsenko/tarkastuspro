@@ -21,6 +21,31 @@ import java.nio.file.Files
 @Config(sdk = [34])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class BackupRoundTripTest {
+    @Test fun incompleteBackupLeavesExistingDestinationIntact() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val base = Files.createTempDirectory("incomplete-backup").toFile()
+        try {
+            val empty = File(base, "empty").apply { mkdir() }
+            val unreadable = object : File(empty.path) {
+                override fun listFiles(): Array<File>? = null
+            }
+            val destination = File(base, "saved.zip").apply { writeText("previous backup") }
+            for (root in listOf(empty, unreadable)) {
+                val context = object : android.content.ContextWrapper(app) {
+                    override fun getFilesDir(): File = root
+                }
+                val expected = if (root === unreadable) java.io.IOException::class.java
+                    else IllegalStateException::class.java
+                assertThrows(expected) {
+                    CloudBackupManager.backupToDocument(context, android.net.Uri.fromFile(destination))
+                }
+                assertEquals("previous backup", destination.readText())
+            }
+        } finally {
+            base.deleteRecursively()
+        }
+    }
+
     @Test fun customSharedDocumentSurvivesZipAndLocalDeletion() {
         val base = Files.createTempDirectory("shared-custom-zip").toFile()
         try {
