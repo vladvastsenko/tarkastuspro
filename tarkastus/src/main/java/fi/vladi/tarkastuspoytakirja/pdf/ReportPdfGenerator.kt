@@ -24,6 +24,9 @@ import java.io.File
 import java.io.FileOutputStream
 
 object ReportPdfGenerator {
+    private fun forPdf(context: Context, report: InspectionReport, settings: AppSettings): InspectionReport =
+        withMatchingInspectorSignature(report, settings, fi.vladi.tarkastuspoytakirja.data.ReportRepository(context).listInspectors())
+
     fun generate(context: Context, report: InspectionReport, settings: AppSettings = AppSettings(),preview:Boolean=false): File {
         val selectedLanguage = report.pdfLanguage.ifBlank { fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context) }
         val firstPass = render(context, report, settings, totalPages = null, language = selectedLanguage)
@@ -31,8 +34,13 @@ object ReportPdfGenerator {
         firstPass.first.close()
 
         val finalPass = render(context, report, settings, totalPages, language = selectedLanguage)
-        val exportDirectory = File(context.cacheDir, "exports").apply { mkdirs() }
-        val output = if(preview)File.createTempFile("free-preview-", ".pdf", context.cacheDir)else File(exportDirectory, PdfFileNames.name(selectedLanguage, fi.vladi.tarkastuspoytakirja.model.ReportTypes.title(report, selectedLanguage), report.siteAddress))
+        val output = if (preview) File.createTempFile("free-preview-", ".pdf", context.cacheDir)
+        else {
+            val exportDirectory = File(context.cacheDir, "exports").apply { mkdirs() }
+            val session = java.nio.file.Files.createTempDirectory(exportDirectory.toPath(), "pdf-").toFile()
+            File(session, fi.vladi.tarkastuspoytakirja.pdf.PdfFileNames.site(
+                report.siteName, report.siteId, report.siteAddress, fi.vladi.tarkastuspoytakirja.model.ReportTypes.title(report, selectedLanguage)))
+        }
         try {
             FileOutputStream(output).use { finalPass.first.writeTo(it) }
         }catch(error:Throwable){if(preview)output.delete();throw error}
@@ -48,8 +56,9 @@ object ReportPdfGenerator {
     }
     fun appendCollectionPages(context:Context,report:InspectionReport,settings:AppSettings,document:PdfDocument,offset:Int,localTotal:Int,total:Int):Int =
         render(context,report,settings,total,report.pdfLanguage.ifBlank{fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context)},document,offset,localTotal).second
-    private fun render(context: Context, report: InspectionReport, settings: AppSettings, totalPages: Int?, language: String,
+    private fun render(context: Context, sourceReport: InspectionReport, settings: AppSettings, totalPages: Int?, language: String,
         document:PdfDocument=PdfDocument(),pageOffset:Int=0,localTotal:Int?=totalPages): Pair<PdfDocument, Int> {
+        val report = forPdf(context, sourceReport, settings)
         val freeform = report.reportType == "freeform"
         val logoPath = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.logoPath else report.logoPath.ifBlank { settings.logoPath }
         val headerText = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.headerText else report.headerText.ifBlank { settings.headerText }
