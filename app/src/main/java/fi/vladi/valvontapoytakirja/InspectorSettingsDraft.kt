@@ -10,6 +10,7 @@ internal fun AppSettings.withInspectorDetailsFrom(draft: AppSettings): AppSettin
     inspectorEmail = draft.inspectorEmail,
     signatureStrokes = draft.signatureStrokes,
     signatureImagePath = draft.signatureImagePath,
+    logoPath = draft.logoPath,
     headerText = draft.headerText,
     footerText = draft.footerText
 )

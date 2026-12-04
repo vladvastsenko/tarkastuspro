@@ -2,7 +2,7 @@ name: Tarkastus Pro authenticated APK (Android 16)
 on:
   workflow_dispatch:
   push:
-    branches: [main, "test/drive-pdf-safe-publication"]
+    branches: [main, "test/pro-pdf-export-inspector"]
     paths:
       - '.github/workflows/signed-plan-apk.yml'
 concurrency:

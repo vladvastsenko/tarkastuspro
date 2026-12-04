@@ -72,6 +72,58 @@ object SharedDocumentsArchive {
         }
     }
 
+    /** Publish only a new PDF. Never reuse or remove a previously exported entry. */
+    @Synchronized
+    fun archiveNewPdf(context: Context, source: File, directory: String, name: String): Uri? {
+        if (!source.isFile || source.length() == 0L) return null
+        return runCatching {
+            val folder = "$ROOT/${directory.trim('/')}"
+            val available = fi.vladi.tarkastuspoytakirja.pdf.PdfFileNames::available
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val resolver = context.contentResolver
+                val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                val relativePath = "${Environment.DIRECTORY_DOCUMENTS}/$folder/"
+                val displayName = available(name) { candidate ->
+                    resolver.query(collection, arrayOf(MediaStore.MediaColumns._ID),
+                        "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH}=?",
+                        arrayOf(candidate, relativePath), null)?.use { it.moveToFirst() }
+                        ?: error("Cannot check PDF archive")
+                }
+                val uri = resolver.insert(collection, ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+                    put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+                    put(MediaStore.MediaColumns.IS_PENDING, 1)
+                }) ?: error("Cannot create PDF archive entry")
+                try {
+                    val size = resolver.openOutputStream(uri, "w")?.use { out ->
+                        source.inputStream().buffered().use { it.copyTo(out) }
+                    } ?: error("Cannot open PDF archive entry")
+                    check(size == source.length())
+                    val ready = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+                    check(resolver.update(uri, ready, null, null) == 1)
+                    uri
+                } catch (failure: Throwable) {
+                    runCatching { resolver.delete(uri, null, null) }
+                    throw failure
+                }
+            } else {
+                val parent = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), folder)
+                check(parent.isDirectory || parent.mkdirs())
+                val target = File(parent, available(name) { !File(parent, it).createNewFile() })
+                try {
+                    target.outputStream().use { out ->
+                        check(source.inputStream().buffered().use { it.copyTo(out) } == source.length())
+                    }
+                    Uri.fromFile(target)
+                } catch (failure: Throwable) {
+                    target.delete()
+                    throw failure
+                }
+            }
+        }.getOrNull()
+    }
+
     fun archiveFile(
         context: Context,
         source: File,

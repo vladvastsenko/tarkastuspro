@@ -47,6 +47,15 @@ class ProSharedFieldsTest{
         assertEquals("profile.png",proReportInspector(d,settings,listOf(inspector)).imagePath)
         assertEquals("",proReportInspector(d,settings,emptyList()).imagePath)
     }
+    @Test fun aRecordedInspectorGetsHisSignatureFromAnUnambiguousProfile() {
+        val first=fi.vladi.valvontapoytakirja.model.InspectorProfile(name="Inspector",certificateNumber="1",signatureImagePath="right.png")
+        val second=first.copy(id="other",certificateNumber="2",signatureImagePath="wrong.png")
+        val d=newFireDocument("en").let{it.copy(values=it.values+("project/inspector" to "inspector"))}
+        assertEquals("",proReportInspector(d,AppSettings(),listOf(first,second)).imagePath)
+        assertEquals("right.png",proReportInspector(d.copy(values=d.values+("project/certificate" to "1")),AppSettings(),listOf(first,second)).imagePath)
+        assertEquals("",proReportInspector(d.copy(inspectorId="missing"),AppSettings(),listOf(first)).imagePath)
+    }
+
     @Test fun countryChangeResetsApprovalButKeepsPersonalSettingsSignature(){
         val d=fi.vladi.valvontapoytakirja.model.InspectionReport(settingsSnapshotCreated=true,
             signatureImagePath="personal.png",inspectionResult="HYVÄKSYTTY",countryProfile=newCountrySnapshot("FI","waterproofing"))

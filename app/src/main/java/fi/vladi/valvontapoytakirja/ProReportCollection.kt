@@ -31,6 +31,19 @@ internal data class ProCollectionItem(val id:String,val title:String,val date:St
     val freeform:fi.vladi.tarkastuspoytakirja.model.InspectionReport?=null) {
     val siteLabel:String get()=listOf(customer,site).filter{it.isNotBlank()}.distinct().joinToString(" · ").ifBlank{title+" · "+date}
 }
+internal fun proCollectionFileName(items: List<ProCollectionItem>, fallback: String): String {
+    val first = items.first()
+    val wet = first.valvonta
+    val free = first.freeform
+    val specialized = first.custom
+    return fi.vladi.tarkastuspoytakirja.pdf.PdfFileNames.site(
+        wet?.siteName ?: free?.siteName ?: specialized?.let { proPartyValue(it,"site") }.orEmpty(),
+        wet?.siteId ?: free?.siteId ?: specialized?.siteId.orEmpty(),
+        wet?.siteAddress ?: free?.siteAddress ?: specialized?.let { proPartyValue(it,"address") }.orEmpty(),
+        fallback
+    )
+}
+
 internal fun loadProCollectionItems(context:Context,language:String):List<ProCollectionItem> {
     val repository=ReportRepository(context)
     val valvonta=repository.listReports().map{r->
