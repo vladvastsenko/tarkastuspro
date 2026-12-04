@@ -154,31 +154,8 @@ object CloudBackupManager {
                 subPath.split('/').forEach { segment ->
                     folder = folder.findFile(segment) ?: folder.createDirectory(segment) ?: error("Drive-kansiota ei voitu luoda.")
                 }
-                val existing = folder.findFile(displayName)
-                val temporaryName = if (existing == null) displayName else "pending-${java.util.UUID.randomUUID()}.pdf"
-                val target = folder.createFile("application/pdf", temporaryName)
-                    ?: error("PDF-tiedostoa ei voitu luoda Google Driveen.")
                 val sourceUri = android.content.ContentUris.withAppendedId(collection, cursor.getLong(idColumn))
-                try {
-                    context.contentResolver.openInputStream(sourceUri)?.use { input ->
-                        context.contentResolver.openOutputStream(target.uri, "w")?.use { output ->
-                            input.copyTo(output)
-                        } ?: error("PDF-tiedostoa ei voitu kirjoittaa Driveen.")
-                    } ?: error("PDF-tiedostoa ei voitu lukea.")
-                    if (existing != null) {
-                        val oldName = "previous-${java.util.UUID.randomUUID()}.pdf"
-                        check(existing.renameTo(oldName)) { "Cannot preserve previous PDF" }
-                        if (!target.renameTo(displayName)) {
-                            existing.renameTo(displayName)
-                            error("Cannot publish PDF; previous copy retained")
-                        }
-                        existing.delete()
-                    }
-                    copied++
-                } catch (error: Throwable) {
-                    target.delete()
-                    throw error
-                }
+                if (PdfArchiveSyncManager.publishDrivePdf(context, folder, displayName, sourceUri)) copied++
             }
         }
         return copied
