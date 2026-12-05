@@ -45,7 +45,8 @@ internal object ProLaunchGreeting {
             else -> 2
         }
         val text = (words[language] ?: words.getValue("en"))[period]
-        val displayName = name.trim().takeIf { it.length <= 100 && it.none(Char::isISOControl) }.orEmpty()
+        val displayName = name.trim().takeIf { it.length <= 100 && it.none(Char::isISOControl) }
+            ?.takeWhile { !it.isWhitespace() }.orEmpty()
         return if (displayName.isEmpty()) text else "$text, $displayName"
     }
 }

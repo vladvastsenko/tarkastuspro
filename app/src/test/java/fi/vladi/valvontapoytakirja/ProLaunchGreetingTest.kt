@@ -8,7 +8,7 @@ class ProLaunchGreetingTest {
     @Test fun siteTimeBoundariesAndName() {
         assertEquals(2500L, ProLaunchGreeting.DURATION_MS)
         assertEquals("Good evening", ProLaunchGreeting.message("en", 4, ""))
-        assertEquals("Доброе утро, Влад", ProLaunchGreeting.message("ru", 5, "  Влад  "))
+        assertEquals("Доброе утро, Влад", ProLaunchGreeting.message("ru", 5, "  Влад Вастсенко  "))
         assertEquals("Hyvää huomenta", ProLaunchGreeting.message("fi", 11, ""))
         assertEquals("Good afternoon", ProLaunchGreeting.message("en", 12, ""))
         assertEquals("Good afternoon", ProLaunchGreeting.message("en", 17, ""))
