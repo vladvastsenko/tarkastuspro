@@ -10,6 +10,68 @@ import org.junit.runner.RunWith
 
 @RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
 class CustomPdfExportTest {
+    @Test fun waterproofingPdfRenders101DistinctPhotosInOrder() {
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val input = java.io.File(context.cacheDir, "pdf-photos-" + java.util.UUID.randomUUID())
+        check(input.mkdir())
+        val colors = List(101) { index ->
+            Color.rgb(32 + index % 5 * 44, 32 + index / 5 % 5 * 44, 32 + index / 25 * 44)
+        }
+        try {
+            val source = Bitmap.createBitmap(640, 480, Bitmap.Config.ARGB_8888)
+            val photos = try {
+                colors.mapIndexed { index, color ->
+                    source.eraseColor(color)
+                    val file = java.io.File(input, "photo-$index.jpg")
+                    file.outputStream().use { check(source.compress(Bitmap.CompressFormat.JPEG, 90, it)) }
+                    fi.vladi.valvontapoytakirja.model.ReportPhoto(filePath = file.path)
+                }
+            } finally {
+                source.recycle()
+            }
+            val report = fi.vladi.valvontapoytakirja.model.InspectionReport(
+                pdfLanguage = "en", photosPerPdfPage = 9, photos = photos
+            )
+            val generator = fi.vladi.valvontapoytakirja.pdf.ReportPdfGenerator
+            val settings = AppSettings()
+            val frontPages = generator.collectionPageCount(context, report.copy(photos = emptyList()), settings)
+            val pdf = generator.generate(context, report, settings, preview = true)
+            try {
+                val fd = android.os.ParcelFileDescriptor.open(pdf, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
+                android.graphics.pdf.PdfRenderer(fd).use { renderer ->
+                    assertEquals(frontPages + 12, renderer.pageCount)
+                    colors.chunked(9).forEachIndexed { sheet, expectedColors ->
+                        renderer.openPage(frontPages + sheet).use { page ->
+                            val rendered = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
+                            try {
+                                rendered.eraseColor(Color.WHITE)
+                                page.render(rendered, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                                for (slot in 0 until 9) {
+                                    val x = (2 * (slot % 3) + 1) * page.width / 6
+                                    val y = (2 * (slot / 3) + 1) * page.height / 6
+                                    val actual = rendered.getPixel(x, y)
+                                    val expected = expectedColors.getOrElse(slot) { Color.WHITE }
+                                    val delta = maxOf(
+                                        kotlin.math.abs(Color.red(actual) - Color.red(expected)),
+                                        kotlin.math.abs(Color.green(actual) - Color.green(expected)),
+                                        kotlin.math.abs(Color.blue(actual) - Color.blue(expected))
+                                    )
+                                    assertTrue("Photo sheet $sheet, slot $slot has unexpected color", delta <= 12)
+                                }
+                            } finally {
+                                rendered.recycle()
+                            }
+                        }
+                    }
+                }
+            } finally {
+                pdf.delete()
+            }
+        } finally {
+            input.deleteRecursively()
+        }
+    }
+
     @Test fun exportWithAttachmentsAndSettingsPreservesPreviousPdf() {
         val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val store = CustomStore(context)
