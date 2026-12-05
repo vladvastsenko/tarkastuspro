@@ -50,9 +50,9 @@ class CustomPdfExportTest {
         val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val settings=ReportRepository(context).loadSettings()
         val store=CustomStore(context)
-        val key=ProCollectionKey("id:customer","id:site")
+        val key=ProCollectionKey("unresolved","unresolved")
         val v=fi.vladi.valvontapoytakirja.model.InspectionReport(siteAddress="Test site",customerName="Test customer",
-            customerId="customer",siteId="site",pdfLanguage="en",photosPerPdfPage=2)
+            customerId="customer",siteId="site",pdfLanguage="en",photosPerPdfPage=2,countryProfile=newCountrySnapshot("FI","waterproofing"))
         val fire0=newFireDocument("en")
         val fire=fire0.copy(customerId="customer",siteId="site",customerText="Test customer",siteText="Test site",
             pdfLanguage="en",values=fire0.values+("project/site" to "Test site"))
@@ -83,9 +83,12 @@ class CustomPdfExportTest {
             ProCollectionItem("f:"+fire.id,"Fire",fire.values["project/date"].orEmpty(),"Test customer","Test site",key,custom=fire),
             ProCollectionItem("m:"+moisture.id,"Moisture",moisture.values["project/date"].orEmpty(),"Test customer","Test site",key,custom=moisture),
             ProCollectionItem("free:"+free.id,"Free",free.inspectionDate,"Test customer","Test site",key,freeform=free))
+        val resolved=groupProCollectionItems(items).associateBy{it.id}
+        val selected=items.map{resolved.getValue(it.id)} // Keep the user's selection order.
+        assertEquals(1,selected.map{it.key}.distinct().size)
         val prefs=context.getSharedPreferences("pdf_creation_counter",android.content.Context.MODE_PRIVATE)
         val before=prefs.getLong("saved_pdfs_since_ad_v2",0L)
-        val file=buildProCollectionPdf(context,items,"en")
+        val file=buildProCollectionPdf(context,selected,"en")
         try {
             val first=readProPreviewPage(file,0)
             try{assertEquals(expected,first.count);assertEquals(0,first.index)}finally{first.bitmap.recycle()}
@@ -96,7 +99,7 @@ class CustomPdfExportTest {
                 android.graphics.pdf.PdfRenderer(fd).use{renderer->assertEquals(expected,renderer.pageCount)}
             }
         }finally{file.delete()}
-        assertTrue(runCatching{buildProCollectionPdf(context,listOf(items.first(),items.last().copy(key=ProCollectionKey("id:other","id:site"))),"en")}.isFailure)
+        assertTrue(runCatching{buildProCollectionPdf(context,listOf(selected.first(),selected.last().copy(key=ProCollectionKey("id:other","id:site"))),"en")}.isFailure)
     }
 
     @Test fun specializedLayoutHasStablePageCountWithHeadersFootersAndLongObservations(){

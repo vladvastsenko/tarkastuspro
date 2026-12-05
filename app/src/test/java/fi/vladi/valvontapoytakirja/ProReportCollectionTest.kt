@@ -62,6 +62,34 @@ class ProReportCollectionTest {
         assertEquals(byId.getValue("v:1").key,byId.getValue("free:2").key)
         assertNotEquals(byId.getValue("v:1").key,byId.getValue("free:3").key)
     }
+    @Test fun sameStoredSiteAcrossFourEditorsIgnoresHistoricalCountryAndTitleButNotConflictingIds(){
+        val tmp=ProCollectionKey("old","old")
+        fun free(id:String,customerId:String,siteId:String,country:String)=ProCollectionItem(
+            "free:"+id,"Same title","", "Customer","Street 1",tmp,
+            freeform=fi.vladi.tarkastuspoytakirja.model.InspectionReport(
+                reportType="freeform",customerName="Customer",siteName="Old label",siteAddress="Street 1",
+                customerId=customerId,siteId=siteId,countryCode=country))
+        val wet=ProCollectionItem("v:same","Same title","","Customer","Street 1",tmp,
+            valvonta=fi.vladi.valvontapoytakirja.model.InspectionReport(customerId="customer",siteId="site",
+                customerName="Customer",siteName="Old label",siteAddress="Street 1",countryProfile=newCountrySnapshot("FI","waterproofing")))
+        val fire=ProCollectionItem("f:same","Same title","","Customer","Street 1",tmp,
+            custom=newFireDocument("en").copy(customerId="customer",siteId="site",countryProfile=newCountrySnapshot("SE","fire")))
+        val moisture=ProCollectionItem("m:same","Same title","","Customer","Street 1",tmp,
+            custom=newMoisture("en").copy(customerId="customer",siteId="site",countryProfile=newCountrySnapshot("EE","moisture")))
+        val unlinked=free("unlinked","","","SE")
+        val selected=listOf(wet,fire,moisture,free("same","customer","site","EE"))
+        val grouped=groupProCollectionItems(selected+listOf(
+            free("siteOnly","","site","DE"),free("other","customer","other-site","FI"),
+            free("wrongOwner","other-customer","site","FI"),unlinked)).associateBy{it.id}
+        val key=grouped.getValue(wet.id).key
+        selected.forEach{assertEquals(it.id,key,grouped.getValue(it.id).key)}
+        assertNotEquals(key,grouped.getValue("free:other").key)
+        assertNotEquals(key,grouped.getValue("free:wrongOwner").key)
+        assertNotEquals(key,grouped.getValue(unlinked.id).key)
+        // Without conflicting customer groups, the unique saved site ID on its own is enough.
+        val knownSiteOnly=groupProCollectionItems(selected+free("siteOnly","","site","DE"))
+        assertEquals(1,knownSiteOnly.map{it.key}.distinct().size)
+    }
     @Test fun legacyFreeformJsonAndNewSettingsAreCompatible(){
         val json=kotlinx.serialization.json.Json{ignoreUnknownKeys=true}
         val old=json.decodeFromString<fi.vladi.tarkastuspoytakirja.model.InspectionReport>("""{"reportType":"freeform"}""")

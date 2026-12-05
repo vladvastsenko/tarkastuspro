@@ -74,7 +74,7 @@ internal fun loadProCollectionItems(context:Context,language:String):List<ProCol
 }
 
 /** Resolve matching addresses across editors, even when a report was entered manually.
- * Conflicting saved IDs, customers, countries, explicit site names or addresses are never merged.
+ * Conflicting saved IDs never merge. For unlinked reports the country and text must also agree.
  * An ambiguous record remains separate rather than being attached to the wrong site. */
 internal fun groupProCollectionItems(items:List<ProCollectionItem>):List<ProCollectionItem>{
     fun norm(value:String)=value.trim().lowercase(Locale.ROOT).replace(Regex("\\s+")," ")
@@ -91,10 +91,12 @@ internal fun groupProCollectionItems(items:List<ProCollectionItem>):List<ProColl
     }
     fun conflict(a:String,b:String)=a.isNotBlank()&&b.isNotBlank()&&a!=b
     fun matches(a:Identity,b:Identity):Boolean{
-        if(conflict(a.customerId,b.customerId)||conflict(a.siteId,b.siteId)||conflict(a.country,b.country))return false
+        if(conflict(a.customerId,b.customerId)||conflict(a.siteId,b.siteId))return false
+        // The saved site UUID is shared by the four editors. Country is a historical
+        // report snapshot; reselecting a country or renaming an object must not split it.
+        if(a.siteId.isNotBlank()&&a.siteId==b.siteId)return true
+        if(conflict(a.country,b.country))return false
         val sameCustomerId=a.customerId.isNotBlank()&&a.customerId==b.customerId
-        val sameSiteId=a.siteId.isNotBlank()&&a.siteId==b.siteId
-        if(sameCustomerId&&sameSiteId)return true
         if(!sameCustomerId&&conflict(a.customer,b.customer))return false
         if(conflict(a.address,b.address)||conflict(a.name,b.name))return false
         if(a.address.isNotBlank()&&a.address==b.address)return true
@@ -104,7 +106,8 @@ internal fun groupProCollectionItems(items:List<ProCollectionItem>):List<ProColl
     val identities=items.associate{it.id to identity(it)}
     // Strongly identified reports establish candidate groups before records with missing customer data.
     fun rank(id:Identity)=when{
-        id.customerId.isNotBlank()&&id.siteId.isNotBlank()->4
+        id.customerId.isNotBlank()&&id.siteId.isNotBlank()->5
+        id.siteId.isNotBlank()->4
         id.customer.isNotBlank()&&id.address.isNotBlank()->3
         id.customer.isNotBlank()&&id.name.isNotBlank()->2
         id.address.isNotBlank()->1
