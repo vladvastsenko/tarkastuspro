@@ -1106,7 +1106,8 @@ internal val pendingPdfCaptionsByLanguage=mapOf(
     "hr" to pendingCroatianPdfCaptions,
     "sl" to pendingSlovenianPdfCaptions,
     "uk" to pendingUkrainianPdfCaptions,
-    "is" to pendingIcelandicPdfCaptions
+    "is" to pendingIcelandicPdfCaptions,
+    "nl" to pendingDutchPdfCaptions
 )
 
 object EuropeanReportText {
