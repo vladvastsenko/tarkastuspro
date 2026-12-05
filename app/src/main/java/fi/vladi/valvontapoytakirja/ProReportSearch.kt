@@ -9,6 +9,7 @@ import fi.vladi.tarkastuspoytakirja.AppLanguage
 import java.util.Locale
 
 private val searchLabels=mapOf(
+    "nl" to ("Rapporten zoeken" to "Geen overeenkomende rapporten"),
     "en" to ("Search reports" to "No matching reports"),
     "fi" to ("Hae raportteja" to "Ei hakutuloksia"),
     "sv" to ("Sök rapporter" to "Inga träffar"),
