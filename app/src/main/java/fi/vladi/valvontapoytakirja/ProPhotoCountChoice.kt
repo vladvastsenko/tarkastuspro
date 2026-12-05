@@ -9,6 +9,7 @@ import fi.vladi.tarkastuspoytakirja.AppLanguage
 import fi.vladi.tarkastuspoytakirja.model.PdfPhotoLayout
 
 private val photoCountLabels=mapOf(
+    "nl" to "Foto's per PDF-pagina",
     "en" to "Photos per PDF page",
     "fi" to "Kuvia PDF-sivulla",
     "sv" to "Foton per PDF-sida",
