@@ -18,7 +18,7 @@ import java.util.UUID
 @RunWith(RobolectricTestRunner::class)
 class FireReportTest {
     @Test fun allLanguagesHaveEveryFieldAndPdfProjectionUsesPdfLanguage() {
-        assertEquals(AppLanguage.supported, fireTranslations.keys+pendingFireTranslations.keys)
+        assertEquals(AppLanguage.supported+"nl", fireTranslations.keys+pendingFireTranslations.keys)
         AppLanguage.supported.forEach { lang ->
             assertEquals(fireLabelKeys.size,fireLabels(lang).size)
             assertTrue(fireLabels(lang).values.all(String::isNotBlank))

@@ -21,20 +21,20 @@ class EuropeanLanguageDraftsTest {
     @Test fun everyStagedDictionaryHasAllFields(){
         val expected=pendingEuropeanLanguageNames.keys
         val dictionaries=listOf(
-            pendingCountryTranslations to countryWords("en").size,
-            pendingCustomTranslations to customLabels("en").size,
-            pendingFireTranslations to fireLabelKeys.size,
-            pendingMoistureTranslations to moistureKeys.size
+            Triple(pendingCountryTranslations,countryWords("en").size,expected),
+            Triple(pendingCustomTranslations,customLabels("en").size,expected+"nl"),
+            Triple(pendingFireTranslations,fireLabelKeys.size,expected+"nl"),
+            Triple(pendingMoistureTranslations,moistureKeys.size,expected+"nl")
         )
-        for((dictionary,fieldCount) in dictionaries){
-            assertEquals(expected,dictionary.keys)
+        for((dictionary,fieldCount,expectedLanguages) in dictionaries){
+            assertEquals(expectedLanguages,dictionary.keys)
             for((locale,row) in dictionary){
                 val fields=row.split("|")
                 assertEquals(locale,fieldCount,fields.size)
                 assertTrue(locale,fields.all{it.isNotBlank()})
             }
         }
-        for(locale in expected){
+        for(locale in expected+"nl"){
             val fire=fireLabelKeys.zip(pendingFireTranslations.getValue(locale).split("|")).toMap()
             val moisture=moistureKeys.zip(pendingMoistureTranslations.getValue(locale).split("|")).toMap()
             assertTrue(locale,fire.getValue("requiredEi").contains("EI"))
@@ -50,7 +50,8 @@ class EuropeanLanguageDraftsTest {
 
     @Test fun supplementaryDraftsCoverStableKeysAndGuideFields(){
         val locales=pendingEuropeanLanguageNames.keys
-        assertEquals(locales,pendingGuideAndCatalogLabels.keys)
+        val withDutch = locales+"nl"
+        assertEquals(withDutch,pendingGuideAndCatalogLabels.keys)
         assertEquals(locales,pendingInspectionDictionaries.keys)
         val expected=mapOf(
             "ReportTypes" to setOf("waterproofing","inspection","defects","handover","warranty","visit","supervision","freeform","custom"),
@@ -59,11 +60,13 @@ class EuropeanLanguageDraftsTest {
             "ChecklistLabels" to setOf("heading","item","add","result","none","pass","fail","na"),
             "FollowUpLabels" to setOf("details","status","priority","responsible","due","recheck","open","progress","resolved","verified","low","normal","high","urgent","none","clear")
         )
-        for(locale in locales){
+        for(locale in withDutch){
             val labels=pendingGuideAndCatalogLabels.getValue(locale)
             val reminder=labels.reminder
             assertTrue(locale,listOf(reminder.title,reminder.message,reminder.open,reminder.dontShowAgain,
                 reminder.proceed,reminder.linkError,labels.fullGuide,labels.quickGuide,labels.foilAdhesive,labels.materialReview).all{it.isNotBlank()})
+        }
+        for(locale in locales){
             val groups=pendingInspectionDictionaries.getValue(locale)
             assertEquals(expected.keys,groups.keys)
             for((name,keys) in expected){
@@ -71,9 +74,9 @@ class EuropeanLanguageDraftsTest {
                 assertTrue(groups.getValue(name).values.all{it.isNotBlank()})
             }
         }
-        assertEquals(locales,pendingPdfCaptionsByLanguage.keys)
-        assertEquals(locales,pendingUserGuidesByLanguage.keys)
-        for(locale in locales){
+        assertEquals(withDutch,pendingPdfCaptionsByLanguage.keys)
+        assertEquals(withDutch,pendingUserGuidesByLanguage.keys)
+        for(locale in withDutch){
             val captions=pendingPdfCaptionsByLanguage.getValue(locale)
             assertEquals(locale,pendingPortuguesePdfCaptions.keys,captions.keys)
             assertTrue(locale,captions.values.all{it.isNotBlank()})
