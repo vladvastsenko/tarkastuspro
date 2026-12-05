@@ -39,6 +39,7 @@ internal suspend fun readSharedPdfChildren(context: Context, tree: Uri, folder: 
             while (cursor.moveToNext()) {
                 val id = cursor.getString(idIndex) ?: continue
                 val name = cursor.getString(nameIndex) ?: continue
+                if (name.startsWith(DrivePdfPublication.PENDING_PREFIX)) continue
                 val mime = cursor.getString(mimeIndex)
                 val directory = mime == DocumentsContract.Document.MIME_TYPE_DIR
                 if (directory || mime.equals("application/pdf", true) || name.endsWith(".pdf", true)) {

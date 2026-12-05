@@ -12,7 +12,9 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
     require(filePrefix in setOf("custom_", "palokatkopoytakirja_", "kosteusraportti_"))
     val file=generateCustomPdfFile(context,store,report,filePrefix,planPins,includeSharedIdentity,moistureCharts)
     try{
-        val uri=checkNotNull(SharedDocumentsArchive.archiveFile(context,file,"Raportit/PDF",filePrefix+report.id+"_"+java.util.UUID.randomUUID()+".pdf","application/pdf",overwrite=false))
+        val name=fi.vladi.tarkastuspoytakirja.pdf.PdfFileNames.site(
+            proPartyValue(report,"site"),report.siteId,proPartyValue(report,"address"),report.template.title)
+        val uri=checkNotNull(SharedDocumentsArchive.archiveNewPdf(context,file,"Raportit/PDF",name))
         if(file.isFile && file.length()>0L)fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess(context)
         return uri
     }finally{file.delete()}
@@ -318,9 +320,10 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
             }
         }
         if (!specialized && report.useSharedSettings && includeSharedIdentity) {
-            val inspector = fi.vladi.valvontapoytakirja.data.ReportRepository(context).listInspectors().firstOrNull { it.id == report.inspectorId }
-            val signaturePath = if (report.inspectorId.isBlank()) settings.signatureImagePath else inspector?.signatureImagePath.orEmpty()
-            val strokes = if (report.inspectorId.isBlank()) settings.signatureStrokes else inspector?.signatureStrokes.orEmpty()
+            val inspectors = fi.vladi.valvontapoytakirja.data.ReportRepository(context).listInspectors()
+            val identity = proReportInspector(report, settings, inspectors)
+            val signaturePath = identity.imagePath
+            val strokes = identity.strokes
             if (signaturePath.isNotBlank()) {
                 decodeCustomImage(File(signaturePath), 1200)?.let { bitmap ->
                     try {

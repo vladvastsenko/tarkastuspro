@@ -219,13 +219,14 @@ internal fun ValvontaApp(
         }
     }
 
+    var pendingSettingsLogo by remember { mutableStateOf<((String) -> Unit)?>(null) }
     val settingsLogoLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
-        if (uri != null) {
-            repository.importSettingsLogo(uri)?.let { logo ->
-                saveAppSettings(appSettings.copy(logoPath = logo.absolutePath))
-            }
+        val onImported = pendingSettingsLogo
+        pendingSettingsLogo = null
+        if (uri != null && onImported != null) {
+            repository.importSettingsLogo(uri)?.let { logo -> onImported(logo.absolutePath) }
         }
     }
 
@@ -315,10 +316,10 @@ internal fun ValvontaApp(
                 repository.deleteSite(id)
                 sites = repository.listSites()
             },
-            onPickLogo = {
+            onPickLogo = { onImported ->
+                pendingSettingsLogo = onImported
                 settingsLogoLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             },
-            onRemoveLogo = { saveAppSettings(appSettings.copy(logoPath = "")) },
             onPickSignature = { onImported ->
                 pendingSettingsSignature = onImported
                 settingsSignatureLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -408,12 +409,11 @@ internal fun ValvontaApp(
                         ReportPdfGenerator.generate(context, latest, appSettings)
                     }
                     val archived = withContext(Dispatchers.IO) {
-                        SharedDocumentsArchive.archiveFile(
+                        SharedDocumentsArchive.archiveNewPdf(
                             context,
                             pdf,
                             "Raportit/PDF/Valvontapoytakirja",
-                            pdf.name,
-                            "application/pdf"
+                            pdf.name
                         ).also { if (it != null && pdf.isFile && pdf.length() > 0L) {
                             fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess(context)
                         } }
@@ -421,7 +421,11 @@ internal fun ValvontaApp(
                     if (archived == null) android.widget.Toast.makeText(context,
                         fi.vladi.tarkastuspoytakirja.storage.pdfArchiveFailureMessage(context),
                         android.widget.Toast.LENGTH_LONG).show()
-                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", pdf)
+                    val uri = if (archived != null && archived.scheme == "content") {
+                        pdf.delete()
+                        pdf.parentFile?.delete()
+                        archived
+                    } else FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", pdf)
                 val sendIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "application/pdf"
                     putExtra(Intent.EXTRA_STREAM, uri)

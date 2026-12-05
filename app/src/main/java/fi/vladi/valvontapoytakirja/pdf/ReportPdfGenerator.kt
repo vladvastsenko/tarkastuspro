@@ -15,6 +15,9 @@ import fi.vladi.valvontapoytakirja.model.SignatureStroke
 import java.io.File
 
 object ReportPdfGenerator {
+    private fun forPdf(context: Context, report: InspectionReport, settings: AppSettings): InspectionReport =
+        withMatchingInspectorSignature(report, settings, fi.vladi.valvontapoytakirja.data.ReportRepository(context).listInspectors())
+
     fun generate(context: Context, report: InspectionReport, settings: AppSettings, preview: Boolean = false): File {
         val selectedLanguage = report.pdfLanguage.ifBlank { fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context) }
         val snapshot = reportSettings(report, settings)
@@ -24,9 +27,13 @@ object ReportPdfGenerator {
 
         val finalPass = render(context, report, snapshot, totalPages, language = selectedLanguage)
         val document = finalPass.first
-        val exportDirectory = File(context.cacheDir, "exports").apply { mkdirs() }
-        val output = if(preview)File.createTempFile("pro-preview-", ".pdf", context.cacheDir)
-        else File(exportDirectory, PdfFileNames.name(report.pdfLanguage.ifBlank { selectedLanguage }, "valvonta", report.siteAddress))
+        val output = if (preview) File.createTempFile("pro-preview-", ".pdf", context.cacheDir)
+        else {
+            val exportDirectory = File(context.cacheDir, "exports").apply { mkdirs() }
+            val session = java.nio.file.Files.createTempDirectory(exportDirectory.toPath(), "pdf-").toFile()
+            File(session, fi.vladi.tarkastuspoytakirja.pdf.PdfFileNames.site(
+                report.siteName, report.siteId, report.siteAddress, "Valvontapöytäkirja"))
+        }
         try {
             AtomicPdfOutput.write(output) { document.writeTo(it) }
         } catch(failure:Throwable){
@@ -57,7 +64,7 @@ object ReportPdfGenerator {
 
     private fun render(
         context: Context,
-        report: InspectionReport,
+        sourceReport: InspectionReport,
         settings: AppSettings,
         totalPages: Int?,
         language: String,
@@ -65,6 +72,7 @@ object ReportPdfGenerator {
         pageOffset: Int = 0,
         documentTotal: Int? = null
     ): Pair<PdfDocument, Int> {
+        val report = forPdf(context, sourceReport, fi.vladi.valvontapoytakirja.data.ReportRepository(context).loadSettings())
         val writer = PdfWriter(document, settings.logoPath, settings.headerText, settings.footerText, totalPages, language, pageOffset, documentTotal)
 
         try {

@@ -28,8 +28,10 @@ class GuideReminderTest {
         prefs.edit().clear().commit()
         try {
             assertFalse(GuideReminderPreferences.isSuppressed(context))
+            assertFalse(GuideReminderPreferences.alreadyIntroduced(context))
             GuideReminderPreferences.continueAfterReminder(context, false)
             assertFalse(GuideReminderPreferences.isSuppressed(context))
+            assertTrue(GuideReminderPreferences.alreadyIntroduced(context))
             GuideReminderPreferences.continueAfterReminder(context, true)
             assertTrue(GuideReminderPreferences.isSuppressed(context))
             GuideReminderPreferences.continueAfterReminder(context, false)

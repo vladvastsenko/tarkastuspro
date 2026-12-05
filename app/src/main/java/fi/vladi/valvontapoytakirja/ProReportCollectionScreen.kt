@@ -109,8 +109,8 @@ internal fun ProReportCollectionScreen(onBack:()->Unit,reportListEffect:@Composa
                         val uri=withContext(Dispatchers.IO){
                             val file=buildProCollectionPdf(context,snapshot,language)
                             try{
-                                val archived=checkNotNull(SharedDocumentsArchive.archiveFile(context,file,"Raportit/PDF/Kokonaisraportit",
-                                    "Tarkastus-Pro-"+java.time.LocalDate.now()+"-"+java.util.UUID.randomUUID()+".pdf","application/pdf",overwrite=false))
+                                val archived=checkNotNull(SharedDocumentsArchive.archiveNewPdf(context,file,
+                                    "Raportit/PDF/Kokonaisraportit",proCollectionFileName(snapshot,l.bundle)))
                                 PdfCreationCounter.recordSuccess(context)
                                 archived
                             }finally{file.delete()}

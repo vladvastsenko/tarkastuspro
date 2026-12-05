@@ -281,8 +281,8 @@ fun TarkastusApp(onManagement: (() -> Unit)? = null, homeFooter: @Composable () 
             onOpen = {
                 currentReport=if(freeformOnly){
                     val updated=it.copy(photosPerPdfPage=it.photosPerPdfPage?:4)
-                    if(!updated.useSharedSettings || (updated.inspectorName.isBlank() && updated.signatureImagePath.isBlank() && updated.signatureStrokes.isEmpty()))
-                        applySettingsSnapshot(updated.copy(useSharedSettings=true))
+                    if(updated.useSharedSettings && updated.inspectorName.isBlank() && updated.signatureImagePath.isBlank() && updated.signatureStrokes.isEmpty())
+                        applySettingsSnapshot(updated)
                     else updated
                 }else it
             },
@@ -365,10 +365,14 @@ fun TarkastusApp(onManagement: (() -> Unit)? = null, homeFooter: @Composable () 
                             val uri=withContext(Dispatchers.IO){
                                 repository.save(latest)
                                 val file=ReportPdfGenerator.generate(context,latest,appSettings)
-                                val archived=checkNotNull(SharedDocumentsArchive.archiveFile(context,file,
-                                    if(freeformOnly)"Raportit/PDF/Vapaamuotoinen" else "Raportit/PDF/Tarkastuspoytakirja",file.name,"application/pdf"))
+                                val archived=checkNotNull(SharedDocumentsArchive.archiveNewPdf(context,file,
+                                    if(freeformOnly)"Raportit/PDF/Vapaamuotoinen" else "Raportit/PDF/Tarkastuspoytakirja",file.name))
                                 fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess(context)
-                                archived
+                                if (archived.scheme == "content") {
+                                    file.delete()
+                                    file.parentFile?.delete()
+                                    archived
+                                } else FileProvider.getUriForFile(context,"${context.packageName}.fileprovider",file)
                             }
                             context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply{
                                 type="application/pdf";putExtra(Intent.EXTRA_STREAM,uri);addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
