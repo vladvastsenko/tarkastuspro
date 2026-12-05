@@ -13,8 +13,8 @@ class GuideReminderTest {
     @Test
     fun allSupportedLanguagesHaveCompleteGuideReminderLabels() {
         val complete=guideReminderTranslations+pendingGuideAndCatalogLabels.mapValues{it.value.reminder}
-        assertEquals(AppLanguage.supported, complete.keys)
-        assertEquals(25, complete.size)
+        assertEquals(AppLanguage.supported+"nl", complete.keys)
+        assertFalse("nl" in AppLanguage.supported)
         complete.values.forEach {
             assertTrue(listOf(it.title, it.message, it.open, it.dontShowAgain, it.proceed, it.linkError).all(String::isNotBlank))
         }
