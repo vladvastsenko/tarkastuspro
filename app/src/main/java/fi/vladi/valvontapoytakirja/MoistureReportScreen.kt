@@ -380,7 +380,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                             }
                                         }
                                         "source"->{
-                                            MoistureText(l.getValue(k),v,enabled,k,set)
+                                            MoistureText(l.getValue(k),moistureSourceText(d,id,language),enabled,k,set)
                                             if(unit=="rh" && method!="hood" && permitsFinnishProductCatalog(d.countryProfile))moistureMaterialSources.forEach{(name,url)->TextButton(onClick={runCatching{uriHandler.openUri(url)}}){Text(name)}}
                                         }
                                         "photos"->{Text(l.getValue(k));CustomPhotos(d.attachments[moistureId(id,k)].orEmpty(),store,{names->update{setProPhotos(it,moistureId(id,k),names)}},{message=common[24]},common,{started->imports=(imports+if(started)1 else -1).coerceAtLeast(0)},captionFor={name->proPhotoCaption(d,moistureId(id,k),name)},onCaption={name,caption->update{setProPhotoCaption(it,moistureId(id,k),name,caption)}},onReplace={old,new->update{replaceProPhoto(it,moistureId(id,k),old,new)}})}

@@ -433,6 +433,25 @@ class MoistureReportTest {
         assertEquals("unknown",moistureComparison(screed,id))
     }
 
+    @Test fun selectedSourceUsesSavedProfileInPdfLanguageAndManualTextStaysVerbatim() {
+        val document = newMoisture("en").copy(countryProfile = newCountrySnapshot("EE", "moisture"))
+        val point = moisturePoints(document).single().id
+        val id = moistureReadings(document, point).single().id
+        val measured = reading(document, id, "2026-11-01T10:00:00", "82")
+        val applied = moistureApplyReference(measured, id, estonianMoistureReferences.single())
+        val notes = document.countryProfile!!.references.single { it.url == ESTONIAN_FIBERGUM }.notes
+        for (language in AppLanguage.supported) {
+            val exported = moistureProjection(applied.copy(pdfLanguage = language))
+            val text = moistureValue(exported, id, "source")
+            assertTrue(text.contains(ESTONIAN_FIBERGUM))
+            assertTrue(text.endsWith(notes.getValue(language)))
+        }
+        val manual = moistureUpdate(applied, id, "source", "Inspector's observation")
+        assertEquals("Inspector's observation", moistureSourceText(manual, id, "ru"))
+        val legacy = measured.copy(values = measured.values + (moistureId(id, "source") to "Legacy note"))
+        assertEquals("Legacy note", moistureValue(moistureProjection(legacy), id, "source"))
+    }
+
     @Test fun swedishLimitsAreScopedAndNeverAppliedToRbkFinalOrCm(){
         val se=newCountrySnapshot("SE","moisture")
         var d=newMoisture("sv").copy(countryProfile=se)

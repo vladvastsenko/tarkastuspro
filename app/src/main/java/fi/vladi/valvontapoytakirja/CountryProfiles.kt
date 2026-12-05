@@ -236,7 +236,7 @@ internal fun changeFireCountry(report:CustomDocument,profile:CountryProfileSnaps
 internal fun changeMoistureCountry(report:CustomDocument,profile:CountryProfileSnapshot):CustomDocument =
     if(report.countryProfile==profile)report else {
         val assumptions=moisturePoints(report).flatMap{p->moistureReadings(report,p.id)}
-            .flatMap{r->listOf("limit","source","assessmentDepth","reviewed").map{moistureId(r.id,it)}}.toSet()
+            .flatMap{r->listOf("limit","source","sourceReferenceUrl","assessmentDepth","reviewed").map{moistureId(r.id,it)}}.toSet()
         moistureRevise(report,report.copy(countryProfile=profile,values=report.values-assumptions))
     }
 
