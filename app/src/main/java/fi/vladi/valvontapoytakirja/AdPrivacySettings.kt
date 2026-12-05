@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import fi.vladi.tarkastuspoytakirja.AppLanguage
 
 internal val adPrivacyUnavailable = mapOf(
+    "nl" to "De privacyopties van Google zijn momenteel niet beschikbaar. Probeer het later opnieuw.",
     "en" to "Privacy options are not currently available from Google. Try again later if needed.",
     "fi" to "Google ei tällä hetkellä tarjoa tietosuoja-asetuksia. Yritä tarvittaessa myöhemmin uudelleen.",
     "sv" to "Googles integritetsalternativ är inte tillgängliga just nu. Försök igen senare vid behov.",

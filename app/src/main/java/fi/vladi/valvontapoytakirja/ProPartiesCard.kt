@@ -10,6 +10,7 @@ import fi.vladi.valvontapoytakirja.data.ReportRepository
 
 internal val proSharedPartyKeys=setOf("customer","site","address","installer","inspector")
 private val addresses=mapOf(
+    "nl" to "Adres van de bouwlocatie",
     "en" to "Site address",
     "fi" to "Kohteen osoite",
     "ru" to "Адрес объекта",
