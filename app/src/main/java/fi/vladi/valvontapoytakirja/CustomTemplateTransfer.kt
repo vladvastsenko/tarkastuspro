@@ -28,6 +28,7 @@ private fun transferLabels(language: String) = (mapOf(
 "sl" to "Jezik PDF-ja|Uvozi predloge|Izvozi / varnostno kopiraj predloge",
 "uk" to "Мова PDF|Імпортувати шаблони|Експортувати / копіювати шаблони",
 "is" to "PDF-tungumál|Flytja inn sniðmát|Flytja út / taka afrit af sniðmátum",
+"nl" to "PDF-taal|Sjablonen importeren|Sjablonen exporteren of een reservekopie maken",
 "en" to "PDF language|Import templates|Export / backup templates",
 "fi" to "PDF:n kieli|Tuo mallipohjat|Vie / varmuuskopioi mallipohjat",
 "sv" to "PDF-språk|Importera mallar|Exportera / säkerhetskopiera mallar",
