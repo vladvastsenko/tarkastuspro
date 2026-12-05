@@ -27,16 +27,21 @@ class CustomPdfExportTest {
         val report = CustomDocument(
             template = CustomTemplate(title = "Export test", sections = listOf(CustomSection(fields = listOf(photo, signature)))),
             attachments = mapOf(photo.id to listOf(image), signature.id to listOf(image)),
-            customerText = "Customer", siteText = "Site", pdfLanguage = "en"
+            customerText = "Customer", siteText = "Building A\nTest Street 13", pdfLanguage = "en"
         )
         store.saveDocument(report)
         val first = exportCustomPdf(context, store, report)
         fun read(uri: android.net.Uri): ByteArray = requireNotNull(context.contentResolver.openInputStream(uri)).use { it.readBytes() }
+        fun name(uri: android.net.Uri): String = requireNotNull(context.contentResolver.query(
+            uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null
+        )).use { check(it.moveToFirst()); it.getString(0) }
+        assertTrue(name(first).startsWith("Building A_Test Street 13"))
         val bytes = read(first)
         assertTrue(bytes.size > 100)
         assertEquals("%PDF-", bytes.copyOfRange(0,5).decodeToString())
         val second = exportCustomPdf(context, store, report.copy(useSharedSettings = false))
         assertNotEquals(first, second)
+        assertNotEquals(name(first), name(second))
         assertArrayEquals(bytes, read(first))
         assertEquals("%PDF-", read(second).copyOfRange(0,5).decodeToString())
     }

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -86,6 +87,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : androidx.fragment.app.FragmentActivity() {
+    private var greetingDeadline: Long? = null
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        greetingDeadline?.let { outState.putLong("pro_launch_greeting_deadline", it) }
+    }
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
     }
@@ -104,37 +112,56 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
             setContent { MaterialTheme { Box(Modifier.fillMaxSize().safeDrawingPadding()) { RecoveryScreen(File(applicationInfo.dataDir, "files")) { recreate() } } } }
             return
         }
+        val savedDeadline = savedInstanceState?.getLong("pro_launch_greeting_deadline") ?: 0L
+        val showGreeting = ProLaunchGreeting.shouldShow(
+            AppLanguage.hasSelection(this),
+            savedInstanceState != null,
+            savedDeadline,
+            SystemClock.elapsedRealtime()
+        )
+        greetingDeadline = savedDeadline.takeIf { showGreeting && it > 0L }
         setContent {
             MaterialTheme(colorScheme = fi.vladi.tarkastuspoytakirja.TarkastusBlueColors) {
-                Surface(modifier = Modifier.fillMaxSize().safeDrawingPadding(), color = MaterialTheme.colorScheme.background) {
-                    var languageChosen by remember { mutableStateOf(AppLanguage.hasSelection(this@MainActivity)) }
-                    if (!languageChosen) {
-                        FirstLaunchLanguageScreen { language ->
-                            AppLanguage.save(this@MainActivity, language)
-                            languageChosen = true
-                            recreate()
-                        }
-                    } else {
-                        // Show after language selection and before auth or advertising UI.
-                        // Continue without opting out dismisses it for this activity session only.
-                        var guideContinued by rememberSaveable { mutableStateOf(false) }
-                        val guideSuppressed = remember { GuideReminderPreferences.isSuppressed(this@MainActivity) }
-                        if (!guideContinued && !guideSuppressed) {
-                            FirstLaunchGuideDialog(onContinue = { guideContinued = true })
-                        } else {
-                            val consent = remember { if (BuildConfig.OFFLINE_PREVIEW) null else AdConsentManager(this@MainActivity) }
-                            var consentChecked by remember { mutableStateOf(consent == null) }
-                            LaunchedEffect(consent) {
-                                consent?.requestForLaunch { consentChecked = true }
+                var greetingVisible by remember { mutableStateOf(showGreeting) }
+                if (greetingVisible) {
+                    ProLaunchGreetingScreen(this@MainActivity)
+                    LaunchedEffect(Unit) {
+                        val deadline = greetingDeadline ?: (SystemClock.elapsedRealtime() +
+                            ProLaunchGreeting.DURATION_MS).also { greetingDeadline = it }
+                        delay((deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
+                        greetingDeadline = null
+                        greetingVisible = false
+                    }
+                } else {
+                    Surface(modifier = Modifier.fillMaxSize().safeDrawingPadding(), color = MaterialTheme.colorScheme.background) {
+                        var languageChosen by remember { mutableStateOf(AppLanguage.hasSelection(this@MainActivity)) }
+                        if (!languageChosen) {
+                            FirstLaunchLanguageScreen { language ->
+                                AppLanguage.save(this@MainActivity, language)
+                                languageChosen = true
+                                recreate()
                             }
-                            if (!consentChecked) {
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    androidx.compose.material3.CircularProgressIndicator()
+                        } else {
+                            // First-launch guide stays separate from the timed returning greeting.
+                            var guideContinued by rememberSaveable { mutableStateOf(false) }
+                            val guideIntroduced = remember { GuideReminderPreferences.alreadyIntroduced(this@MainActivity) }
+                            if (!guideContinued && !guideIntroduced) {
+                                FirstLaunchGuideDialog(onContinue = { guideContinued = true })
+                            } else {
+                                val consent = remember { if (BuildConfig.OFFLINE_PREVIEW) null else AdConsentManager(this@MainActivity) }
+                                var consentChecked by remember { mutableStateOf(consent == null) }
+                                LaunchedEffect(consent) {
+                                    consent?.requestForLaunch { consentChecked = true }
                                 }
-                            } else if (BuildConfig.OFFLINE_PREVIEW) UnifiedLauncher(onSignOut = {}, consent = consent)
-                            else CloudAuthGate { signOut, checkout, finished, declined ->
-                                UnifiedLauncher(onSignOut = signOut, registrationCheckout = checkout,
-                                    onCheckoutFinished = finished, onCheckoutDeclined = declined, consent = consent)
+                                if (!consentChecked) {
+                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        androidx.compose.material3.CircularProgressIndicator()
+                                    }
+                                } else if (BuildConfig.OFFLINE_PREVIEW) UnifiedLauncher(onSignOut = {}, consent = consent)
+                                else CloudAuthGate { signOut, checkout, finished, declined ->
+                                    UnifiedLauncher(onSignOut = signOut, registrationCheckout = checkout,
+                                        onCheckoutFinished = finished, onCheckoutDeclined = declined, consent = consent)
+                                }
                             }
                         }
                     }
@@ -474,13 +501,14 @@ private fun SharedSettingsApp(onBack: () -> Unit) {
         repository.saveSettings(settings)
     }
 
+    var pendingSettingsLogo by remember { mutableStateOf<((String) -> Unit)?>(null) }
     val settingsLogoLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
-        if (uri != null) {
-            repository.importSettingsLogo(uri)?.let { logo ->
-                saveAppSettings(appSettings.copy(logoPath = logo.absolutePath))
-            }
+        val onImported = pendingSettingsLogo
+        pendingSettingsLogo = null
+        if (uri != null && onImported != null) {
+            repository.importSettingsLogo(uri)?.let { logo -> onImported(logo.absolutePath) }
         }
     }
 
@@ -543,10 +571,10 @@ private fun SharedSettingsApp(onBack: () -> Unit) {
                 repository.deleteSite(id)
                 sites = repository.listSites()
             },
-            onPickLogo = {
+            onPickLogo = { onImported ->
+                pendingSettingsLogo = onImported
                 settingsLogoLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             },
-            onRemoveLogo = { saveAppSettings(appSettings.copy(logoPath = "")) },
             onPickSignature = { onImported ->
                 pendingSettingsSignature = onImported
                 settingsSignatureLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
