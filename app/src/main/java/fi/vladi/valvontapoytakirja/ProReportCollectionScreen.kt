@@ -5,6 +5,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -67,7 +69,7 @@ internal fun ProReportCollectionScreen(onBack:()->Unit,reportListEffect:@Composa
             }
         }
         if(candidates.isNotEmpty()){
-            Text(l.selectReports,style=MaterialTheme.typography.titleMedium)
+            Text(l.selectReports+" ("+chosen.size+"/"+candidates.size+")",style=MaterialTheme.typography.titleMedium)
             Row{
                 TextButton(onClick={selected=candidates.map{it.id}},enabled=!busy){Text(l.all)}
                 TextButton(onClick={selected=emptyList()},enabled=!busy){Text(l.clear)}
@@ -76,10 +78,17 @@ internal fun ProReportCollectionScreen(onBack:()->Unit,reportListEffect:@Composa
                 val index=selected.indexOf(report.id)
                 Card(Modifier.fillMaxWidth()){
                     Row(Modifier.padding(6.dp),verticalAlignment=Alignment.CenterVertically){
-                        Checkbox(index>=0,{checked->selected=if(checked)(selected+report.id).distinct()else selected.filterNot{it==report.id}},enabled=!busy)
-                        Column(Modifier.weight(1f)){
-                            Text((if(index>=0)(index+1).toString()+". "else "")+report.title)
-                            Text(report.date,style=MaterialTheme.typography.bodySmall)
+                        Row(
+                            Modifier.weight(1f).toggleable(value=index>=0,enabled=!busy,role=Role.Checkbox){checked->
+                                selected=if(checked)(selected+report.id).distinct()else selected.filterNot{it==report.id}
+                            }.padding(vertical=10.dp),
+                            verticalAlignment=Alignment.CenterVertically
+                        ){
+                            Checkbox(index>=0,onCheckedChange=null,enabled=!busy)
+                            Column(Modifier.weight(1f).padding(start=8.dp)){
+                                Text((if(index>=0)(index+1).toString()+". "else "")+report.title)
+                                Text(report.date,style=MaterialTheme.typography.bodySmall)
+                            }
                         }
                         if(index>=0){
                             TextButton(onClick={move(report.id,-1)},enabled=!busy&&index>0){Text("↑")}
