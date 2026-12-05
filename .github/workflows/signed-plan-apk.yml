@@ -103,7 +103,7 @@ jobs:
           for apk in app/build/outputs/apk/debug/*.apk; do
             identity="$("$aapt" dump badging "$apk" | sed -n '1p')"
             echo "$identity"
-            test "${identity#*name='fi.vladi.tarkastuspro' versionCode='2' versionName='0.1.1-sync-test'}" != "$identity"
+            grep -Fq "name='fi.vladi.tarkastuspro' versionCode='2' versionName='0.1.1-sync-test'" <<< "$identity"
           done
       - name: Verify ARM64 compatibility
         run: |
