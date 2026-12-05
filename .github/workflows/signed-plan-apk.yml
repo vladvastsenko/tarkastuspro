@@ -2,7 +2,7 @@ name: Tarkastus Pro authenticated APK (Android 16)
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: ["test/pro-sync-restore-20261205"]
     paths:
       - '.github/workflows/signed-plan-apk.yml'
 concurrency:
@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -94,6 +94,16 @@ jobs:
             grep -Ei "^[[:space:]]*(Signer #1|V[0-9]+ Signer:) ?certificate SHA-256 digest: ed1f6e42d8f8ce0a2a2d3e72a38961651fd98d4f0e5a4e3ab86883ebd5b163ba[[:space:]]*$" "$apk.cert.txt" || { echo "::error::Unexpected Pro signing certificate"; exit 1; }
             grep -Ei "^[[:space:]]*(Signer #1|V[0-9]+ Signer:) ?certificate SHA-1 digest: e200fc3a1a219bb35c523ec470717893d51fa604[[:space:]]*$" "$apk.cert.txt" || { echo "::error::Unexpected Pro SHA-1"; exit 1; }
             sha256sum "$apk" > "$apk.sha256"
+          done
+      - name: Record test APK identity and version
+        run: |
+          set -euo pipefail
+          aapt="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)"
+          test -n "$aapt"
+          for apk in app/build/outputs/apk/debug/*.apk; do
+            identity="$("$aapt" dump badging "$apk" | sed -n '1p')"
+            echo "$identity"
+            test "${identity#*name='fi.vladi.tarkastuspro' versionCode='2' versionName='0.1.1-sync-test'}" != "$identity"
           done
       - name: Verify ARM64 compatibility
         run: |
