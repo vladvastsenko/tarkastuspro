@@ -1,0 +1,39 @@
+name: Pro launch greeting checks (no APK)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/launch-greeting.yml'
+      - 'app/src/**/ProLaunchGreeting*.kt'
+      - 'app/src/**/GuideReminderTest.kt'
+      - 'app/src/**/FirstLaunchGuideDialog.kt'
+      - 'app/src/main/java/fi/vladi/valvontapoytakirja/MainActivity.kt'
+      - 'tarkastus/src/main/java/fi/vladi/tarkastuspoytakirja/AppLanguage.kt'
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Install Android API 36
+        run: |
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -f "$sdk/platforms/android-36/android.jar" ]; then
+            manager="$(find "$sdk/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)"
+            "$manager" --sdk_root="$sdk" 'platforms;android-36'
+          fi
+      - name: Run launcher and guide JVM tests
+        run: gradle :app:testDebugUnitTest --tests '*ProLaunchGreetingTest' --tests '*GuideReminderTest' --no-daemon -PofflinePreview=true -PpremiumCheckout=false -PproductionAds=false
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: launch-greeting-test-results
+          path: app/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn

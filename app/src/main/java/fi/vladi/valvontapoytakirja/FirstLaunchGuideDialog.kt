@@ -33,15 +33,19 @@ internal const val USER_GUIDE_URL = "https://vladi.fi/tarkastus/manual/"
 internal object GuideReminderPreferences {
     private const val PREFS = "tarkastus_guide_reminder"
     private const val KEY = "dont_show_again"
+    private const val INTRODUCED = "startup_guide_acknowledged"
 
     fun isSuppressed(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, false)
 
+    fun alreadyIntroduced(context: Context): Boolean = isSuppressed(context) ||
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(INTRODUCED, false)
+
     fun continueAfterReminder(context: Context, dontShowAgain: Boolean) {
-        if (dontShowAgain) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit().putBoolean(KEY, true).apply()
-        }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
+            putBoolean(INTRODUCED, true)
+            if (dontShowAgain) putBoolean(KEY, true)
+        }.apply()
     }
 }
 
