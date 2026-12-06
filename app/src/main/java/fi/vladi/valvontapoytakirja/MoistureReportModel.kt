@@ -62,7 +62,7 @@ internal fun deleteMoisturePoint(d:CustomDocument,p:String):CustomDocument {
         values=d.values.filterKeys { it.substringBefore('/') !in ids },attachments=d.attachments.filterKeys { it.substringBefore('/') !in ids })
 }
 internal fun moistureUpdate(d:CustomDocument,s:String,k:String,v:String):CustomDocument {
-    if(moistureValue(d,s,k)==v)return d
+    if(moistureValue(d,s,k)==v && !(k=="source" && moistureValue(d,s,"sourceReferenceUrl").isNotBlank()))return d
     var next=d.copy(values=d.values+(moistureId(s,k) to v))
     if(s.startsWith("p-") && k=="material") {
         // Fill only empty material snapshots of as-yet unmeasured records.
@@ -108,6 +108,9 @@ internal fun moistureUpdate(d:CustomDocument,s:String,k:String,v:String):CustomD
         if(k !in listOf("rbkEvidence","notes","series","reviewed","photos"))next=next.copy(values=next.values-moistureId(s,"rbkEvidence"))
     }
     if(s.startsWith("r-") && k !in listOf("reviewed","series","notes")) next=next.copy(values=next.values-moistureId(s,"reviewed"))
+    if (k == "source" || moistureValue(next, s, "source").isEmpty()) {
+        next = next.copy(values = next.values - moistureId(s, "sourceReferenceUrl"))
+    }
     return next
 }
 internal fun moistureRevise(before:CustomDocument,after:CustomDocument):CustomDocument {
@@ -269,6 +272,7 @@ internal fun moistureProjection(d:CustomDocument):CustomDocument {
     val sections=mutableListOf<CustomSection>()
     fun project(s:CustomSection,title:String):CustomSection=s.copy(title=title,fields=s.fields.map { f->
         val k=moistureKey(f);val v=values[f.id]
+        if (k == "source" && !v.isNullOrBlank()) values[f.id] = moistureSourceText(d, s.id, d.pdfLanguage)
         if(k in listOf("purpose","method","unit","scope","reviewed","seal","dryEnd") && v in moisturePurposes+moistureMethods+listOf("index","rh","mass","wme","deviceMass","cmPct","dryMassPct","rbkFinal","strict","inclusive","yes","no"))values[f.id]=l[v]?:v.orEmpty()
         f.copy(label=when { f.kind==CustomKind.PHOTOS -> "$title · "+l.getValue(k); k=="scope" && s.id.startsWith("r-") -> l.getValue("limit"); k=="uncertainty" && s.id.startsWith("r-") && moistureValue(d,s.id,"method") in rbkMethods -> l.getValue(k)+" (% RH)"; k=="value" && s.id.startsWith("r-") && moistureValue(d,s.id,"method") in rbkMethods -> l.getValue("rbkFinal"); k in listOf("value","limit","uncertainty") && s.id.startsWith("r-") && moistureValue(d,s.id,"method") in listOf("carbide","hood","gravimetric") -> l.getValue(k)+" ("+(l[moistureValue(d,s.id,"unit")]?:moistureValue(d,s.id,"unit"))+")"; else -> l.getValue(k) })
     })
