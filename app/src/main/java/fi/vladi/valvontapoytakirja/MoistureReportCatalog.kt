@@ -80,11 +80,26 @@ internal fun moistureReferenceAvailable(d:CustomDocument,id:String,ref:MoistureL
 /** A reference is deliberately selected by a specialist after checking the linked instructions. */
 internal fun moistureApplyReference(d:CustomDocument,id:String,ref:MoistureLimitReference):CustomDocument {
     require(moistureReferenceAvailable(d,id,ref))
-    val profileNote=d.countryProfile?.references?.firstOrNull{it.url==ref.url}?.notes?.let{
-        it[d.pdfLanguage.substringBefore('-')]?:it["en"]
-    }.orEmpty()
-    val source=listOf(ref.name,ref.conditions,profileNote,ref.url,SWEDISH_FOIL_GUIDE.takeIf{ref in swedishMoistureReferences}.orEmpty(),"2026-12-03").filter(String::isNotBlank).distinct().joinToString("\n")
-    return d.copy(values=d.values+mapOf(moistureId(id,"limit") to ref.rh.toString(),moistureId(id,"scope") to ref.operator,moistureId(id,"source") to source)-moistureId(id,"reviewed")-moistureId(id,"assessmentDepth"))
+    val source = listOf(ref.name, ref.conditions, ref.url,
+        SWEDISH_FOIL_GUIDE.takeIf { ref in swedishMoistureReferences }.orEmpty(), "2026-12-03")
+        .filter(String::isNotBlank).distinct().joinToString("\n")
+    val values = d.values + mapOf(
+        moistureId(id, "limit") to ref.rh.toString(),
+        moistureId(id, "scope") to ref.operator,
+        moistureId(id, "source") to source,
+        moistureId(id, "sourceReferenceUrl") to ref.url
+    )
+    return d.copy(values = values - moistureId(id, "reviewed") - moistureId(id, "assessmentDepth"))
+}
+
+/** Use the report's saved profile so later catalogue revisions cannot change its evidence. */
+internal fun moistureSourceText(d: CustomDocument, id: String, language: String): String {
+    val source = moistureValue(d, id, "source")
+    val url = moistureValue(d, id, "sourceReferenceUrl")
+    if (source.isBlank() || url.isBlank()) return source
+    val note = d.countryProfile?.references?.firstOrNull { it.url == url && "moisture" in it.domains }
+        ?.notes?.get(language.substringBefore('-')).orEmpty()
+    return if (note.isBlank()) source else "$source\n$note"
 }
 
 /** Catalog entries constrain known modes only; unlisted instruments remain manual. */
@@ -111,5 +126,5 @@ internal fun applyLocalCmProtocol(d:CustomDocument,id:String,ref:CountryReferenc
     val protocol=listOf(ref.title,ref.url).joinToString("\n")
     if(moistureValue(d,id,"protocol")==protocol)return d
     val revised=moistureUpdate(d,id,"protocol",protocol)
-    return revised.copy(values=revised.values-listOf("limit","source","scope","reference","reviewed","assessmentDepth").map{moistureId(id,it)}.toSet())
+    return revised.copy(values=revised.values-listOf("limit","source","sourceReferenceUrl","scope","reference","reviewed","assessmentDepth").map{moistureId(id,it)}.toSet())
 }
