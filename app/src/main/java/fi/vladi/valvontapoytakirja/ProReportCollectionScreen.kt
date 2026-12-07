@@ -118,12 +118,13 @@ internal fun ProReportCollectionScreen(onBack:()->Unit,reportListEffect:@Composa
                         val uri=withContext(Dispatchers.IO){
                             val file=buildProCollectionPdf(context,snapshot,language)
                             try{
+                                if(!fi.vladi.tarkastuspoytakirja.pdf.confirmPdfOutput(context,file))return@withContext null
                                 val archived=checkNotNull(SharedDocumentsArchive.archiveNewPdf(context,file,
                                     "Raportit/PDF/Kokonaisraportit",proCollectionFileName(snapshot,l.bundle)))
                                 PdfCreationCounter.recordSuccess(context)
                                 archived
                             }finally{file.delete()}
-                        }
+                        } ?: return@launch
                         val intent=Intent(Intent.ACTION_SEND).apply{
                             type="application/pdf";putExtra(Intent.EXTRA_STREAM,uri);addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }

@@ -1,6 +1,7 @@
 package fi.vladi.valvontapoytakirja
 
 import android.content.Context
+import fi.vladi.tarkastuspoytakirja.pdf.PdfPhotoQuality
 import android.graphics.*
 import android.graphics.pdf.PdfDocument
 import fi.vladi.tarkastuspoytakirja.storage.SharedDocumentsArchive
@@ -11,13 +12,25 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
     includeSharedIdentity: Boolean = true, moistureCharts: List<Pair<String,MoistureTrend>> = emptyList()): android.net.Uri {
     require(filePrefix in setOf("custom_", "palokatkopoytakirja_", "kosteusraportti_"))
     val file=generateCustomPdfFile(context,store,report,filePrefix,planPins,includeSharedIdentity,moistureCharts)
+    try { return archiveCustomPdf(context, report, file) } finally { file.delete() }
+}
+
+internal suspend fun exportCustomPdfConfirmed(context: Context, store: CustomStore, report: CustomDocument,
+    filePrefix: String = "custom_", planPins: List<fi.vladi.tarkastuspoytakirja.plans.NumberedPlanPin> = emptyList(),
+    includeSharedIdentity: Boolean = true, moistureCharts: List<Pair<String,MoistureTrend>> = emptyList()): android.net.Uri? {
+    val file=generateCustomPdfFile(context,store,report,filePrefix,planPins,includeSharedIdentity,moistureCharts)
     try{
-        val name=fi.vladi.tarkastuspoytakirja.pdf.PdfFileNames.site(
-            proPartyValue(report,"site"),report.siteId,proPartyValue(report,"address"),report.template.title)
-        val uri=checkNotNull(SharedDocumentsArchive.archiveNewPdf(context,file,"Raportit/PDF",name))
-        if(file.isFile && file.length()>0L)fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess(context)
-        return uri
+        if(!fi.vladi.tarkastuspoytakirja.pdf.confirmPdfOutput(context,file))return null
+        return archiveCustomPdf(context,report,file)
     }finally{file.delete()}
+}
+
+private fun archiveCustomPdf(context:Context,report:CustomDocument,file:File):android.net.Uri {
+    val name=fi.vladi.tarkastuspoytakirja.pdf.PdfFileNames.site(
+        proPartyValue(report,"site"),report.siteId,proPartyValue(report,"address"),report.template.title)
+    val uri=checkNotNull(SharedDocumentsArchive.archiveNewPdf(context,file,"Raportit/PDF",name))
+    if(file.isFile && file.length()>0L)fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess(context)
+    return uri
 }
 
 /** Render a private cache file. Preview never archives or increments the PDF counter. */
@@ -52,6 +65,8 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
     planPins: List<fi.vladi.tarkastuspoytakirja.plans.NumberedPlanPin> = emptyList(),
     includeSharedIdentity: Boolean = true, moistureCharts: List<Pair<String,MoistureTrend>> = emptyList(),
     pageOffset: Int = 0, documentTotal: Int? = null, localReportTotal: Int? = null): Int {
+    val photoQuality = PdfPhotoQuality.selected(context)
+    val scaledPagePhotos = mutableListOf<Bitmap>()
     val fireReport = isFireDocument(report)
     val moistureReport = isMoistureReport(report)
     val specialized=fireReport || moistureReport
@@ -95,7 +110,10 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
         }
         val number=(pageOffset+pageNumber).toString()+(documentTotal?.let{"/$it"}?:"")
         page.canvas.drawText(number,553f-footerPaint.measureText(number),if(specialized)824f else 815f,footerPaint)
-        pdf.finishPage(page)
+        try { pdf.finishPage(page) } finally {
+            scaledPagePhotos.forEach(Bitmap::recycle)
+            scaledPagePhotos.clear()
+        }
     }
     fun newPage() { finish(); page=startPage() }
     fun space(height: Float) { if (y + height > 790.01f) newPage() }
@@ -213,7 +231,7 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
                     val h = bitmap.height*scale
                     val x = margin+index*(width+gap)+(width-w)/2
                     val top = y+(imageHeight-h)/2
-                    page.canvas.drawBitmap(bitmap,null,RectF(x,top,x+w,top+h),paint)
+                    photoQuality.drawPhoto(page.canvas,bitmap,RectF(x,top,x+w,top+h),paint,file.path,scaledPagePhotos)
                     if(hasCaptions){
                         paint.textSize=9f;paint.typeface=Typeface.DEFAULT
                         page.canvas.drawText("#"+(names.indexOf(name)+1),margin+index*(width+gap),y+height-3f,paint)
@@ -477,6 +495,8 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
         return pageNumber
     } catch (failure: Throwable) {
         runCatching { pdf.finishPage(page) }
+        scaledPagePhotos.forEach(Bitmap::recycle)
+        scaledPagePhotos.clear()
         throw failure
     }
 }

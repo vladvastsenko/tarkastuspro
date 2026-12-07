@@ -454,6 +454,26 @@ private fun ManagementScreen(
                 }
             }
         }
+        val qualityLabels = fi.vladi.tarkastuspoytakirja.pdf.pdfOutputLabels(context)
+        var pdfQuality by remember { mutableStateOf(fi.vladi.tarkastuspoytakirja.pdf.PdfPhotoQuality.selected(context)) }
+        var pdfQualityMenu by remember { mutableStateOf(false) }
+        Text(qualityLabels.title, fontWeight = FontWeight.Bold)
+        Box {
+            OutlinedButton(onClick = { pdfQualityMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                Text((if (pdfQuality == fi.vladi.tarkastuspoytakirja.pdf.PdfPhotoQuality.HIGH) qualityLabels.high else qualityLabels.ordinary) + " ▾")
+            }
+            DropdownMenu(expanded = pdfQualityMenu, onDismissRequest = { pdfQualityMenu = false }) {
+                fi.vladi.tarkastuspoytakirja.pdf.PdfPhotoQuality.entries.forEach { quality ->
+                    DropdownMenuItem(text = {
+                        Text(if (quality == fi.vladi.tarkastuspoytakirja.pdf.PdfPhotoQuality.HIGH) qualityLabels.high else qualityLabels.ordinary)
+                    }, onClick = {
+                        pdfQuality = quality
+                        fi.vladi.tarkastuspoytakirja.pdf.PdfPhotoQuality.save(context, quality)
+                        pdfQualityMenu = false
+                    })
+                }
+            }
+        }
         OutlinedButton(onClick = onLocalBackup, modifier = Modifier.fillMaxWidth()) { Text(localBackupLabels(AppLanguage.selected(context))[0]) }
         OutlinedButton(onClick = onPremium, modifier = Modifier.fillMaxWidth()) { Text("Premium") }
         if (!guestMode) BiometricSettingsControl()

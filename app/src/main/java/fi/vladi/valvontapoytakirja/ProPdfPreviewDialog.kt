@@ -61,7 +61,8 @@ internal fun ProPdfPreviewDialog(file:File,onClose:()->Unit){
     var loading by remember(file){mutableStateOf(true)}
     var zoom by remember(file,index){mutableFloatStateOf(1f)}
     var pan by remember(file,index){mutableStateOf(Offset.Zero)}
-    val language=AppLanguage.selected(LocalContext.current)
+    val context=LocalContext.current
+    val language=AppLanguage.selected(context)
     DisposableEffect(file){onDispose{file.delete()}}
     val bitmap=current?.bitmap
     DisposableEffect(bitmap){onDispose{bitmap?.recycle()}}
@@ -82,7 +83,10 @@ internal fun ProPdfPreviewDialog(file:File,onClose:()->Unit){
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
                     OutlinedButton(onClick=onClose,modifier=Modifier.testTag("pro-preview-close")){Text(stringResource(R.string.ui_back))}
                     Spacer(Modifier.weight(1f))
-                    Text(stringResource(R.string.ui_preview_pdf),style=MaterialTheme.typography.titleMedium)
+                    Column(horizontalAlignment=Alignment.End){
+                        Text(stringResource(R.string.ui_preview_pdf),style=MaterialTheme.typography.titleMedium)
+                        Text(fi.vladi.tarkastuspoytakirja.pdf.pdfOutputSize(context,file),style=MaterialTheme.typography.labelMedium)
+                    }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth().clipToBounds(),contentAlignment=Alignment.Center){
                     if(loading)CircularProgressIndicator()

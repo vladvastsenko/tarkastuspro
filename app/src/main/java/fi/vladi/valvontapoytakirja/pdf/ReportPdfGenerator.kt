@@ -1,5 +1,6 @@
 package fi.vladi.valvontapoytakirja.pdf
 
+import fi.vladi.tarkastuspoytakirja.pdf.PdfPhotoQuality
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -73,7 +74,7 @@ object ReportPdfGenerator {
         documentTotal: Int? = null
     ): Pair<PdfDocument, Int> {
         val report = forPdf(context, sourceReport, fi.vladi.valvontapoytakirja.data.ReportRepository(context).loadSettings())
-        val writer = PdfWriter(document, settings.logoPath, settings.headerText, settings.footerText, totalPages, language, pageOffset, documentTotal)
+        val writer = PdfWriter(document, settings.logoPath, settings.headerText, settings.footerText, totalPages, language, pageOffset, documentTotal, PdfPhotoQuality.selected(context))
 
         try {
             writer.title("VALVONTAPÖYTÄKIRJA")
@@ -206,7 +207,8 @@ object ReportPdfGenerator {
         private val totalPages: Int?,
         language: String,
         private val pageOffset: Int = 0,
-        private val documentTotal: Int? = null
+        private val documentTotal: Int? = null,
+        private val photoQuality: PdfPhotoQuality
     ) {
         private val labels = PdfLabels(language)
         val pageCount: Int get() = pageNumber
@@ -229,6 +231,7 @@ object ReportPdfGenerator {
             color = Color.rgb(35, 75, 95)
         }
         private val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true }
+        private val scaledPagePhotos = mutableListOf<Bitmap>()
         private var pageNumber = 0
         private var page: PdfDocument.Page
         private var y = 0f
@@ -303,7 +306,10 @@ object ReportPdfGenerator {
                 pageHeight - 18f,
                 footerPaint
             )
-            document.finishPage(page)
+            try { document.finishPage(page) } finally {
+                scaledPagePhotos.forEach(Bitmap::recycle)
+                scaledPagePhotos.clear()
+            }
         }
 
         private fun nextPage() {
@@ -474,7 +480,7 @@ object ReportPdfGenerator {
                     imageRect.centerX() + drawWidth / 2f,
                     imageRect.centerY() + drawHeight / 2f
                 )
-                canvas.drawBitmap(bitmap, null, destination, imagePaint)
+                photoQuality.drawPhoto(canvas, bitmap, destination, imagePaint, photo.filePath, scaledPagePhotos)
                 bitmap.recycle()
             }
 

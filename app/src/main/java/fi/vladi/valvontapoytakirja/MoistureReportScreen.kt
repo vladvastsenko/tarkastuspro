@@ -174,8 +174,8 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                     val uri = withContext(Dispatchers.IO) {
                         validateMoistureReferences(value)
                         val charts = if (graphs) moisturePoints(value).flatMap { p -> moistureTrends(value,p.id).map { t -> "#"+moistureNumber(value,p.id)+" · "+moistureValue(value,p.id,"location") to t } } else emptyList()
-                        exportCustomPdf(context,store,moistureProjection(value),"kosteusraportti_",moisturePins(value),includeSharedIdentity=false,moistureCharts=charts)
-                    }
+                        exportCustomPdfConfirmed(context,store,moistureProjection(value),"kosteusraportti_",moisturePins(value),includeSharedIdentity=false,moistureCharts=charts)
+                    } ?: return@launch
                     message = common[23]
                     val intent=Intent(Intent.ACTION_SEND).apply{
                         type="application/pdf"

@@ -1,7 +1,7 @@
 name: Pro frozen release regression
 on:
   pull_request:
-    branches: [fix/pro-final-report-multiple]
+    branches: [fix/pro-final-report-multiple, integration/pro-zip-moisture-regression]
 permissions:
   contents: read
 jobs:
@@ -38,7 +38,9 @@ jobs:
           api-level: 36
           arch: x86_64
           target: google_apis
-          script: gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=true -PpremiumCheckout=false -PproductionAds=false
+          script: |
+            gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=true -PpremiumCheckout=false -PproductionAds=false
+            adb logcat -d -s PRO_PDF_QUALITY:I '*:S'
       - name: Upload reports only
         if: always()
         uses: actions/upload-artifact@v4

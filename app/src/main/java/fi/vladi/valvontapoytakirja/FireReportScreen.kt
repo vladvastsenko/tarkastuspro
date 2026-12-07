@@ -170,8 +170,8 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                 }else if (export) {
                     val uri = withContext(Dispatchers.IO) {
                         validateFireReferences(value)
-                        exportCustomPdf(context, store, firePdfProjection(value), "palokatkopoytakirja_", firePins(value), includeSharedIdentity = false)
-                    }
+                        exportCustomPdfConfirmed(context, store, firePdfProjection(value), "palokatkopoytakirja_", firePins(value), includeSharedIdentity = false)
+                    } ?: return@launch
                     message = common[23]
                     runCatching {
                         context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/pdf")
