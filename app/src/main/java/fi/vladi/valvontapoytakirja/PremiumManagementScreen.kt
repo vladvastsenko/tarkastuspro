@@ -45,7 +45,7 @@ private fun labels(language: String): List<String> = when(language) {
 @Composable
 internal fun PremiumManagementScreen(controller: PremiumController, onBack: () -> Unit, onSignIn: () -> Unit, registrationCheckout: Boolean = false, trial: PremiumTrial? = null, onGuestPurchase: () -> Unit = {},
     onGuestTrial: ((Long) -> Unit)? = null, accountTrial: AccountTrialController? = null,
-    mayConnectTrial: Boolean = false, localTrial: PremiumTrial? = null) {
+    mayConnectTrial: Boolean = false, localTrial: PremiumTrial? = null, online: Boolean = true) {
     val context = LocalContext.current
     val lang = AppLanguage.selected(context)
     val l = labels(lang)
@@ -81,7 +81,7 @@ internal fun PremiumManagementScreen(controller: PremiumController, onBack: () -
                 }
             }
             if (BuildConfig.PREMIUM_CHECKOUT_ENABLED) {
-                OutlinedButton(onClick = onGuestPurchase, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = onGuestPurchase, enabled = online, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.trial_buy))
                 }
             }
@@ -117,11 +117,11 @@ internal fun PremiumManagementScreen(controller: PremiumController, onBack: () -
             OutlinedButton(onClick = { controller.setDeveloperFree(true) }, modifier = Modifier.fillMaxWidth()) { Text("Free" + if (!controller.active) " ✓" else "") }
             OutlinedButton(onClick = { controller.setDeveloperFree(false) }, modifier = Modifier.fillMaxWidth()) { Text("Premium" + if (controller.active) " ✓" else "") }
         } else if (controller.uid == null && !BuildConfig.OFFLINE_PREVIEW) {
-            Button(onClick = onSignIn) { Text(stringResource(R.string.guest_sign_in)) }
+            Button(onClick = onSignIn, enabled = online) { Text(stringResource(R.string.guest_sign_in)) }
         } else {
             Button(onClick = { (context as? android.app.Activity)?.let(controller::buy) },
-                enabled = BuildConfig.PREMIUM_CHECKOUT_ENABLED && controller.ready && controller.offer != null && !controller.active && !controller.busy) { Text(l[0]) }
-            OutlinedButton(onClick = controller::refresh, enabled = controller.ready && !controller.busy) { Text(l[1]) }
+                enabled = online && BuildConfig.PREMIUM_CHECKOUT_ENABLED && controller.ready && controller.offer != null && !controller.active && !controller.busy) { Text(l[0]) }
+            OutlinedButton(onClick = controller::refresh, enabled = online && controller.ready && !controller.busy) { Text(l[1]) }
         }
         if (controller.busy) Text(l[3])
         if (controller.error) Text(l[2], color = MaterialTheme.colorScheme.error)

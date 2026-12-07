@@ -1,7 +1,7 @@
 name: Pro full seven-day Premium trial
 on:
   pull_request:
-    branches: [feature/pro-validated-free-offline-premium]
+    branches: [feature/pro-validated-free-offline-premium, feature/pro-full-seven-day-premium-trial]
 permissions:
   contents: read
 jobs:
