@@ -25,7 +25,7 @@ internal class PremiumController(private val app: Context? = null) {
     private fun updateOfflineState(forceCheckpoint: Boolean = false) {
         val account = uid
         if (app != null && account != null) {
-            runCatching { offlineStore?.valid(account, offlineClock(app), true, forceCheckpoint) }
+            runCatching { offlineStore?.valid(account, offlineClock(checkNotNull(app)), true, forceCheckpoint) }
         }
         offlinePaid = canWorkOfflineNow()
     }
@@ -109,7 +109,7 @@ internal class PremiumController(private val app: Context? = null) {
                     if (!purchase.isSuspended && verified != null && app != null &&
                         verified.uid == account && verified.verifiedAt > 0) {
                         runCatching {
-                            val receipt = OfflineReceipt.accept(verified, offlineClock(app), start)
+                            val receipt = OfflineReceipt.accept(verified, offlineClock(checkNotNull(app)), start)
                             if (receipt == null) offlineStore?.clear() else offlineStore?.replace(receipt)
                         }
                     }
