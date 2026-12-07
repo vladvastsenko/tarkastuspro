@@ -25,18 +25,21 @@ class PremiumTrialFlowTest {
         val lang = context.getSharedPreferences("tarkastus_cloud_language", Context.MODE_PRIVATE)
         val guide = context.getSharedPreferences("tarkastus_guide_reminder", Context.MODE_PRIVATE)
         val previousLang = lang.getString("ui_language", null)
-        val previousGuide = guide.getBoolean("startup_guide_acknowledged", false)
+        val previousGuideSuppression = guide.all["dont_show_again"] as? Boolean
         val testFile = java.io.File(context.filesDir, "premium_trial_testing_sentinel").apply { writeText("keep local data") }
         prefs.edit().clear().commit()
         AppLanguage.save(context, "en")
-        GuideReminderPreferences.continueAfterReminder(context, dontShowAgain = false)
+        // The current guide deliberately appears again unless explicitly suppressed.
+        // Set the supported opt-out so this fixture starts on the actual home screen.
+        check(guide.edit().putBoolean("dont_show_again", true).commit())
         try {
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.waitUntil(15_000) { compose.onAllNodesWithText("⚙").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithText("⚙").performClick()
                 compose.onNodeWithText("Premium").performScrollTo().performClick()
+                compose.onNodeWithText("Try all Premium features for 7 days", substring = true).assertExists()
                 compose.onNodeWithText("Start 7 free days").performScrollTo().performClick()
-                compose.onNodeWithText("Ad-free trial: 7 days left").assertExists()
+                compose.onNodeWithText("Premium trial: 7 days left").assertExists()
                 assertTrue(prefs.contains("started"))
             }
 
@@ -60,7 +63,8 @@ class PremiumTrialFlowTest {
             prefs.edit().clear().commit()
             if (previousLang == null) lang.edit().remove("ui_language").commit()
             else lang.edit().putString("ui_language", previousLang).commit()
-            guide.edit().putBoolean("startup_guide_acknowledged", previousGuide).commit()
+            if (previousGuideSuppression == null) guide.edit().remove("dont_show_again").commit()
+            else guide.edit().putBoolean("dont_show_again", previousGuideSuppression).commit()
         }
     }
 }

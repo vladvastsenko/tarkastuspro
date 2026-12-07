@@ -27,6 +27,11 @@ android {
         versionName = if (preview) "0.1.0-preview" else "0.1.3-sync-test"
         buildConfigField("boolean", "OFFLINE_PREVIEW", preview.toString())
         buildConfigField("boolean", "PREMIUM_CHECKOUT_ENABLED", (!preview && providers.gradleProperty("premiumCheckout").orNull == "true").toString())
+        // Local trial needs no backend. Turn on the verified account flow only with the
+        // new callable contract, or explicitly in release integration tests.
+        val trialBackend = providers.gradleProperty("fullTrialBackend").orNull
+            ?: providers.gradleProperty("premiumCheckout").orNull
+        buildConfigField("boolean", "PREMIUM_TRIAL_SERVER_ENABLED", (!preview && trialBackend == "true").toString())
         manifestPlaceholders["cloudAdMobAppId"] = if (!preview) "ca-app-pub-5274592019802045~8794033040" else "ca-app-pub-3940256099942544~3347511713"
         buildConfigField("String", "CLOUD_BANNER_ID", if (productionAds) "\"ca-app-pub-5274592019802045/8126597447\"" else "\"ca-app-pub-3940256099942544/6300978111\"")
         buildConfigField("String", "PDF_INTERSTITIAL_ID", if (productionAds) "\"ca-app-pub-5274592019802045/5968879955\"" else "\"ca-app-pub-3940256099942544/1033173712\"")

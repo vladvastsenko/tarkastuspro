@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="full_trial_description">Изпробвайте всички функции на Premium за 7 дни без реклами, плащане или автоматично таксуване. Работете офлайн без профил. Влезте с потвърден профил, за да изпробвате синхронизиране с Google Drive и онлайн съвместна работа.</string>
+    <string name="full_trial_connect">Свързване с Google Drive чрез Google</string>
+    <string name="full_trial_connect_error">Пробният профил не можа да бъде потвърден. Проверете връзката или влезте в съществуващия си профил.</string>
+    <string name="full_trial_finished">Не е начислена сума. Можете да купите Premium или да продължите безплатно с реклами. Локалните ви отчети се запазват.</string>
+    <string name="full_trial_active_days">Пробен Premium: остават %1$d дни</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="full_trial_description">Išbandykite visas „Premium“ funkcijas 7 dienas be reklamų, mokėjimo ar automatinių nuskaičiavimų. Dirbkite neprisijungę ir be paskyros. Prisijunkite patvirtinta paskyra, kad išbandytumėte „Google“ disko sinchronizavimą ir bendradarbiavimą internetu.</string>
+    <string name="full_trial_connect">Prijungti „Google“ diską per „Google“</string>
+    <string name="full_trial_connect_error">Nepavyko patvirtinti bandomosios paskyros. Patikrinkite ryšį arba prisijunkite prie esamos paskyros.</string>
+    <string name="full_trial_finished">Mokestis nenuskaičiuotas. Įsigykite „Premium“ arba naudokitės toliau nemokamai su reklamomis. Vietinės ataskaitos išsaugotos.</string>
+    <string name="full_trial_active_days">„Premium“ bandomasis laikotarpis: liko %1$d d.</string>
+</resources>

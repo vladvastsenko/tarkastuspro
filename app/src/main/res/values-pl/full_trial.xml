@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="full_trial_description">Wypróbuj wszystkie funkcje Premium przez 7 dni bez reklam, płatności i automatycznych opłat. Pracuj bez internetu i bez konta. Zaloguj się na zweryfikowane konto, aby wypróbować synchronizację z Dyskiem Google i współpracę online.</string>
+    <string name="full_trial_connect">Połącz Dysk Google przez Google</string>
+    <string name="full_trial_connect_error">Nie udało się zweryfikować konta próbnego. Sprawdź połączenie lub zaloguj się na istniejące konto.</string>
+    <string name="full_trial_finished">Nie pobrano opłaty. Kup Premium lub korzystaj dalej za darmo z reklamami. Twoje lokalne raporty pozostają zapisane.</string>
+    <string name="full_trial_active_days">Okres próbny Premium: pozostało %1$d dni</string>
+</resources>

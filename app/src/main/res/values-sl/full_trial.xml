@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="full_trial_description">Preizkusite vse funkcije Premium 7 dni brez oglasov, plačila ali samodejne bremenitve. Delajte brez povezave in brez računa. Prijavite se s potrjenim računom, da preizkusite sinhronizacijo z Google Drive ter spletno sodelovanje.</string>
+    <string name="full_trial_connect">Povežite Google Drive prek Googla</string>
+    <string name="full_trial_connect_error">Preizkusnega računa ni bilo mogoče potrditi. Preverite povezavo ali se prijavite v obstoječi račun.</string>
+    <string name="full_trial_finished">Plačilo ni bilo zaračunano. Kupite Premium ali nadaljujte brezplačno z oglasi. Lokalna poročila ostanejo shranjena.</string>
+    <string name="full_trial_active_days">Preizkus Premium: še %1$d dni</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="full_trial_description">Prófaðu alla Premium-eiginleika í 7 daga án auglýsinga, greiðslu eða sjálfvirkrar gjaldfærslu. Vinndu án nettengingar og án reiknings. Skráðu þig inn með staðfestum reikningi til að prófa samstillingu við Google Drive og samvinnu á netinu.</string>
+    <string name="full_trial_connect">Tengdu Google Drive með Google</string>
+    <string name="full_trial_connect_error">Ekki tókst að staðfesta prufureikninginn. Athugaðu tenginguna eða skráðu þig inn á reikninginn þinn.</string>
+    <string name="full_trial_finished">Ekkert var gjaldfært. Kauptu Premium eða haltu áfram ókeypis með auglýsingum. Skýrslurnar þínar í tækinu haldast óbreyttar.</string>
+    <string name="full_trial_active_days">Premium-prufa: %1$d dagar eftir</string>
+</resources>

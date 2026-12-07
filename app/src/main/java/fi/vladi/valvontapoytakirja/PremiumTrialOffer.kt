@@ -12,7 +12,7 @@ internal fun PremiumTrialOffer(onBuy: () -> Unit, onFree: () -> Unit, purchaseAv
     AlertDialog(
         onDismissRequest = onFree,
         title = { Text(stringResource(R.string.trial_expired)) },
-        text = { Text(stringResource(R.string.trial_end_explanation)) },
+        text = { Text(stringResource(R.string.full_trial_finished)) },
         confirmButton = {
             Button(onClick = onBuy, enabled = purchaseAvailable) { Text(stringResource(R.string.trial_buy)) }
         },
