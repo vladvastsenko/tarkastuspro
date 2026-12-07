@@ -320,28 +320,18 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
         )
     }
     if (offlinePremiumDetails) {
-        AlertDialog(
-            onDismissRequest = { offlinePremiumDetails = false },
-            title = { Text("Tarkastus Pro Premium") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.work_offline_benefit))
-                    if (guestTrialAvailable && !trial.status.started) {
-                        Text(stringResource(R.string.full_trial_description))
-                        OutlinedButton(onClick = { if (trial.start()) offlinePremiumDetails = false }) {
-                            Text(stringResource(R.string.trial_start))
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { offlinePremiumDetails = false }) { Text(stringResource(R.string.back)) }
+        androidx.compose.ui.window.Dialog(onDismissRequest = { offlinePremiumDetails = false }) {
+            Surface(modifier = Modifier.fillMaxSize(.88f), shape = MaterialTheme.shapes.extraLarge) {
+                PremiumManagementScreen(premium, onBack = { offlinePremiumDetails = false }, onSignIn = onSignOut,
+                    trial = trial.takeIf { guestTrialAvailable }, onGuestPurchase = onGuestPurchase,
+                    onGuestTrial = onGuestTrial, accountTrial = accountTrial.takeIf { allowPreviewBenefits && !registrationCheckout },
+                    mayConnectTrial = network.validated, localTrial = trial, online = network.validated)
             }
-        )
+        }
     }
     androidx.compose.runtime.CompositionLocalProvider(fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess provides work) {
       Column(Modifier.fillMaxSize()) {
-        if (!mayWork) OfflineWorkNotice(
+        if (!mayWork && !showPremium) OfflineWorkNotice(
             onRetry = { network.recheck(); premium.refresh() },
             onLearn = { offlinePremiumDetails = true }
         )
@@ -353,7 +343,7 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
             registrationCheckout = registrationCheckout, trial = trial.takeIf { guestTrialAvailable },
             onGuestPurchase = onGuestPurchase,
             onGuestTrial = onGuestTrial, accountTrial = accountTrial.takeIf { allowPreviewBenefits && !registrationCheckout },
-            mayConnectTrial = network.validated, localTrial = trial)
+            mayConnectTrial = network.validated, localTrial = trial, online = network.validated)
     } else if (showUserGuide) {
         Column(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.weight(1f)) { UserGuideScreen(onBack = { showUserGuide = false }) }

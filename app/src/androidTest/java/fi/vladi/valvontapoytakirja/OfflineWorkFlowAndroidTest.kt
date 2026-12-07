@@ -18,6 +18,16 @@ import org.junit.runner.RunWith
 class OfflineWorkFlowAndroidTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
+    @Test fun offlineNoticeOffersPremiumDiscovery() {
+        var opened = false
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        compose.setContent {
+            MaterialTheme { OfflineWorkNotice(onRetry = {}, onLearn = { opened = true }) }
+        }
+        compose.onNodeWithText(context.getString(R.string.work_offline_learn)).assertIsEnabled().performClick()
+        compose.runOnIdle { org.junit.Assert.assertTrue(opened) }
+    }
+
     @Test fun freeCanReadOfflineAndAnAcceptedDraftPersistsThroughLossAndResumes() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val store = CustomStore(context)
