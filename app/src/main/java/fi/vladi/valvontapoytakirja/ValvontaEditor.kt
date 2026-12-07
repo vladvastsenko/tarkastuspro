@@ -408,6 +408,12 @@ internal fun ValvontaApp(
                         repository.save(latest)
                         ReportPdfGenerator.generate(context, latest, appSettings)
                     }
+                    val confirmed = try {
+                        fi.vladi.tarkastuspoytakirja.pdf.confirmPdfOutput(context,pdf)
+                    } catch(error:Throwable) {
+                        pdf.delete();pdf.parentFile?.delete();throw error
+                    }
+                    if(!confirmed){pdf.delete();pdf.parentFile?.delete();return@launch}
                     val archived = withContext(Dispatchers.IO) {
                         SharedDocumentsArchive.archiveNewPdf(
                             context,

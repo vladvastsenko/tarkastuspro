@@ -234,7 +234,7 @@ internal fun CustomReportScreen(onBack: () -> Unit) {
                 if (!valid()) message = l[22] else {
                     busy = true
                     scope.launch {
-                        try { withContext(Dispatchers.IO) { exportCustomPdf(context, store, d) }; message = l[23] }
+                        try { if (withContext(Dispatchers.IO) { exportCustomPdfConfirmed(context, store, d) } != null) message = l[23] }
                         catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
                         catch (e: Exception) { android.util.Log.e("CustomReport", "PDF export failed", e); message = fi.vladi.tarkastuspoytakirja.pdfProgressText(language).error }
                         finally { busy = false }

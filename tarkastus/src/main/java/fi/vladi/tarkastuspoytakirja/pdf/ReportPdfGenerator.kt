@@ -63,7 +63,7 @@ object ReportPdfGenerator {
         val logoPath = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.logoPath else report.logoPath.ifBlank { settings.logoPath }
         val headerText = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.headerText else report.headerText.ifBlank { settings.headerText }
         val footerText = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.footerText else report.footerText.ifBlank { settings.footerText }
-        val writer = PdfWriter(document, logoPath, headerText, footerText, totalPages, language,pageOffset,localTotal,report.photosPerPdfPage.takeIf{freeform})
+        val writer = PdfWriter(document, logoPath, headerText, footerText, totalPages, language,pageOffset,localTotal,report.photosPerPdfPage.takeIf{freeform},PdfPhotoQuality.selected(context))
         writer.title(fi.vladi.tarkastuspoytakirja.model.ReportTypes.title(report, language))
         if(freeform && report.countryCode.isNotBlank()){
             val country=runCatching{java.util.Locale.Builder().setRegion(report.countryCode).build().getDisplayCountry(java.util.Locale.forLanguageTag(language))}.getOrDefault(report.countryCode)
@@ -175,7 +175,8 @@ object ReportPdfGenerator {
         private val language: String,
         private val pageOffset:Int=0,
         private val localTotal:Int?=null,
-        private val photoCount:Int?=null
+        private val photoCount:Int?=null,
+        private val photoQuality: PdfPhotoQuality
     ) {
         private val labels = PdfLabels(language)
         val pageCount: Int get() = pageNumber
@@ -198,6 +199,7 @@ object ReportPdfGenerator {
             color = Color.rgb(35, 75, 95)
         }
         private val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true }
+        private val scaledPagePhotos = mutableListOf<Bitmap>()
         private var pageNumber = 0
         private var page: PdfDocument.Page
         private var y = 0f
@@ -266,7 +268,10 @@ object ReportPdfGenerator {
                 pageHeight - 18f,
                 footerPaint
             )
-            document.finishPage(page)
+            try { document.finishPage(page) } finally {
+                scaledPagePhotos.forEach(Bitmap::recycle)
+                scaledPagePhotos.clear()
+            }
         }
 
         private fun nextPage() {
@@ -424,7 +429,7 @@ object ReportPdfGenerator {
                     imageRect.centerX() + drawWidth / 2f,
                     imageRect.centerY() + drawHeight / 2f
                 )
-                page.canvas.drawBitmap(bitmap, null, destination, imagePaint)
+                photoQuality.drawPhoto(page.canvas, bitmap, destination, imagePaint, displayPath, scaledPagePhotos, hasMarkup = displayPath != photo.filePath)
                 bitmap.recycle()
             }
             if (photo.caption.isNotBlank()) {

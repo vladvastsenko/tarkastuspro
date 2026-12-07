@@ -365,15 +365,17 @@ fun TarkastusApp(onManagement: (() -> Unit)? = null, homeFooter: @Composable () 
                             val uri=withContext(Dispatchers.IO){
                                 repository.save(latest)
                                 val file=ReportPdfGenerator.generate(context,latest,appSettings)
-                                val archived=checkNotNull(SharedDocumentsArchive.archiveNewPdf(context,file,
-                                    if(freeformOnly)"Raportit/PDF/Vapaamuotoinen" else "Raportit/PDF/Tarkastuspoytakirja",file.name))
-                                fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess(context)
-                                if (archived.scheme == "content") {
-                                    file.delete()
-                                    file.parentFile?.delete()
-                                    archived
-                                } else FileProvider.getUriForFile(context,"${context.packageName}.fileprovider",file)
-                            }
+                                var keep=false
+                                try {
+                                    if(!fi.vladi.tarkastuspoytakirja.pdf.confirmPdfOutput(context,file))return@withContext null
+                                    val archived=checkNotNull(SharedDocumentsArchive.archiveNewPdf(context,file,
+                                        if(freeformOnly)"Raportit/PDF/Vapaamuotoinen" else "Raportit/PDF/Tarkastuspoytakirja",file.name))
+                                    fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess(context)
+                                    if (archived.scheme == "content") archived else {
+                                        FileProvider.getUriForFile(context,"${context.packageName}.fileprovider",file).also{keep=true}
+                                    }
+                                }finally{if(!keep){file.delete();file.parentFile?.delete()}}
+                            } ?: return@launch
                             context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply{
                                 type="application/pdf";putExtra(Intent.EXTRA_STREAM,uri);addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             },context.getString(R.string.share_report)))
