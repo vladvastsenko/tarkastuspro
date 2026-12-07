@@ -438,6 +438,7 @@ private fun HomeScreen(
     onValvonta: (() -> Unit)? = null,
     freeformOnly:Boolean=false
 ) {
+    val work = LocalReportWorkAccess.current
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -459,9 +460,9 @@ private fun HomeScreen(
                 Text(ReportTypes.title("waterproofing", language))
             }
         }
-        if(freeformOnly)Button(onClick={onCreate("freeform")},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ui_new_report))}
+        if(freeformOnly)Button(enabled=work.allowed,onClick={onCreate("freeform")},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ui_new_report))}
         else Box {
-            Button(onClick = { typeMenu = true }, modifier = Modifier.fillMaxWidth()) {
+            Button(enabled = work.allowed, onClick = { typeMenu = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.ui_new_report) + " ▾")
             }
             DropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
@@ -476,7 +477,7 @@ private fun HomeScreen(
         if (templates.isNotEmpty()) {
             Text(stringResource(R.string.loc_templates), style = MaterialTheme.typography.titleLarge)
             templates.forEach { template ->
-                OutlinedButton(onClick = { onCreateFromTemplate(template) }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(enabled = work.allowed, onClick = { onCreateFromTemplate(template) }, modifier = Modifier.fillMaxWidth()) {
                     Text(template.templateName + " • " + template.siteAddress)
                 }
             }
@@ -499,7 +500,7 @@ private fun HomeScreen(
                             Box(Modifier.weight(1f)) {
                                 Text(stringResource(R.string.loc4_observation_count, report.observations.size), style = MaterialTheme.typography.bodySmall)
                             }
-                            DeleteReportIconButton(onClick = { onDelete(report) })
+                            if (work.allowed) DeleteReportIconButton(onClick = { onDelete(report) })
                         }
                     }
                 }
@@ -934,6 +935,17 @@ private fun Field(
     minLines: Int = 1,
     onValueChange: (String) -> Unit
 ) {
+    val work = LocalReportWorkAccess.current
+    if (work.eagerFields) {
+        // A keystroke accepted before handoff must reach the mounted report immediately;
+        // the report's existing writer can then finish even when the network is lost.
+        OutlinedTextField(
+            value = value, onValueChange = { if (work.tryBegin()) onValueChange(it) },
+            readOnly = !work.allowed, label = { Text(label) }, modifier = Modifier.fillMaxWidth(),
+            minLines = minLines, singleLine = minLines == 1
+        )
+        return
+    }
     // Keep keystrokes local to this field. The large report form receives
     // updates only after a short pause or when the field loses focus.
     var draft by remember { mutableStateOf(value) }

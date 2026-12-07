@@ -19,17 +19,18 @@ internal class PremiumController(private val app: Context? = null) {
         if (isDeveloperTestAccount()) return PremiumAccess.developerPremium()
         val account = FirebaseAuth.getInstance().currentUser?.uid ?: return false
         if (account != uid) return false
-        return runCatching { offlineStore?.valid(account, offlineClock(checkNotNull(app)), false) == true }.getOrDefault(false) ||
-            active && SystemClock.elapsedRealtime() < deadline
+        return runCatching { offlineStore?.valid(account, offlineClock(checkNotNull(app)), false) == true }.getOrDefault(false)
     }
 
-    private fun updateOfflineState() {
+    private fun updateOfflineState(forceCheckpoint: Boolean = false) {
         val account = uid
         if (app != null && account != null) {
-            runCatching { offlineStore?.valid(account, offlineClock(app), true) }
+            runCatching { offlineStore?.valid(account, offlineClock(app), true, forceCheckpoint) }
         }
         offlinePaid = canWorkOfflineNow()
     }
+
+    fun checkpointOnStop() { updateOfflineState(forceCheckpoint = true) }
 
     fun changeAccount(account: String?) {
         if (account != offlineStore?.receipt?.uid) offlineStore?.clear()
@@ -146,6 +147,11 @@ internal fun rememberPremiumController(): PremiumController {
                 if (uid != controller.uid) { PremiumAccess.resetDeveloperMode(); controller.changeAccount(uid) }
             }
             auth.addAuthStateListener(listener)
+            val lifecycle = (context as? androidx.lifecycle.LifecycleOwner)?.lifecycle
+            val checkpoint = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) controller.checkpointOnStop()
+            }
+            lifecycle?.addObserver(checkpoint)
             val billing = PremiumBilling(context) { _, _ -> controller.refresh() }
             controller.billing = billing
             billing.connect {
@@ -159,7 +165,7 @@ internal fun rememberPremiumController(): PremiumController {
                     controller.refresh()
                 }
             }
-            onDispose { auth.removeAuthStateListener(listener); controller.invalidate(); controller.ready = false; controller.billing = null; billing.close() }
+            onDispose { lifecycle?.removeObserver(checkpoint); auth.removeAuthStateListener(listener); controller.invalidate(); controller.ready = false; controller.billing = null; billing.close() }
         }
         LaunchedEffect(controller) {
             while (true) { controller.tick(); delay(1000) }

@@ -38,14 +38,14 @@ internal class OfflinePremiumStore(context: Context) {
         marker.delete()
     }
 
-    fun valid(uid: String?, now: OfflineClock, checkpoint: Boolean): Boolean {
+    fun valid(uid: String?, now: OfflineClock, checkpoint: Boolean, force: Boolean = false): Boolean {
         val anchor = receipt ?: return false
         if (uid != anchor.uid) return false
         val advanced = anchor.advance(uid, now) ?: run {
             if (checkpoint) clear() // Never revive an expired or rolled-back proof on this installation.
             return false
         }
-        if (checkpoint && (persisted == null || advanced.boot != persisted?.boot ||
+        if (checkpoint && (force || persisted == null || advanced.boot != persisted?.boot ||
             advanced.trustedAt - (persisted?.trustedAt ?: 0L) >= 30_000L)) {
             receipt = advanced
             save(advanced)

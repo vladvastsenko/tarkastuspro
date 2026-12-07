@@ -56,12 +56,12 @@ internal fun PremiumManagementScreen(controller: PremiumController, onBack: () -
         Text(stringResource(R.string.work_offline_benefit))
         controller.offer?.pricingPhases?.pricingPhaseList?.lastOrNull()?.formattedPrice?.let { Text(it) }
         if (trial != null) {
+            Text(stringResource(R.string.work_trial_online))
             when {
                 trial.status.active -> Text(stringResource(R.string.trial_active_days, trial.status.daysRemaining))
                 trial.status.started -> Text(stringResource(R.string.trial_expired))
                 else -> {
                     Text(stringResource(R.string.trial_description))
-                    Text(stringResource(R.string.work_trial_online))
                     Button(onClick = { startFailed = !trial.start() }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.trial_start))
                     }

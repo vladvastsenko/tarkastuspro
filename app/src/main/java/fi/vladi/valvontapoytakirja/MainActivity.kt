@@ -227,7 +227,7 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
         if (network.validated) consent?.requestForLaunch {}
     }
     val work = remember(network, premium, mayWork) {
-        fi.vladi.tarkastuspoytakirja.ReportWorkAccess(mayWork) {
+        fi.vladi.tarkastuspoytakirja.ReportWorkAccess(mayWork, eagerFields = true) {
             network.permitsNow(premium.canWorkOfflineNow())
         }
     }
