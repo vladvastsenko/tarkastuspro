@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="full_trial_description">Δοκιμάστε όλες τις λειτουργίες Premium για 7 ημέρες χωρίς διαφημίσεις, πληρωμή ή αυτόματες χρεώσεις. Εργαστείτε εκτός σύνδεσης χωρίς λογαριασμό. Συνδεθείτε με επαληθευμένο λογαριασμό για να δοκιμάσετε συγχρονισμό με το Google Drive και συνεργασία στο διαδίκτυο.</string>
+    <string name="full_trial_connect">Συνδέστε το Google Drive μέσω Google</string>
+    <string name="full_trial_connect_error">Δεν ήταν δυνατή η επαλήθευση του δοκιμαστικού λογαριασμού. Ελέγξτε τη σύνδεση ή συνδεθείτε στον υπάρχοντα λογαριασμό σας.</string>
+    <string name="full_trial_finished">Δεν χρεωθήκατε. Αγοράστε Premium ή συνεχίστε δωρεάν με διαφημίσεις. Οι τοπικές αναφορές σας διατηρούνται.</string>
+</resources>

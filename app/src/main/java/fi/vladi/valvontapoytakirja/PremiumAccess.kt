@@ -32,9 +32,11 @@ internal object PremiumAccess {
     fun requireCloud() {
         check(!BuildConfig.OFFLINE_PREVIEW) { "Premium required" }
         if (isDeveloperTestAccount()) { check(developerPremium()) { "Premium required" }; return }
+        val account = FirebaseAuth.getInstance().currentUser?.uid
+        if (BuildConfig.PREMIUM_TRIAL_SERVER_ENABLED && TrialCloudAccess.permits(account)) return
         val current = lease
         check(current != null && permitsCloudLease(BuildConfig.OFFLINE_PREVIEW, current.verified,
-            FirebaseAuth.getInstance().currentUser?.uid, System.currentTimeMillis(), SystemClock.elapsedRealtime(), current.deadline)) { "Premium required" }
+            account, System.currentTimeMillis(), SystemClock.elapsedRealtime(), current.deadline)) { "Premium required" }
     }
 }
 

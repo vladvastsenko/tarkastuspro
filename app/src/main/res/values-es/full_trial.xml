@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="full_trial_description">Prueba todas las funciones Premium durante 7 días sin anuncios, pagos ni cargos automáticos. Trabaja sin conexión y sin cuenta. Inicia sesión con una cuenta verificada para probar la sincronización con Google Drive y la colaboración en línea.</string>
+    <string name="full_trial_connect">Conectar Google Drive con Google</string>
+    <string name="full_trial_connect_error">No se pudo verificar la cuenta de prueba. Comprueba la conexión o inicia sesión en tu cuenta existente.</string>
+    <string name="full_trial_finished">No se ha realizado ningún cargo. Compra Premium o continúa gratis con anuncios. Tus informes locales se conservan.</string>
+</resources>

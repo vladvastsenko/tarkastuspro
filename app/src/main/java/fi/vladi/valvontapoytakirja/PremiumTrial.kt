@@ -21,7 +21,7 @@ internal class PremiumTrial(context: Context, private val now: () -> TrialTime =
             TrialRecord(prefs.getLong("started", 0), prefs.getLong("elapsed_at_start", -1),
                 prefs.getInt("boot_at_start", -1), prefs.getLong("checkpoint", 0),
                 prefs.getInt("checkpoint_boot", -1), prefs.getLong("checkpoint_elapsed", -1),
-                prefs.getBoolean("dismissed", false))
+                prefs.getBoolean("dismissed", false), prefs.getLong("duration", TRIAL_DURATION_MS))
         }.getOrElse { TrialRecord(0, -1, -1, 0, -1, -1) }
     }
 
@@ -29,7 +29,7 @@ internal class PremiumTrial(context: Context, private val now: () -> TrialTime =
         val stored = prefs.edit().putLong("started", value.started).putLong("elapsed_at_start", value.elapsedAtStart)
             .putInt("boot_at_start", value.bootAtStart).putLong("checkpoint", value.checkpoint)
             .putInt("checkpoint_boot", value.checkpointBoot).putLong("checkpoint_elapsed", value.checkpointElapsed)
-            .putBoolean("dismissed", value.dismissed).commit()
+            .putBoolean("dismissed", value.dismissed).putLong("duration", value.maximumDuration).commit()
         if (stored) record = value
         return stored
     }
@@ -38,6 +38,18 @@ internal class PremiumTrial(context: Context, private val now: () -> TrialTime =
         record?.let { TrialStatus(true, it.remaining(time), it.dismissed) } ?: TrialStatus()
 
     fun activeNow(): Boolean = snapshot().active
+    fun remainingNow(): Long = snapshot().remainingMillis
+
+    fun capRemaining(maximum: Long) {
+        val time = now()
+        record?.let { existing ->
+            if (existing.remaining(time) > maximum) {
+                val capped = existing.capRemaining(time, maximum)
+                if (!persist(capped)) record = capped
+                status = snapshot(time)
+            }
+        }
+    }
 
     fun start(): Boolean {
         if (record != null) return false
@@ -53,7 +65,7 @@ internal class PremiumTrial(context: Context, private val now: () -> TrialTime =
             val effective = it.effectiveTime(time)
             if (effective != Long.MAX_VALUE && effective - it.checkpoint >= CHECKPOINT_MS && it.remaining(time) > 0)
                 persist(it.copy(checkpoint = effective, checkpointBoot = time.boot, checkpointElapsed = time.elapsed))
-            else if (it.remaining(time) == 0L && it.checkpoint < it.started + TRIAL_DURATION_MS) {
+            else if (it.remaining(time) == 0L && it.checkpoint < it.started + it.maximumDuration) {
                 val expired = it.copy(checkpoint = it.started + TRIAL_DURATION_MS, checkpointBoot = time.boot, checkpointElapsed = time.elapsed)
                 if (!persist(expired)) record = expired
             }
@@ -69,7 +81,7 @@ internal class PremiumTrial(context: Context, private val now: () -> TrialTime =
         val current = record ?: return
         val time = now()
         if (current.remaining(time) != 0L) return
-        if (!persist(current.copy(dismissed = true, checkpoint = maxOf(current.checkpoint, current.started + TRIAL_DURATION_MS),
+        if (!persist(current.copy(dismissed = true, checkpoint = maxOf(current.checkpoint, current.started + current.maximumDuration),
                 checkpointBoot = time.boot, checkpointElapsed = time.elapsed)))
             record = current.copy(dismissed = true)
         status = snapshot(time)

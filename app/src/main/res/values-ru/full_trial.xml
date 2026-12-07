@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="full_trial_description">Все функции Premium на 7 дней без рекламы, оплаты и автосписаний. Работать офлайн можно без аккаунта. Подтвердите аккаунт, чтобы попробовать синхронизацию с Google Drive и совместную работу через интернет.</string>
+    <string name="full_trial_connect">Подключить Google Drive через Google</string>
+    <string name="full_trial_connect_error">Не удалось подтвердить пробный доступ. Проверьте подключение или войдите в уже существующий аккаунт.</string>
+    <string name="full_trial_finished">Ничего не списано. Можно купить Premium или продолжить бесплатно с рекламой. Локальные отчёты сохранены.</string>
+</resources>

@@ -21,8 +21,12 @@ internal fun offlineClock(context: Context) = OfflineClock(
 )
 
 /** Device-bound cache, never included in the exported ZIP, Drive files or Android backups. */
-internal class OfflinePremiumStore(context: Context) {
-    private val marker = AtomicFile(File(context.noBackupFilesDir, "pro-offline-premium-v1"))
+internal enum class ReceiptKind(val fileName: String, val keyAlias: String) {
+    PAID("pro-offline-premium-v1", "pro-offline-entitlement-v1"),
+    TRIAL("pro-offline-trial-v1", "pro-offline-trial-entitlement-v1")
+}
+internal class OfflinePremiumStore(context: Context, private val kind: ReceiptKind = ReceiptKind.PAID) {
+    private val marker = AtomicFile(File(context.noBackupFilesDir, kind.fileName))
     var receipt: OfflineReceipt? = load()
         private set
     private var persisted = receipt
@@ -55,11 +59,11 @@ internal class OfflinePremiumStore(context: Context) {
 
     private fun key(create: Boolean): SecretKey {
         val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        val existing = keys.getKey(KEY_ALIAS, null)
+        val existing = keys.getKey(kind.keyAlias, null)
         if (existing is SecretKey) return existing
         check(create) { "Offline Premium key unavailable" }
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
-            init(KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            init(KeyGenParameterSpec.Builder(kind.keyAlias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(256).build())
@@ -96,5 +100,4 @@ internal class OfflinePremiumStore(context: Context) {
         }
     }
 
-    private companion object { const val KEY_ALIAS = "pro-offline-entitlement-v1" }
 }

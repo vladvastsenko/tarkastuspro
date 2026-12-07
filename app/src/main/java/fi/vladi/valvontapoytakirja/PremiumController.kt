@@ -10,7 +10,7 @@ import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.delay
 
 internal class PremiumController(private val app: Context? = null) {
-    private val offlineStore = app?.takeUnless { BuildConfig.OFFLINE_PREVIEW }?.let(::OfflinePremiumStore)
+    private val offlineStore = app?.takeUnless { BuildConfig.OFFLINE_PREVIEW }?.let { OfflinePremiumStore(it) }
     var offlinePaid by mutableStateOf(false)
         private set
 

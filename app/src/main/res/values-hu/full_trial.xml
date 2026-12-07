@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="full_trial_description">Próbáld ki az összes Premium-funkciót 7 napig reklámok, fizetés és automatikus terhelés nélkül. Dolgozz offline fiók nélkül. A Google Drive-szinkronizáláshoz és az online együttműködés kipróbálásához jelentkezz be ellenőrzött fiókkal.</string>
+    <string name="full_trial_connect">Google Drive csatlakoztatása Google-fiókkal</string>
+    <string name="full_trial_connect_error">Nem sikerült ellenőrizni a próbafiókot. Ellenőrizd a kapcsolatot, vagy jelentkezz be a meglévő fiókodba.</string>
+    <string name="full_trial_finished">Nem vontunk le díjat. Vásárolj Premium-előfizetést, vagy használd tovább ingyen reklámokkal. A helyi jegyzőkönyveid megmaradnak.</string>
+</resources>

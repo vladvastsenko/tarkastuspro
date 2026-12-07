@@ -1,11 +1,26 @@
 const {onCall,HttpsError} = require("firebase-functions/v2/https");
 const {GoogleAuth} = require("google-auth-library");
 const {assess,product,verificationReceipt} = require("./policy");
+const {accountTrial,requestedDuration,uidKey} = require("./trial");
 const auth = new GoogleAuth({scopes:["https://www.googleapis.com/auth/androidpublisher"]});
 const base = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/fi.vladi.tarkastuspro/purchases";
 exports.verifyPremium = onCall({region:"europe-west1",maxInstances:5}, async request => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated","Sign in required");
+  const trialAction = request.data?.trialAction;
+  if (trialAction !== undefined) {
+    // Paid verification retains its existing contract. Only App-Checked, authenticated
+    // sessions with a verified account can read or create a trial lease.
+    if (!request.app || !["start","status"].includes(trialAction) || request.data?.purchaseToken !== undefined)
+      throw new HttpsError("permission-denied","Verified app and valid trial action required");
+    try {
+      const user = await getAuth().getUser(uid);
+      if (user.disabled || !user.emailVerified) throw new Error("Verified email required");
+      return await accountTrial(getFirestore(),uid,trialAction,request.data);
+    } catch (_) {
+      throw new HttpsError("failed-precondition","Trial could not be verified");
+    }
+  }
   const token = request.data?.purchaseToken;
   if (typeof token !== "string" || token.length < 8 || token.length > 4096) throw new HttpsError("invalid-argument","Invalid token");
   try {
@@ -104,6 +119,7 @@ const googleAudience = defineString("GOOGLE_WEB_CLIENT_ID");
 const googleVerifier = new OAuth2Client();
 exports.signInExistingGoogle = onCall({region:"europe-west1",maxInstances:5,enforceAppCheck:true}, async request => {
   const token = request.data?.idToken;
+  const startTrial = request.data?.startTrial === true;
   if (typeof token !== "string" || token.length > 8192 || !token)
     throw new HttpsError("invalid-argument","Invalid Google credential");
   try {
@@ -113,9 +129,39 @@ exports.signInExistingGoogle = onCall({region:"europe-west1",maxInstances:5,enfo
     const admin = getAuth();
     const lookup = await admin.getUsers([{providerId:"google.com",providerUid:identity.sub}]);
     const user = lookup.users.find(u => u.providerData.some(p => p.providerId === "google.com" && p.uid === identity.sub));
-    if (!user) return {registrationRequired:true};
-    if (user.disabled) throw new Error("Disabled account");
-    return {customToken:await admin.createCustomToken(user.uid)};
+    if (!startTrial) {
+      if (!user) return {registrationRequired:true};
+      if (user.disabled) throw new Error("Disabled account");
+      return {customToken:await admin.createCustomToken(user.uid)};
+    }
+
+    const remaining = request.data?.remainingMs;
+    requestedDuration(Date.now(), remaining, request.data?.localTrialEndsAt);
+    if (remaining === undefined || !identity.email) throw new Error("Explicit active trial required");
+    const email = identity.email.trim().toLowerCase();
+    // Never use an existing matching email to sign in or link an account. For a new
+    // account derive a stable UID from the independently verified Google subject.
+    let account = user;
+    if (!account) {
+      const uid = "google_trial_" + uidKey(identity.sub);
+      try {
+        account = await admin.createUser({uid,email,emailVerified:true});
+      } catch (e) {
+        if (e.code !== "auth/uid-already-exists" && e.code !== "auth/email-already-exists") throw e;
+        account = await admin.getUser(uid); // Cannot recover a different matching-email account.
+      }
+      if (account.disabled || account.email?.toLowerCase() !== email || !account.emailVerified)
+        throw new Error("Trial account mismatch");
+      if (!account.providerData.some(p => p.providerId === "google.com" && p.uid === identity.sub)) {
+        if (account.providerData.length) throw new Error("Provider mismatch");
+        account = await admin.updateUser(uid,{providerToLink:{providerId:"google.com",uid:identity.sub,email}});
+      }
+    }
+    if (account.disabled || !account.emailVerified ||
+        !account.providerData.some(p => p.providerId === "google.com" && p.uid === identity.sub))
+      throw new Error("Verified Google account required");
+    const trial = await accountTrial(getFirestore(),account.uid,"start",request.data);
+    return {customToken:await admin.createCustomToken(account.uid), trial};
   } catch (_) {
     throw new HttpsError("permission-denied","Existing Google account required");
   }

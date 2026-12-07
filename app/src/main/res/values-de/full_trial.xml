@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="full_trial_description">Teste alle Premium-Funktionen 7 Tage lang ohne Werbung, Zahlung oder automatische Abbuchung. Arbeite offline ohne Konto. Melde dich mit einem bestätigten Konto an, um Google-Drive-Synchronisierung und Zusammenarbeit online zu testen.</string>
+    <string name="full_trial_connect">Google Drive mit Google verbinden</string>
+    <string name="full_trial_connect_error">Das Testkonto konnte nicht bestätigt werden. Prüfe die Verbindung oder melde dich mit deinem bestehenden Konto an.</string>
+    <string name="full_trial_finished">Es wurde nichts abgebucht. Kaufe Premium oder nutze die App kostenlos mit Werbung weiter. Deine lokalen Berichte bleiben erhalten.</string>
+</resources>

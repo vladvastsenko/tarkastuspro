@@ -43,25 +43,37 @@ private fun labels(language: String): List<String> = when(language) {
     else -> listOf("Subscribe", "Restore subscription", "Payment unavailable", "Checking…")
 }
 @Composable
-internal fun PremiumManagementScreen(controller: PremiumController, onBack: () -> Unit, onSignIn: () -> Unit, registrationCheckout: Boolean = false, trial: PremiumTrial? = null, onGuestPurchase: () -> Unit = {}) {
+internal fun PremiumManagementScreen(controller: PremiumController, onBack: () -> Unit, onSignIn: () -> Unit, registrationCheckout: Boolean = false, trial: PremiumTrial? = null, onGuestPurchase: () -> Unit = {},
+    onGuestTrial: ((Long) -> Unit)? = null, accountTrial: AccountTrialController? = null,
+    mayConnectTrial: Boolean = false, localTrial: PremiumTrial? = null) {
     val context = LocalContext.current
     val lang = AppLanguage.selected(context)
     val l = labels(lang)
     var startFailed by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Tarkastus Pro Premium", style = MaterialTheme.typography.headlineMedium)
-        Text(if (controller.active) "Premium" else subscriptionLabel(lang, SubscriptionState.FREE))
-        Text(subscriptionLabel(lang, controller.subscriptionState))
+        Text(when {
+            controller.active || controller.offlinePaid -> "Premium"
+            accountTrial?.active == true -> stringResource(R.string.trial_active_days, accountTrial.daysRemaining)
+            else -> subscriptionLabel(lang, SubscriptionState.FREE)
+        })
+        if (accountTrial?.active != true || controller.active) Text(subscriptionLabel(lang, controller.subscriptionState))
         Text(premiumTerms(lang).first)
         Text(stringResource(R.string.work_offline_benefit))
         controller.offer?.pricingPhases?.pricingPhaseList?.lastOrNull()?.formattedPrice?.let { Text(it) }
         if (trial != null) {
-            Text(stringResource(R.string.work_trial_online))
+            Text(stringResource(R.string.full_trial_description))
             when {
-                trial.status.active -> Text(stringResource(R.string.trial_active_days, trial.status.daysRemaining))
+                trial.status.active -> {
+                    Text(stringResource(R.string.trial_active_days, trial.status.daysRemaining))
+                    if (onGuestTrial != null) OutlinedButton(
+                        onClick = { trial.remainingNow().takeIf { it > 0L }?.let(onGuestTrial) },
+                        enabled = mayConnectTrial,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(R.string.full_trial_connect)) }
+                }
                 trial.status.started -> Text(stringResource(R.string.trial_expired))
                 else -> {
-                    Text(stringResource(R.string.trial_description))
                     Button(onClick = { startFailed = !trial.start() }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.trial_start))
                     }
@@ -73,6 +85,25 @@ internal fun PremiumManagementScreen(controller: PremiumController, onBack: () -
                     Text(stringResource(R.string.trial_buy))
                 }
             }
+        }
+        if (BuildConfig.PREMIUM_TRIAL_SERVER_ENABLED && accountTrial?.uid != null &&
+            !controller.active && !controller.offlinePaid) {
+            when {
+                accountTrial.active -> Text(stringResource(R.string.full_trial_description))
+                accountTrial.started -> Text(stringResource(R.string.trial_expired))
+                localTrial?.status?.started != true || localTrial.status.active -> {
+                    Text(stringResource(R.string.full_trial_description))
+                    OutlinedButton(
+                        onClick = {
+                            val remaining = if (localTrial?.status?.started == true) localTrial.remainingNow() else TRIAL_DURATION_MS
+                            if (remaining > 0L) accountTrial.refresh(startForMs = remaining)
+                        },
+                        enabled = mayConnectTrial && !accountTrial.busy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(R.string.trial_start)) }
+                }
+            }
+            if (accountTrial.error) Text(stringResource(R.string.full_trial_connect_error), color = MaterialTheme.colorScheme.error)
         }
         if (BuildConfig.DEBUG && BuildConfig.OFFLINE_PREVIEW) {
             Text("TEST · Free / Premium")

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="full_trial_description">Încearcă toate funcțiile Premium timp de 7 zile, fără reclame, plăți sau debitări automate. Lucrează offline fără cont. Conectează-te cu un cont verificat pentru a încerca sincronizarea cu Google Drive și colaborarea online.</string>
+    <string name="full_trial_connect">Conectează Google Drive prin Google</string>
+    <string name="full_trial_connect_error">Contul de probă nu a putut fi verificat. Verifică conexiunea sau conectează-te la contul existent.</string>
+    <string name="full_trial_finished">Nu s-a perceput nicio sumă. Cumpără Premium sau continuă gratuit cu reclame. Rapoartele locale se păstrează.</string>
+</resources>

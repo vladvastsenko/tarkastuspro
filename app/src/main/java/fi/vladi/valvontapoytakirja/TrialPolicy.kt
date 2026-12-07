@@ -12,7 +12,8 @@ internal data class TrialRecord(
     val checkpoint: Long,
     val checkpointBoot: Int,
     val checkpointElapsed: Long,
-    val dismissed: Boolean = false
+    val dismissed: Boolean = false,
+    val maximumDuration: Long = TRIAL_DURATION_MS
 ) {
     fun effectiveTime(now: TrialTime): Long {
         if (started <= 0L || checkpoint < started || elapsedAtStart < 0L ||
@@ -31,8 +32,16 @@ internal data class TrialRecord(
 
     fun remaining(now: TrialTime): Long {
         val effectiveTime = effectiveTime(now)
-        return if (effectiveTime == Long.MAX_VALUE) 0 else
-            (TRIAL_DURATION_MS - (effectiveTime - started)).coerceAtLeast(0L)
+        return if (effectiveTime == Long.MAX_VALUE || maximumDuration !in 0L..TRIAL_DURATION_MS) 0 else
+            (maximumDuration - (effectiveTime - started)).coerceAtLeast(0L)
+    }
+
+    fun capRemaining(now: TrialTime, maximumRemaining: Long): TrialRecord {
+        val effective = effectiveTime(now)
+        val alreadyUsed = if (effective == Long.MAX_VALUE) maximumDuration else
+            (effective - started).coerceIn(0L, maximumDuration)
+        val cap = (alreadyUsed + maximumRemaining.coerceIn(0L, TRIAL_DURATION_MS)).coerceAtMost(maximumDuration)
+        return copy(maximumDuration = cap)
     }
 
     companion object {

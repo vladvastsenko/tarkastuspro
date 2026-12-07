@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="full_trial_description">Спробуйте всі функції Premium протягом 7 днів без реклами, оплати й автоматичних списань. Працюйте офлайн без облікового запису. Увійдіть із підтвердженим обліковим записом, щоб спробувати синхронізацію з Google Drive і спільну роботу онлайн.</string>
+    <string name="full_trial_connect">Підключити Google Drive через Google</string>
+    <string name="full_trial_connect_error">Не вдалося підтвердити пробний обліковий запис. Перевірте з’єднання або увійдіть до наявного облікового запису.</string>
+    <string name="full_trial_finished">Кошти не списано. Придбайте Premium або продовжте безкоштовно з рекламою. Локальні звіти збережено.</string>
+</resources>

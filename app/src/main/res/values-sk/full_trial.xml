@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="full_trial_description">Vyskúšajte všetky funkcie Premium na 7 dní bez reklám, platby alebo automatickej úhrady. Pracujte offline bez účtu. Ak chcete vyskúšať synchronizáciu s Diskom Google a spoluprácu online, prihláste sa overeným účtom.</string>
+    <string name="full_trial_connect">Pripojiť Disk Google cez Google</string>
+    <string name="full_trial_connect_error">Skúšobný účet sa nepodarilo overiť. Skontrolujte pripojenie alebo sa prihláste do existujúceho účtu.</string>
+    <string name="full_trial_finished">Nič vám nebolo účtované. Kúpte si Premium alebo pokračujte bezplatne s reklamami. Miestne protokoly zostanú uložené.</string>
+</resources>

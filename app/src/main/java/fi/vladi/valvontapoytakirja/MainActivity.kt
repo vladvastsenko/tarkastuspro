@@ -100,7 +100,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!BuildConfig.OFFLINE_PREVIEW && BuildConfig.PREMIUM_CHECKOUT_ENABLED) {
+        if (!BuildConfig.OFFLINE_PREVIEW && (BuildConfig.PREMIUM_CHECKOUT_ENABLED || BuildConfig.PREMIUM_TRIAL_SERVER_ENABLED)) {
             com.google.firebase.appcheck.FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
                 com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory.getInstance()
             )
@@ -151,8 +151,8 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                                 val consent = remember { if (BuildConfig.OFFLINE_PREVIEW) null else AdConsentManager(this@MainActivity) }
                                 // Keep access independent of ad consent/availability. UMP is requested once internet is validated.
                                 if (BuildConfig.OFFLINE_PREVIEW) UnifiedLauncher(onSignOut = {}, consent = consent)
-                                else CloudAuthGate { signOut, purchase, checkout, finished, declined ->
-                                    UnifiedLauncher(onSignOut = signOut, onGuestPurchase = purchase, registrationCheckout = checkout,
+                                else CloudAuthGate { signOut, purchase, joinTrial, checkout, finished, declined ->
+                                    UnifiedLauncher(onSignOut = signOut, onGuestPurchase = purchase, onGuestTrial = joinTrial, registrationCheckout = checkout,
                                         onCheckoutFinished = finished, onCheckoutDeclined = declined, consent = consent)
                                 }
                             }
@@ -216,27 +216,45 @@ private fun FirstLaunchLanguageScreen(onContinue: (String) -> Unit) {
 }
 
 @Composable
-private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit = {}, registrationCheckout: Boolean = false, onCheckoutFinished: () -> Unit = {}, onCheckoutDeclined: () -> Unit = {}, consent: AdConsentManager?) {
+private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit = {}, onGuestTrial: ((Long) -> Unit)? = null, registrationCheckout: Boolean = false, onCheckoutFinished: () -> Unit = {}, onCheckoutDeclined: () -> Unit = {}, consent: AdConsentManager?) {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) { SharedDocumentsArchive.ensureFolder(context) }
     }
     val premium = rememberPremiumController()
-    val (network, mayWork) = rememberWorkNetwork(premium)
+    val trial = rememberPremiumTrial()
+    val accountTrial = rememberAccountTrial()
+    val (network, baseMayWork) = rememberWorkNetwork(premium)
+    val guestTrialAvailable = !registrationCheckout && !premium.active &&
+        (BuildConfig.OFFLINE_PREVIEW || com.google.firebase.auth.FirebaseAuth.getInstance().currentUser == null)
+    val allowPreviewBenefits = !isDeveloperTestAccount()
+    val installTrialActive = guestTrialAvailable && trial.status.active
+    val verifiedTrialActive = allowPreviewBenefits && !registrationCheckout && accountTrial.active
+    val mayWork = baseMayWork || installTrialActive || verifiedTrialActive
     LaunchedEffect(consent, network.validated) {
         if (network.validated) consent?.requestForLaunch {}
     }
-    val work = remember(network, premium, mayWork) {
+    LaunchedEffect(network.validated, accountTrial.uid) {
+        if (network.validated && accountTrial.uid != null && allowPreviewBenefits) {
+            while (true) {
+                accountTrial.refresh()
+                delay(60_000L)
+            }
+        }
+    }
+    LaunchedEffect(accountTrial.justVerifiedRemaining) {
+        accountTrial.justVerifiedRemaining?.let(trial::capRemaining)
+    }
+    val work = remember(network, premium, mayWork, trial, accountTrial, guestTrialAvailable, allowPreviewBenefits, registrationCheckout) {
         fi.vladi.tarkastuspoytakirja.ReportWorkAccess(mayWork, eagerFields = true) {
-            network.permitsNow(premium.canWorkOfflineNow())
+            network.permitsNow(
+                premium.canWorkOfflineNow() ||
+                    (guestTrialAvailable && trial.activeNow()) ||
+                    (allowPreviewBenefits && !registrationCheckout && accountTrial.canWorkOfflineNow())
+            )
         }
     }
     var offlinePremiumDetails by rememberSaveable { mutableStateOf(false) }
-    val trial = rememberPremiumTrial()
-    val guestTrialAvailable = !registrationCheckout && !premium.active &&
-        (BuildConfig.OFFLINE_PREVIEW || com.google.firebase.auth.FirebaseAuth.getInstance().currentUser == null)
-    val holdTrialAds = !isDeveloperTestAccount()
-    val installTrialActive = holdTrialAds && trial.status.active
     var showPremium by rememberSaveable { mutableStateOf(registrationCheckout) }
     LaunchedEffect(registrationCheckout, premium.active) {
         if (registrationCheckout) {
@@ -255,13 +273,17 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
     var showReportCollection by rememberSaveable { mutableStateOf(false) }
     var showLocalBackup by rememberSaveable { mutableStateOf(false) }
     val checkoutState = androidx.compose.runtime.rememberUpdatedState(registrationCheckout)
-    val trialAdBlock = androidx.compose.runtime.rememberUpdatedState(holdTrialAds)
-    val interstitial = remember(context, premium, consent, trial) {
+    val trialAdBlock = androidx.compose.runtime.rememberUpdatedState(guestTrialAvailable)
+    val allowServerTrialAdsBlock = androidx.compose.runtime.rememberUpdatedState(allowPreviewBenefits)
+    val interstitial = remember(context, premium, consent, trial, accountTrial) {
         PdfInterstitialManager(context as ComponentActivity) {
-            !premium.canWorkOfflineNow() && !(trialAdBlock.value && trial.activeNow()) && pdfAdsAllowed(premium, consent, checkoutState.value)
+            !premium.canWorkOfflineNow() &&
+                !(trialAdBlock.value && trial.activeNow()) &&
+                !(allowServerTrialAdsBlock.value && accountTrial.canWorkOfflineNow()) &&
+                pdfAdsAllowed(premium, consent, checkoutState.value)
         }
     }
-    val pdfAdsEnabled = !premium.offlinePaid && !installTrialActive && pdfAdsAllowed(premium, consent, registrationCheckout)
+    val pdfAdsEnabled = !premium.offlinePaid && !installTrialActive && !verifiedTrialActive && pdfAdsAllowed(premium, consent, registrationCheckout)
     androidx.compose.runtime.SideEffect { interstitial.updateAllowed(pdfAdsEnabled) }
     DisposableEffect(interstitial) { onDispose { interstitial.close() } }
     var showSharedSettings by rememberSaveable { mutableStateOf(false) }
@@ -279,10 +301,21 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
             showManagement -> showManagement = false
         }
     }
-    if (guestTrialAvailable && trial.status.needsOffer) {
+    val safeOfferSurface = !showValvonta && !showFireReport && !showMoistureReport &&
+        !showFreeReport && !showReportCollection && !showLocalBackup && !showCloudBackup
+    if (safeOfferSurface && guestTrialAvailable && trial.status.needsOffer) {
         PremiumTrialOffer(
             onBuy = { trial.dismissOffer(); showPremium = false; onGuestPurchase() },
             onFree = trial::dismissOffer,
+            purchaseAvailable = BuildConfig.PREMIUM_CHECKOUT_ENABLED
+        )
+    }
+    var signedTrialOfferDismissed by rememberSaveable(accountTrial.uid) { mutableStateOf(false) }
+    if (safeOfferSurface && allowPreviewBenefits && !registrationCheckout && !premium.active && !premium.offlinePaid &&
+        accountTrial.started && !accountTrial.active && !signedTrialOfferDismissed) {
+        PremiumTrialOffer(
+            onBuy = { signedTrialOfferDismissed = true; showPremium = true },
+            onFree = { signedTrialOfferDismissed = true },
             purchaseAvailable = BuildConfig.PREMIUM_CHECKOUT_ENABLED
         )
     }
@@ -290,7 +323,17 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
         AlertDialog(
             onDismissRequest = { offlinePremiumDetails = false },
             title = { Text("Tarkastus Pro Premium") },
-            text = { Text(stringResource(R.string.work_offline_benefit)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.work_offline_benefit))
+                    if (guestTrialAvailable && !trial.status.started) {
+                        Text(stringResource(R.string.full_trial_description))
+                        OutlinedButton(onClick = { if (trial.start()) offlinePremiumDetails = false }) {
+                            Text(stringResource(R.string.trial_start))
+                        }
+                    }
+                }
+            },
             confirmButton = {
                 TextButton(onClick = { offlinePremiumDetails = false }) { Text(stringResource(R.string.back)) }
             }
@@ -308,7 +351,9 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
     } else if (showPremium) {
         PremiumManagementScreen(premium, onBack = closePremium, onSignIn = onSignOut,
             registrationCheckout = registrationCheckout, trial = trial.takeIf { guestTrialAvailable },
-            onGuestPurchase = onGuestPurchase)
+            onGuestPurchase = onGuestPurchase,
+            onGuestTrial = onGuestTrial, accountTrial = accountTrial.takeIf { allowPreviewBenefits && !registrationCheckout },
+            mayConnectTrial = network.validated, localTrial = trial)
     } else if (showUserGuide) {
         Column(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.weight(1f)) { UserGuideScreen(onBack = { showUserGuide = false }) }
@@ -328,7 +373,10 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
             onSettings = {
                 showSharedSettings = true
             },
-            onCloudBackup = { if (premium.active) showCloudBackup = true else showPremium = true },
+            onCloudBackup = {
+                if (premium.active || (allowPreviewBenefits && network.validated && accountTrial.canUseCloud)) showCloudBackup = true
+                else showPremium = true
+            },
             onPremium = { showPremium = true },
             onLocalBackup = { showLocalBackup = true },
             onUserGuide = { showUserGuide = true },
