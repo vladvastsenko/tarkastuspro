@@ -48,7 +48,7 @@ import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.auth.GoogleAuthProvider
 
 @Composable
-internal fun CloudAuthGate(content: @Composable (onSignOut: () -> Unit, registrationCheckout: Boolean, onCheckoutFinished: () -> Unit, onCheckoutDeclined: () -> Unit) -> Unit) {
+internal fun CloudAuthGate(content: @Composable (onSignOut: () -> Unit, onGuestPurchase: () -> Unit, registrationCheckout: Boolean, onCheckoutFinished: () -> Unit, onCheckoutDeclined: () -> Unit) -> Unit) {
     val context = LocalContext.current
     val auth = remember { FirebaseAuth.getInstance() }
     var signedIn by remember { mutableStateOf(auth.currentUser != null) }
@@ -88,46 +88,94 @@ internal fun CloudAuthGate(content: @Composable (onSignOut: () -> Unit, registra
         registrationCheckout = false
         guestPrefs.edit().remove("registration_checkout").apply()
     }
+    fun returnToGuest() {
+        clearGoogleRegistration()
+        showPremiumTerms = false
+        simulatedCheckout = false
+        register = false
+        guest = true
+        email = ""
+        password = ""
+        busy = false
+        error = null
+        guestPrefs.edit().putBoolean("enabled", true).apply()
+    }
     val registrationPurchase = remember { PremiumRegistrationPurchase(context) }
     var registrationBilling by remember { mutableStateOf<PremiumBilling?>(null) }
     var paidPurchase by remember { mutableStateOf<com.android.billingclient.api.Purchase?>(null) }
     var pendingPurchase by remember { mutableStateOf(false) }
     var billingReady by remember { mutableStateOf(false) }
+    var verifiedRegistrationToken by remember { mutableStateOf<String?>(null) }
+    var verificationAttempt by remember { mutableStateOf(0) }
+    var checkingPurchase by remember { mutableStateOf(false) }
+    var registrationOffer by remember {
+        mutableStateOf<Pair<com.android.billingclient.api.ProductDetails, com.android.billingclient.api.ProductDetails.SubscriptionOfferDetails>?>(null)
+    }
+    fun acceptRegistrationPurchases(purchases: List<com.android.billingclient.api.Purchase>) {
+        val relevant = purchases.filter { PREMIUM_PRODUCT in it.products &&
+            it.accountIdentifiers?.obfuscatedAccountId == registrationPurchase.accountHash }
+        pendingPurchase = relevant.any { it.purchaseState == com.android.billingclient.api.Purchase.PurchaseState.PENDING }
+        paidPurchase = relevant.firstOrNull {
+            it.purchaseState == com.android.billingclient.api.Purchase.PurchaseState.PURCHASED && !it.isSuspended
+        }
+    }
     androidx.compose.runtime.DisposableEffect(register) {
         if (register && BuildConfig.PREMIUM_CHECKOUT_ENABLED) {
-            fun accept(purchases: List<com.android.billingclient.api.Purchase>) {
-                pendingPurchase = purchases.any {
-                    it.purchaseState == com.android.billingclient.api.Purchase.PurchaseState.PENDING &&
-                    PREMIUM_PRODUCT in it.products &&
-                    it.accountIdentifiers?.obfuscatedAccountId == registrationPurchase.accountHash
-                }
-                paidPurchase = purchases.firstOrNull {
-                    it.purchaseState == com.android.billingclient.api.Purchase.PurchaseState.PURCHASED &&
-                    !it.isSuspended && PREMIUM_PRODUCT in it.products &&
-                    it.accountIdentifiers?.obfuscatedAccountId == registrationPurchase.accountHash
-                }
-            }
+            var open = true
             val billing = PremiumBilling(context) { result, purchases ->
-                busy = false
-                if (result.responseCode == com.android.billingclient.api.BillingClient.BillingResponseCode.OK) {
-                    accept(purchases)
-                } else if (result.responseCode != com.android.billingclient.api.BillingClient.BillingResponseCode.USER_CANCELED) {
-                    error = context.getString(R.string.auth_failed)
+                if (open) {
+                    busy = false
+                    if (result.responseCode == com.android.billingclient.api.BillingClient.BillingResponseCode.OK) {
+                        acceptRegistrationPurchases(purchases)
+                    } else if (result.responseCode != com.android.billingclient.api.BillingClient.BillingResponseCode.USER_CANCELED) {
+                        error = context.getString(R.string.auth_failed)
+                    }
                 }
             }
             registrationBilling = billing
             billing.connect { result ->
-                billingReady = result.responseCode == com.android.billingclient.api.BillingClient.BillingResponseCode.OK
-                if (billingReady) {
-                    billingReady = false
+                if (open && result.responseCode == com.android.billingclient.api.BillingClient.BillingResponseCode.OK) {
                     billing.queryPurchases { query, purchases ->
-                        billingReady = query.responseCode == com.android.billingclient.api.BillingClient.BillingResponseCode.OK
-                        if (billingReady) accept(purchases)
-                        else error = context.getString(R.string.auth_failed)
+                        if (open) {
+                            billingReady = query.responseCode == com.android.billingclient.api.BillingClient.BillingResponseCode.OK
+                            if (billingReady) {
+                                acceptRegistrationPurchases(purchases)
+                                billing.queryOffer { response, details, offer ->
+                                    if (open && response.responseCode == com.android.billingclient.api.BillingClient.BillingResponseCode.OK &&
+                                        details != null && offer != null) registrationOffer = details to offer
+                                }
+                            } else error = context.getString(R.string.auth_failed)
+                        }
                     }
-                } else error = context.getString(R.string.auth_failed)
+                } else if (open) error = context.getString(R.string.auth_failed)
             }
-            onDispose { billing.close(); registrationBilling = null; billingReady = false; paidPurchase = null; pendingPurchase = false }
+            onDispose {
+                open = false
+                billing.close()
+                registrationBilling = null
+                registrationOffer = null
+                billingReady = false
+                paidPurchase = null
+                pendingPurchase = false
+                verifiedRegistrationToken = null
+                checkingPurchase = false
+            }
+        } else onDispose {}
+    }
+    androidx.compose.runtime.DisposableEffect(register, paidPurchase?.purchaseToken, verificationAttempt) {
+        val current = paidPurchase
+        if (register && !signedIn && !guest && current != null) {
+            var open = true
+            verifiedRegistrationToken = null
+            checkingPurchase = true
+            registrationPurchase.prepare(current) { permit ->
+                if (open) {
+                    checkingPurchase = false
+                    if (permit != null) verifiedRegistrationToken = current.purchaseToken
+                    else error = context.getString(R.string.auth_failed)
+                }
+            }
+            onDispose { open = false }
         } else onDispose {}
     }
     val developerGoogle = BuildConfig.DEBUG && !BuildConfig.OFFLINE_PREVIEW && !BuildConfig.PREMIUM_CHECKOUT_ENABLED
@@ -145,8 +193,8 @@ internal fun CloudAuthGate(content: @Composable (onSignOut: () -> Unit, registra
                     .getResult(ApiException::class.java)
                 val token = account.idToken ?: throw IllegalStateException("Missing Google ID token")
                 if (!developerGoogle) {
-                    if (register && googleRegistrationIdentity != null && paidPurchase != null) {
-                        if (account.id != googleRegistrationIdentity) {
+                    if (register && paidPurchase != null && verifiedRegistrationToken == paidPurchase?.purchaseToken) {
+                        if (googleRegistrationIdentity != null && account.id != googleRegistrationIdentity) {
                             busy = false
                             error = context.getString(R.string.google_failed)
                             return@rememberLauncherForActivityResult
@@ -219,7 +267,7 @@ internal fun CloudAuthGate(content: @Composable (onSignOut: () -> Unit, registra
     if (showPremiumTerms && !signedIn && !guest) {
         PremiumRegistrationScreen(onContinue = { showPremiumTerms = false; if (developerGoogle) simulatedCheckout = true else register = true },
             onBack = { showPremiumTerms = false; clearGoogleRegistration() },
-            onFree = { showPremiumTerms = false; clearGoogleRegistration(); guestPrefs.edit().putBoolean("enabled", true).apply(); guest = true })
+            onFree = ::returnToGuest)
         return
     }
     if (simulatedCheckout && developerGoogle && !signedIn && !guest) {
@@ -238,7 +286,12 @@ internal fun CloudAuthGate(content: @Composable (onSignOut: () -> Unit, registra
         return
     }
     if (guest && !signedIn) {
-        content({ guest = false; guestPrefs.edit().putBoolean("enabled", false).apply() }, false, {}, {})
+        content({ guest = false; guestPrefs.edit().putBoolean("enabled", false).apply() },
+            { if (BuildConfig.PREMIUM_CHECKOUT_ENABLED) {
+                guest = false
+                error = null
+                showPremiumTerms = true
+            } }, false, {}, {})
     } else if (signedIn) {
         BiometricSessionGate(onSignOut = {
             finishCheckout()
@@ -255,7 +308,61 @@ internal fun CloudAuthGate(content: @Composable (onSignOut: () -> Unit, registra
             password = ""
             error = null
             message = null
-        }, registrationCheckout, finishCheckout, declineCheckout) }
+        }, {}, registrationCheckout, finishCheckout, declineCheckout) }
+    } else if (register && (paidPurchase == null || verifiedRegistrationToken != paidPurchase?.purchaseToken)) {
+        androidx.activity.compose.BackHandler(enabled = !busy, onBack = ::returnToGuest)
+        val offer = registrationOffer
+        val price = offer?.second?.pricingPhases?.pricingPhaseList?.lastOrNull()?.formattedPrice
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Tarkastus Pro Premium", style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.trial_checkout_explanation))
+            price?.let { Text(it) }
+            if (paidPurchase == null && !pendingPurchase) {
+                Button(onClick = {
+                    val billing = registrationBilling
+                    val activity = context as? android.app.Activity
+                    if (billing != null && activity != null && offer != null) {
+                        busy = true
+                        error = null
+                        val result = registrationPurchase.launch(billing, activity, offer.first, offer.second)
+                        if (result.responseCode != com.android.billingclient.api.BillingClient.BillingResponseCode.OK) {
+                            busy = false
+                            error = context.getString(R.string.auth_failed)
+                        }
+                    }
+                }, enabled = billingReady && !busy && price != null, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.trial_buy))
+                }
+            }
+            OutlinedButton(onClick = {
+                error = null
+                if (paidPurchase != null) verificationAttempt++
+                else {
+                    val billing = registrationBilling
+                    if (billing != null) {
+                        busy = true
+                        billing.queryPurchases { result, purchases ->
+                            if (register) {
+                                busy = false
+                                if (result.responseCode == com.android.billingclient.api.BillingClient.BillingResponseCode.OK)
+                                    acceptRegistrationPurchases(purchases)
+                                else error = context.getString(R.string.auth_failed)
+                            }
+                        }
+                    }
+                }
+            }, enabled = billingReady && !busy && !checkingPurchase, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.trial_check_payment))
+            }
+            TextButton(onClick = ::returnToGuest, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.trial_continue_free))
+            }
+            if (busy || checkingPurchase) CircularProgressIndicator()
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        }
     } else {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 10.dp),
@@ -263,11 +370,7 @@ internal fun CloudAuthGate(content: @Composable (onSignOut: () -> Unit, registra
         ) {
             Text("Tarkastus Pro", style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.guest_explanation), style = MaterialTheme.typography.bodyMedium)
-            Button(onClick = {
-                clearGoogleRegistration()
-                guestPrefs.edit().putBoolean("enabled", true).apply()
-                guest = true
-            }, enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC8E6C9), contentColor = Color(0xFF173D20)), modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = ::returnToGuest, enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC8E6C9), contentColor = Color(0xFF173D20)), modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.guest_continue))
             }
             Button(
@@ -292,8 +395,8 @@ internal fun CloudAuthGate(content: @Composable (onSignOut: () -> Unit, registra
                 Text(stringResource(R.string.sign_in))
             }
             Text(stringResource(R.string.auth_title))
-            OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text(stringResource(R.string.email)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(
+            if (!register || googleRegistrationIdentity == null) OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text(stringResource(R.string.email)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            if (!register || googleRegistrationIdentity == null) OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
                 label = { Text(stringResource(R.string.password)) },
@@ -319,42 +422,6 @@ internal fun CloudAuthGate(content: @Composable (onSignOut: () -> Unit, registra
                     busy = false
                     error = context.getString(R.string.password_short)
                 } else {
-                    if (register && pendingPurchase && paidPurchase == null) {
-                        registrationBilling?.queryPurchases { query, purchases ->
-                            if (query.responseCode != com.android.billingclient.api.BillingClient.BillingResponseCode.OK) {
-                                busy = false
-                                error = context.getString(R.string.auth_failed)
-                                return@queryPurchases
-                            }
-                            paidPurchase = purchases.firstOrNull {
-                                it.purchaseState == com.android.billingclient.api.Purchase.PurchaseState.PURCHASED &&
-                                !it.isSuspended && PREMIUM_PRODUCT in it.products &&
-                                it.accountIdentifiers?.obfuscatedAccountId == registrationPurchase.accountHash
-                            }
-                            pendingPurchase = purchases.any {
-                                it.purchaseState == com.android.billingclient.api.Purchase.PurchaseState.PENDING &&
-                                PREMIUM_PRODUCT in it.products &&
-                                it.accountIdentifiers?.obfuscatedAccountId == registrationPurchase.accountHash
-                            }
-                            busy = false
-                        } ?: run { busy = false }
-                        return@Button
-                    }
-                    if (register && paidPurchase == null) {
-                        val billing = registrationBilling
-                        val activity = context as? android.app.Activity
-                        if (!billingReady || billing == null || activity == null) {
-                            busy = false
-                            error = context.getString(R.string.auth_failed)
-                        } else billing.queryOffer { query, details, offer ->
-                            if (query.responseCode != com.android.billingclient.api.BillingClient.BillingResponseCode.OK || details == null || offer == null ||
-                                registrationPurchase.launch(billing, activity, details, offer).responseCode != com.android.billingclient.api.BillingClient.BillingResponseCode.OK) {
-                                busy = false
-                                error = context.getString(R.string.auth_failed)
-                            }
-                        }
-                        return@Button
-                    }
                     if (register && googleRegistrationIdentity != null) {
                         try { launcher.launch(GoogleSignIn.getClient(context, options).signInIntent) }
                         catch (e: Exception) { busy = false; error = localizedAuthError(context, e, R.string.google_failed) }
@@ -377,7 +444,7 @@ internal fun CloudAuthGate(content: @Composable (onSignOut: () -> Unit, registra
                     }
                     if (register) {
                         val purchase = paidPurchase
-                        if (purchase == null) { busy = false; error = context.getString(R.string.auth_failed) }
+                        if (purchase == null || verifiedRegistrationToken != purchase.purchaseToken) { busy = false; error = context.getString(R.string.auth_failed) }
                         else registrationPurchase.complete(purchase, address, password) { created ->
                             if (created) signIn() else { busy = false; error = context.getString(R.string.auth_failed) }
                         }
@@ -389,7 +456,7 @@ internal fun CloudAuthGate(content: @Composable (onSignOut: () -> Unit, registra
                 modifier = Modifier.fillMaxWidth()) {
                 Text(if (register) stringResource(R.string.already_registered) else stringResource(R.string.new_user))
             }
-            TextButton(onClick = {
+            if (!register) TextButton(onClick = {
                 if (email.trim().isBlank()) error = context.getString(R.string.email_required)
                 else {
                     busy = true

@@ -24,6 +24,8 @@ internal object PdfArchiveSyncManager {
     private const val DOCUMENTS_ROOT = "Documents/TarkastusPro/"
     private const val PDF_DIRECTORY = "Raportit/PDF"
     private const val REMOTE_FOLDER = "TarkastusPro_PDF"
+    // A sibling of PDF/ so saved revisions are never offered for automatic upload.
+    internal const val INCOMING_VERSIONS_DIRECTORY = "Raportit/PDF_Drive_versions"
 
     internal val pdfFolderName: String get() = REMOTE_FOLDER
 
@@ -95,51 +97,49 @@ internal object PdfArchiveSyncManager {
                 continue
             }
 
+            if (local != null && remote != null && (baseHash == null || remoteHash != baseHash)) {
+                // Both copies exist and Drive holds a different revision. Never delete or
+                // overwrite the original phone copy (even after a successful download).
+                if (download(context, remote, path, requireNotNull(remoteHash), revision = true)) {
+                    downloaded++
+                    conflicts++
+                }
+                // Do not turn a divergent remote revision into the common baseline.
+                if (baseHash != null) nextBaseline.put(path, baseHash)
+                continue
+            }
+
             if (baseHash == null) {
                 when {
                     local != null && remote == null -> {
                         if (upload(context, remoteRoot, driveRelativePath(path), local.uri)) uploaded++
                     }
                     local == null && remote != null -> {
-                        download(context, remote, path)
-                        downloaded++
-                    }
-                    local != null && remote != null -> {
-                        saveConflict(context, conflictRoot, path, local.uri)
-                        download(context, remote, path)
-                        conflicts++
-                        downloaded++
+                        if (download(context, remote, path, requireNotNull(remoteHash))) downloaded++
                     }
                 }
             } else if (localHash == baseHash) {
-                // Local PDF has not changed: accept the remote update or deletion.
+                // The local copy is unchanged and Drive removed the file; republish it.
                 if (remote == null) {
                     // Never erase a local PDF just because it disappeared from Drive.
                     if (local != null) {
                         if (upload(context, remoteRoot, driveRelativePath(path), local.uri)) uploaded++
                     }
-                } else {
-                    download(context, remote, path)
-                    downloaded++
                 }
             } else if (remoteHash == baseHash) {
                 // Drive copy has not changed: publish the local update or deletion.
                 if (local == null) {
                     // Restore a missing local PDF instead of deleting the shared copy.
                     if (remote != null) {
-                        download(context, remote, path)
-                        downloaded++
+                        if (download(context, remote, path, requireNotNull(remoteHash))) downloaded++
                     }
                 } else {
                     if (upload(context, remoteRoot, driveRelativePath(path), local.uri)) uploaded++
                 }
             } else {
-                // Both sides changed. Preserve the local version before accepting the remote one.
-                conflicts++
-                if (local != null) saveConflict(context, conflictRoot, path, local.uri)
+                // One side is missing after diverging; preserve the remaining file.
                 if (remote != null) {
-                    download(context, remote, path)
-                    downloaded++
+                    if (download(context, remote, path, requireNotNull(remoteHash))) downloaded++
                 } else if (local != null) {
                     if (upload(context, remoteRoot, driveRelativePath(path), local.uri)) uploaded++
                 }
@@ -310,25 +310,49 @@ internal object PdfArchiveSyncManager {
         }, name, sha256(context, source))
     }
 
-    private fun download(context: Context, source: DocumentFile, path: String) {
+    private fun download(
+        context: Context, source: DocumentFile, path: String, expectedHash: String, revision: Boolean = false
+    ): Boolean {
         fi.vladi.valvontapoytakirja.PremiumAccess.requireCloud()
-        val temporary = File(context.cacheDir, "pdf_sync_${System.currentTimeMillis()}_${path.hashCode()}.pdf")
-        try {
-            context.contentResolver.openInputStream(source.uri)?.use { input ->
-                temporary.outputStream().buffered().use { output -> input.copyTo(output) }
-            } ?: error("PDF-tiedostoa ei voitu lukea Google Drivesta: $path")
+        return archiveInboundPdf(context, path, expectedHash, revision) {
+            fi.vladi.valvontapoytakirja.PremiumAccess.requireCloud()
+            context.contentResolver.openInputStream(source.uri)
+        }
+    }
 
+    /** Verify the exact remote snapshot before staging a new MediaStore row. */
+    @Synchronized
+    internal fun archiveInboundPdf(
+        context: Context, path: String, expectedHash: String, revision: Boolean,
+        openSource: () -> java.io.InputStream?
+    ): Boolean {
+        validatePath(path)
+        require(path.startsWith("$PDF_DIRECTORY/") && path.endsWith(".pdf", ignoreCase = true))
+        require(expectedHash.matches(Regex("[a-f0-9]{64}")))
+        val temporary = File.createTempFile("pro-inbound-pdf-", ".pdf", context.cacheDir)
+        try {
             val relativeDirectory = path.substringBeforeLast('/')
             val displayName = path.substringAfterLast('/')
-            val saved = SharedDocumentsArchive.archiveFile(
-                context,
-                temporary,
-                relativeDirectory,
-                displayName,
-                "application/pdf",
-                overwrite = true
+            val (destination, name) = if (revision) {
+                val suffix = relativeDirectory.removePrefix(PDF_DIRECTORY).trim('/')
+                val revisionDirectory = listOf(INCOMING_VERSIONS_DIRECTORY, suffix)
+                    .filter { it.isNotEmpty() }.joinToString("/")
+                // Keep the entire hash for idempotence; also key by original basename so
+                // two files sharing a long prefix cannot accidentally share a revision.
+                val originalKey = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(displayName.toByteArray()).take(6).joinToString("") { "%02x".format(it) }
+                revisionDirectory to "${displayName.dropLast(4).take(35)}_${originalKey}_${expectedHash}.pdf"
+            } else relativeDirectory to displayName
+            if (SharedDocumentsArchive.hasVerifiedPdf(context, destination, name, expectedHash)) return false
+            openSource()?.use { input ->
+                temporary.outputStream().buffered().use { output -> input.copyTo(output) }
+            } ?: error("PDF-tiedostoa ei voitu lukea Google Drivesta: $path")
+            check(temporary.length() > 0) { "Google Drive -PDF on tyhjä: $path" }
+            val saved = SharedDocumentsArchive.archiveNewPdf(
+                context, temporary, destination, name, expectedSha256 = expectedHash, keepExactName = true
             )
             check(saved != null) { "PDF-tiedostoa ei voitu tallentaa kansioon Documents/TarkastusPro: $path" }
+            return true
         } finally {
             temporary.delete()
         }

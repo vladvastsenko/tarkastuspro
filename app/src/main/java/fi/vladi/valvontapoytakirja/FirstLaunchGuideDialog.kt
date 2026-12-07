@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -28,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import fi.vladi.tarkastuspoytakirja.AppLanguage
 
-internal const val USER_GUIDE_URL = "https://vladi.fi/tarkastus/manual/"
+internal const val USER_GUIDE_URL = "https://vladi.fi/tarkastus/pro/manual/"
 
 internal object GuideReminderPreferences {
     private const val PREFS = "tarkastus_guide_reminder"
@@ -42,10 +43,10 @@ internal object GuideReminderPreferences {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(INTRODUCED, false)
 
     fun continueAfterReminder(context: Context, dontShowAgain: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
-            putBoolean(INTRODUCED, true)
-            if (dontShowAgain) putBoolean(KEY, true)
-        }.apply()
+        if (dontShowAgain) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putBoolean(KEY, true).apply()
+        }
     }
 }
 
@@ -100,8 +101,13 @@ internal fun FirstLaunchGuideDialog(onContinue: () -> Unit) {
                     Text(labels.linkError, color = MaterialTheme.colorScheme.error)
                     Text(USER_GUIDE_URL, style = MaterialTheme.typography.bodySmall)
                 }
+            }
+        },
+        confirmButton = {
+            // Keep the opt-out and Continue visible even when the explanation needs scrolling.
+            Column(Modifier.fillMaxWidth()) {
                 Row(
-                    Modifier.fillMaxWidth().toggleable(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
                         value = dontShowAgain,
                         role = Role.Checkbox,
                         onValueChange = { dontShowAgain = it }
@@ -112,13 +118,14 @@ internal fun FirstLaunchGuideDialog(onContinue: () -> Unit) {
                     Checkbox(checked = dontShowAgain, onCheckedChange = null)
                     Text(labels.dontShowAgain, modifier = Modifier.weight(1f))
                 }
+                Button(
+                    onClick = {
+                        GuideReminderPreferences.continueAfterReminder(context, dontShowAgain)
+                        onContinue()
+                    },
+                    modifier = Modifier.align(Alignment.End)
+                ) { Text(labels.proceed) }
             }
-        },
-        confirmButton = {
-            Button(onClick = {
-                GuideReminderPreferences.continueAfterReminder(context, dontShowAgain)
-                onContinue()
-            }) { Text(labels.proceed) }
         }
     )
 }

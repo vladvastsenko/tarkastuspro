@@ -7,6 +7,8 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import java.io.File
+import java.io.InputStream
+import java.security.MessageDigest
 
 /**
  * Shared public archive for both report types.
@@ -72,11 +74,47 @@ object SharedDocumentsArchive {
         }
     }
 
+    /** Locate an already verified publication without touching the document provider again. */
+    fun hasVerifiedPdf(context: Context, directory: String, name: String, expectedSha256: String): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+        val resolver = context.contentResolver
+        val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val relativePath = "${Environment.DIRECTORY_DOCUMENTS}/$ROOT/${directory.trim('/')}/"
+        return resolver.query(collection, arrayOf(MediaStore.MediaColumns._ID),
+            "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH}=? AND ${MediaStore.MediaColumns.IS_PENDING}=0",
+            arrayOf(name, relativePath), null)?.use { cursor ->
+            (0 until cursor.count).any {
+                check(cursor.moveToNext())
+                val uri = Uri.withAppendedPath(collection, cursor.getString(0))
+                resolver.openInputStream(uri)?.buffered()?.use { input -> sha256(input) } == expectedSha256
+            }
+        } ?: error("Cannot check PDF archive")
+    }
+
+    private fun sha256(input: InputStream): String {
+        val hash = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            hash.update(buffer, 0, count)
+        }
+        return hash.digest().joinToString("") { "%02x".format(it) }
+    }
+
     /** Publish only a new PDF. Never reuse or remove a previously exported entry. */
     @Synchronized
-    fun archiveNewPdf(context: Context, source: File, directory: String, name: String): Uri? {
+    fun archiveNewPdf(
+        context: Context, source: File, directory: String, name: String, expectedSha256: String? = null,
+        keepExactName: Boolean = false
+    ): Uri? {
         if (!source.isFile || source.length() == 0L) return null
         return runCatching {
+            if (expectedSha256 != null) {
+                check(source.inputStream().buffered().use(::sha256) == expectedSha256) {
+                    "PDF source no longer matches the expected checksum"
+                }
+            }
             val folder = "$ROOT/${directory.trim('/')}"
             val available = fi.vladi.tarkastuspoytakirja.pdf.PdfFileNames::available
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -89,6 +127,7 @@ object SharedDocumentsArchive {
                         arrayOf(candidate, relativePath), null)?.use { it.moveToFirst() }
                         ?: error("Cannot check PDF archive")
                 }
+                check(!keepExactName || displayName == name) { "PDF archive path already exists" }
                 val uri = resolver.insert(collection, ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
                     put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
@@ -100,6 +139,11 @@ object SharedDocumentsArchive {
                         source.inputStream().buffered().use { it.copyTo(out) }
                     } ?: error("Cannot open PDF archive entry")
                     check(size == source.length())
+                    if (expectedSha256 != null) {
+                        check(resolver.openInputStream(uri)?.buffered()?.use(::sha256) == expectedSha256) {
+                            "PDF archive destination did not preserve the checked bytes"
+                        }
+                    }
                     val ready = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
                     check(resolver.update(uri, ready, null, null) == 1)
                     uri
@@ -114,6 +158,9 @@ object SharedDocumentsArchive {
                 try {
                     target.outputStream().use { out ->
                         check(source.inputStream().buffered().use { it.copyTo(out) } == source.length())
+                    }
+                    if (expectedSha256 != null) {
+                        check(target.inputStream().buffered().use(::sha256) == expectedSha256)
                     }
                     Uri.fromFile(target)
                 } catch (failure: Throwable) {

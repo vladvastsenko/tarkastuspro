@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="trial_start">Încearcă 7 zile fără reclame</string>
+    <string name="trial_description">Fără cont, plată sau reînnoire automată. Sincronizarea cu Google Drive necesită un abonament plătit și un cont.</string>
+    <string name="trial_active_days">Perioada de probă fără reclame este activă (%1$d z)</string>
+    <string name="trial_expired">Perioada de probă de 7 zile fără reclame s-a încheiat. Nu ți s-a perceput nicio plată.</string>
+    <string name="trial_end_explanation">Cumpără Premium și înregistrează-te sau continuă gratuit cu reclame. Datele locale rămân pe dispozitiv.</string>
+    <string name="trial_buy">Cumpără Premium</string>
+    <string name="trial_continue_free">Continuă gratuit cu reclame</string>
+    <string name="trial_start_failed">Perioada de probă nu a putut fi pornită.</string>
+    <string name="trial_checkout_explanation">Cumpără prin Google Play. Înregistrarea devine disponibilă după confirmarea plății.</string>
+    <string name="trial_check_payment">Verifică plata</string>
+</resources>
