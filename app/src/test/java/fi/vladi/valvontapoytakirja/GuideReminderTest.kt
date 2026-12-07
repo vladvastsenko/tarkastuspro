@@ -18,7 +18,7 @@ class GuideReminderTest {
         complete.values.forEach {
             assertTrue(listOf(it.title, it.message, it.open, it.dontShowAgain, it.proceed, it.linkError).all(String::isNotBlank))
         }
-        assertEquals("https://vladi.fi/tarkastus/manual/", USER_GUIDE_URL)
+        assertEquals("https://vladi.fi/tarkastus/pro/manual/", USER_GUIDE_URL)
     }
 
     @Test
@@ -31,11 +31,16 @@ class GuideReminderTest {
             assertFalse(GuideReminderPreferences.alreadyIntroduced(context))
             GuideReminderPreferences.continueAfterReminder(context, false)
             assertFalse(GuideReminderPreferences.isSuppressed(context))
-            assertTrue(GuideReminderPreferences.alreadyIntroduced(context))
+            assertFalse(GuideReminderPreferences.alreadyIntroduced(context))
             GuideReminderPreferences.continueAfterReminder(context, true)
             assertTrue(GuideReminderPreferences.isSuppressed(context))
             GuideReminderPreferences.continueAfterReminder(context, false)
             assertTrue(GuideReminderPreferences.isSuppressed(context))
+            assertTrue(GuideReminderPreferences.alreadyIntroduced(context))
+
+            prefs.edit().clear().putBoolean("startup_guide_acknowledged", true).commit()
+            assertFalse(GuideReminderPreferences.isSuppressed(context))
+            assertTrue(GuideReminderPreferences.alreadyIntroduced(context))
         } finally {
             prefs.edit().clear().commit()
         }

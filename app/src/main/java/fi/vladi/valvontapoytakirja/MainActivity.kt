@@ -142,7 +142,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                                 recreate()
                             }
                         } else {
-                            // First-launch guide stays separate from the timed returning greeting.
+                            // Keep the timed greeting separate. Unchecked Continue dismisses this session only.
                             var guideContinued by rememberSaveable { mutableStateOf(false) }
                             val guideIntroduced = remember { GuideReminderPreferences.alreadyIntroduced(this@MainActivity) }
                             if (!guideContinued && !guideIntroduced) {

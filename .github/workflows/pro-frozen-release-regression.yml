@@ -1,7 +1,7 @@
 name: Pro frozen release regression
 on:
   pull_request:
-    branches: [fix/pro-final-report-multiple]
+    branches: [fix/pro-final-report-multiple, integration/pro-zip-moisture-regression]
 permissions:
   contents: read
 jobs:
