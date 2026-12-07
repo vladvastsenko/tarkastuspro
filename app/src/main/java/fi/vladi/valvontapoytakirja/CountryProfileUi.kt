@@ -18,7 +18,6 @@ internal fun CountryPicker(code:String,enabled:Boolean=true,defaultSetting:Boole
     val words=countryWords(language)
     var open by remember{mutableStateOf(false)}
     var search by remember{mutableStateOf("")}
-    val choices=remember(language){europeanCountries.sortedBy{countryName(it,language)}}
     Text(if(defaultSetting) words[0]+" · "+words[9] else words[0],style=MaterialTheme.typography.titleMedium)
     OutlinedButton(enabled=enabled,onClick={search="";open=true},modifier=Modifier.fillMaxWidth()){
         Text(countryName(code,language)+(if(code in europeanCountries)" ($code)" else "")+" ▾")
@@ -27,7 +26,7 @@ internal fun CountryPicker(code:String,enabled:Boolean=true,defaultSetting:Boole
         Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
             OutlinedTextField(search,{search=it},singleLine=true,modifier=Modifier.fillMaxWidth(),
                 label={Text(words[0]+" / ISO")})
-            val matches=choices.filter{countryMatches(it,language,search)}
+            val matches=remember(language,search){catalogCountryChoices(language,search)}
             LazyColumn(Modifier.fillMaxWidth().heightIn(max=360.dp)){
                 if(search.isBlank())item{TextButton(onClick={open=false;onSelect(MANUAL_COUNTRY)}){Text(words[1])}}
                 items(matches,key={it}){item->

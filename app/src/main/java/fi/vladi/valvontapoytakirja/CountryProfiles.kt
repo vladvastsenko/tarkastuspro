@@ -211,6 +211,14 @@ internal fun countryMatches(code:String,language:String,query:String):Boolean {
     return term.isBlank() || listOf(code,countryName(code,language),countryName(code,"en"),countryName(code,"et"),
         countryName(code,"fi"),countryName(code,"ru")).any{it.contains(term,ignoreCase=true)}
 }
+// Restrict only today's settings picker. The full legacy registry above still loads old
+// defaults and snapshots, including profiles known solely for their technical references.
+internal fun catalogCountryChoices(language: String, query: String = ""): List<String> =
+    europeanCountries.filter { code ->
+        val profile = newCountrySnapshot(code, "waterproofing")
+        permitsFinnishProductCatalog(profile) || hasLocalWetCatalog(profile)
+    }.filter { countryMatches(it, language, query) }.sortedBy { countryName(it, language) }
+
 internal fun countrySummary(snapshot:CountryProfileSnapshot,language:String):List<String>{
     val words=countryWords(language)
     return listOf(countryName(snapshot.countryCode,language)+" ("+snapshot.countryCode+")",words[2]+": "+snapshot.version,words[3])+
