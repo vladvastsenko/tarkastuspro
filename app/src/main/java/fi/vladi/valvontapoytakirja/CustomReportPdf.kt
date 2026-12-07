@@ -333,7 +333,7 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
                 for (name in report.attachments[f.id].orEmpty()) {
                     val file = store.image(name)
                     val bitmap = decodeCustomImage(file,1600) ?: error("Unreadable image")
-                    try { val scale = minOf(510f/bitmap.width,300f/bitmap.height,1f); val w = bitmap.width*scale; val height = bitmap.height*scale; space(height+16); photoQuality.drawPhoto(page.canvas,bitmap,RectF(42f,y,42f+w,y+height),paint,file.path,scaledPagePhotos); y += height+16 } finally { bitmap.recycle() }
+                    try { val scale = minOf(510f/bitmap.width,300f/bitmap.height,1f); val w = bitmap.width*scale; val height = bitmap.height*scale; space(height+16); page.canvas.drawBitmap(bitmap,null,RectF(42f,y,42f+w,y+height),paint); y += height+16 } finally { bitmap.recycle() }
                 }
             }
         }
