@@ -4,4 +4,5 @@
     <string name="full_trial_connect">Συνδέστε το Google Drive μέσω Google</string>
     <string name="full_trial_connect_error">Δεν ήταν δυνατή η επαλήθευση του δοκιμαστικού λογαριασμού. Ελέγξτε τη σύνδεση ή συνδεθείτε στον υπάρχοντα λογαριασμό σας.</string>
     <string name="full_trial_finished">Δεν χρεωθήκατε. Αγοράστε Premium ή συνεχίστε δωρεάν με διαφημίσεις. Οι τοπικές αναφορές σας διατηρούνται.</string>
+    <string name="full_trial_active_days">Δοκιμή Premium: απομένουν %1$d ημέρες</string>
 </resources>

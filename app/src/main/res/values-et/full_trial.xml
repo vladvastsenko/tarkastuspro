@@ -4,4 +4,5 @@
     <string name="full_trial_connect">Ühenda Google Drive Google’i kontoga</string>
     <string name="full_trial_connect_error">Proovikontot ei õnnestunud kinnitada. Kontrolli ühendust või logi sisse olemasolevale kontole.</string>
     <string name="full_trial_finished">Tasu ei võetud. Võid osta Premiumi või jätkata tasuta koos reklaamidega. Kohalikud aruanded säilivad.</string>
+    <string name="full_trial_active_days">Premiumi prooviperiood: jäänud %1$d päeva</string>
 </resources>

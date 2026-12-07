@@ -4,4 +4,5 @@
     <string name="full_trial_connect">Yhdistä Google Drive Google-tilillä</string>
     <string name="full_trial_connect_error">Kokeilutiliä ei voitu vahvistaa. Tarkista yhteys tai kirjaudu nykyiselle tilillesi.</string>
     <string name="full_trial_finished">Sinulta ei veloitettu mitään. Voit ostaa Premiumin tai jatkaa maksutta mainoksilla. Paikalliset raportit säilyvät.</string>
+    <string name="full_trial_active_days">Premium-kokeilu: %1$d pv jäljellä</string>
 </resources>

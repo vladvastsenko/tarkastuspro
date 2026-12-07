@@ -4,4 +4,5 @@
     <string name="full_trial_connect">Připojit Disk Google přes Google</string>
     <string name="full_trial_connect_error">Zkušební účet se nepodařilo ověřit. Zkontrolujte připojení nebo se přihlaste ke stávajícímu účtu.</string>
     <string name="full_trial_finished">Nic vám nebylo účtováno. Můžete si koupit Premium nebo pokračovat zdarma s reklamami. Místní zprávy zůstanou uložené.</string>
+    <string name="full_trial_active_days">Zkušební období Premium: zbývá %1$d dní</string>
 </resources>

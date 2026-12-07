@@ -4,4 +4,5 @@
     <string name="full_trial_connect">Google Drive csatlakoztatása Google-fiókkal</string>
     <string name="full_trial_connect_error">Nem sikerült ellenőrizni a próbafiókot. Ellenőrizd a kapcsolatot, vagy jelentkezz be a meglévő fiókodba.</string>
     <string name="full_trial_finished">Nem vontunk le díjat. Vásárolj Premium-előfizetést, vagy használd tovább ingyen reklámokkal. A helyi jegyzőkönyveid megmaradnak.</string>
+    <string name="full_trial_active_days">Premium-próbaidőszak: %1$d nap van hátra</string>
 </resources>

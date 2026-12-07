@@ -4,4 +4,5 @@
     <string name="full_trial_connect">Forbind Google Drive med Google</string>
     <string name="full_trial_connect_error">Prøvekontoen kunne ikke bekræftes. Kontrollér forbindelsen, eller log ind på din eksisterende konto.</string>
     <string name="full_trial_finished">Der er ikke trukket penge. Køb Premium, eller fortsæt gratis med reklamer. Dine lokale rapporter er bevaret.</string>
+    <string name="full_trial_active_days">Premium-prøveperiode: %1$d dage tilbage</string>
 </resources>

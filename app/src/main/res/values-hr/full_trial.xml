@@ -4,4 +4,5 @@
     <string name="full_trial_connect">Povežite Google disk putem Googlea</string>
     <string name="full_trial_connect_error">Probni račun nije se mogao potvrditi. Provjerite vezu ili se prijavite na svoj postojeći račun.</string>
     <string name="full_trial_finished">Nije vam ništa naplaćeno. Kupite Premium ili nastavite besplatno uz oglase. Lokalni izvještaji ostaju spremljeni.</string>
+    <string name="full_trial_active_days">Probno razdoblje Premiuma: preostalo dana: %1$d</string>
 </resources>

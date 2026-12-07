@@ -4,4 +4,5 @@
     <string name="full_trial_connect">Connecter Google Drive avec Google</string>
     <string name="full_trial_connect_error">Impossible de vérifier le compte d’essai. Vérifiez la connexion ou connectez-vous à votre compte existant.</string>
     <string name="full_trial_finished">Aucun montant n’a été débité. Vous pouvez acheter Premium ou continuer gratuitement avec des publicités. Vos rapports locaux sont conservés.</string>
+    <string name="full_trial_active_days">Essai Premium : %1$d jours restants</string>
 </resources>

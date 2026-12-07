@@ -4,4 +4,5 @@
     <string name="full_trial_connect">Conectează Google Drive prin Google</string>
     <string name="full_trial_connect_error">Contul de probă nu a putut fi verificat. Verifică conexiunea sau conectează-te la contul existent.</string>
     <string name="full_trial_finished">Nu s-a perceput nicio sumă. Cumpără Premium sau continuă gratuit cu reclame. Rapoartele locale se păstrează.</string>
+    <string name="full_trial_active_days">Probă Premium: %1$d zile rămase</string>
 </resources>

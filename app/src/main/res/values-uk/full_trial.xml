@@ -4,4 +4,5 @@
     <string name="full_trial_connect">Підключити Google Drive через Google</string>
     <string name="full_trial_connect_error">Не вдалося підтвердити пробний обліковий запис. Перевірте з’єднання або увійдіть до наявного облікового запису.</string>
     <string name="full_trial_finished">Кошти не списано. Придбайте Premium або продовжте безкоштовно з рекламою. Локальні звіти збережено.</string>
+    <string name="full_trial_active_days">Пробний Premium: залишилося днів — %1$d</string>
 </resources>

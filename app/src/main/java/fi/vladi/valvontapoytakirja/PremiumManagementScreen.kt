@@ -54,7 +54,7 @@ internal fun PremiumManagementScreen(controller: PremiumController, onBack: () -
         Text("Tarkastus Pro Premium", style = MaterialTheme.typography.headlineMedium)
         Text(when {
             controller.active || controller.offlinePaid -> "Premium"
-            accountTrial?.active == true -> stringResource(R.string.trial_active_days, accountTrial.daysRemaining)
+            accountTrial?.active == true -> stringResource(R.string.full_trial_active_days, accountTrial.daysRemaining)
             else -> subscriptionLabel(lang, SubscriptionState.FREE)
         })
         if (accountTrial?.active != true || controller.active) Text(subscriptionLabel(lang, controller.subscriptionState))
@@ -65,7 +65,7 @@ internal fun PremiumManagementScreen(controller: PremiumController, onBack: () -
             Text(stringResource(R.string.full_trial_description))
             when {
                 trial.status.active -> {
-                    Text(stringResource(R.string.trial_active_days, trial.status.daysRemaining))
+                    Text(stringResource(R.string.full_trial_active_days, trial.status.daysRemaining))
                     if (onGuestTrial != null) OutlinedButton(
                         onClick = { trial.remainingNow().takeIf { it > 0L }?.let(onGuestTrial) },
                         enabled = mayConnectTrial,

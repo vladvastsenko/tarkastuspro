@@ -4,4 +4,5 @@
     <string name="full_trial_connect">Свързване с Google Drive чрез Google</string>
     <string name="full_trial_connect_error">Пробният профил не можа да бъде потвърден. Проверете връзката или влезте в съществуващия си профил.</string>
     <string name="full_trial_finished">Не е начислена сума. Можете да купите Premium или да продължите безплатно с реклами. Локалните ви отчети се запазват.</string>
+    <string name="full_trial_active_days">Пробен Premium: остават %1$d дни</string>
 </resources>

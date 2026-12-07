@@ -4,4 +4,5 @@
     <string name="full_trial_connect">Google Drive mit Google verbinden</string>
     <string name="full_trial_connect_error">Das Testkonto konnte nicht bestätigt werden. Prüfe die Verbindung oder melde dich mit deinem bestehenden Konto an.</string>
     <string name="full_trial_finished">Es wurde nichts abgebucht. Kaufe Premium oder nutze die App kostenlos mit Werbung weiter. Deine lokalen Berichte bleiben erhalten.</string>
+    <string name="full_trial_active_days">Premium-Testphase: noch %1$d Tage</string>
 </resources>

@@ -4,4 +4,5 @@
     <string name="full_trial_connect">Pievienot Google disku ar Google kontu</string>
     <string name="full_trial_connect_error">Neizdevās apstiprināt izmēģinājuma kontu. Pārbaudi savienojumu vai pieraksties esošajā kontā.</string>
     <string name="full_trial_finished">Maksa netika ieturēta. Iegādājies Premium vai turpini bez maksas ar reklāmām. Vietējie pārskati saglabājas.</string>
+    <string name="full_trial_active_days">Premium izmēģinājums: atlikušas %1$d dienas</string>
 </resources>

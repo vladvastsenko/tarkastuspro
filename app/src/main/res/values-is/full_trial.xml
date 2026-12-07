@@ -4,4 +4,5 @@
     <string name="full_trial_connect">Tengdu Google Drive með Google</string>
     <string name="full_trial_connect_error">Ekki tókst að staðfesta prufureikninginn. Athugaðu tenginguna eða skráðu þig inn á reikninginn þinn.</string>
     <string name="full_trial_finished">Ekkert var gjaldfært. Kauptu Premium eða haltu áfram ókeypis með auglýsingum. Skýrslurnar þínar í tækinu haldast óbreyttar.</string>
+    <string name="full_trial_active_days">Premium-prufa: %1$d dagar eftir</string>
 </resources>
