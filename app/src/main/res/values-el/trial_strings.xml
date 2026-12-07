@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="trial_start">Δοκιμή 7 ημερών χωρίς διαφημίσεις</string>
+    <string name="trial_description">Χωρίς λογαριασμό, πληρωμή ή αυτόματη ανανέωση. Ο συγχρονισμός με το Google Drive απαιτεί πληρωμένη συνδρομή και λογαριασμό.</string>
+    <string name="trial_active_days">Η δοκιμή χωρίς διαφημίσεις είναι ενεργή (%1$d ημ.)</string>
+    <string name="trial_expired">Η δοκιμή 7 ημερών χωρίς διαφημίσεις έληξε. Δεν χρεωθήκατε.</string>
+    <string name="trial_end_explanation">Αγοράστε Premium και εγγραφείτε ή συνεχίστε δωρεάν με διαφημίσεις. Τα τοπικά δεδομένα παραμένουν στη συσκευή σας.</string>
+    <string name="trial_buy">Αγορά Premium</string>
+    <string name="trial_continue_free">Συνέχεια δωρεάν με διαφημίσεις</string>
+    <string name="trial_start_failed">Η δοκιμή δεν μπόρεσε να ξεκινήσει.</string>
+    <string name="trial_checkout_explanation">Αγορά μέσω Google Play. Η εγγραφή είναι διαθέσιμη μετά την επαλήθευση της πληρωμής.</string>
+    <string name="trial_check_payment">Έλεγχος πληρωμής</string>
+</resources>
