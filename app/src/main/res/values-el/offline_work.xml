@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_offline_title">Δεν υπάρχει σύνδεση στο διαδίκτυο</string>
+    <string name="work_offline_explanation">Για εργασία στη δωρεάν έκδοση χρειάζεται σύνδεση στο διαδίκτυο. Με το Premium μπορείτε να εργάζεστε εκτός σύνδεσης.</string>
+    <string name="work_offline_retry">Ελέγξτε ξανά</string>
+    <string name="work_offline_learn">Μάθετε για το Premium</string>
+    <string name="work_offline_benefit">Μετά την επιβεβαίωση της συνδρομής Premium μπορείτε να εργάζεστε εκτός σύνδεσης. Ο συγχρονισμός με το Google Drive εξακολουθεί να χρειάζεται διαδίκτυο.</string>
+    <string name="work_trial_online">Η δοκιμή χωρίς διαφημίσεις απαιτεί σύνδεση στο διαδίκτυο.</string>
+</resources>

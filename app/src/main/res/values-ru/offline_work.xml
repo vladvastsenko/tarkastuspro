@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_offline_title">Нет подключения к интернету</string>
+    <string name="work_offline_explanation">Для работы в бесплатной версии необходимо подключение к интернету. Автономная работа доступна с подпиской Premium.</string>
+    <string name="work_offline_retry">Повторить проверку</string>
+    <string name="work_offline_learn">Узнать о Premium</string>
+    <string name="work_offline_benefit">После проверки подписки Premium можно работать без интернета. Для синхронизации с Google Drive подключение всё равно нужно.</string>
+    <string name="work_trial_online">Для пробного периода без рекламы нужен интернет.</string>
+</resources>

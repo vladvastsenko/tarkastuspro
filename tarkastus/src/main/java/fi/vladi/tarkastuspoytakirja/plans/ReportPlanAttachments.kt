@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import fi.vladi.tarkastuspoytakirja.AppLanguage
+import fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess
 import fi.vladi.tarkastuspoytakirja.DeleteReportIconButton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +50,7 @@ fun ReportPlanAttachments(
 ) {
     key(siteId, reportId, root) {
         val context = LocalContext.current
+        val work = LocalReportWorkAccess.current
         val labels = planLabels(AppLanguage.selected(context))
         val editLabels = planEditLabels(AppLanguage.selected(context))
         val cardLabels = planCardLabels(AppLanguage.selected(context))
@@ -154,8 +156,9 @@ fun ReportPlanAttachments(
                         Text(cardLabels.commentField, style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface)
                         OutlinedTextField(value = attachment.comment,
+                            readOnly = !work.allowed,
                             onValueChange = { comment ->
-                                latestChange(latestPages.map {
+                                if (work.tryBegin()) latestChange(latestPages.map {
                                     if (it.snapshotName == attachment.snapshotName) it.copy(comment = comment) else it
                                 })
                             },
@@ -169,18 +172,18 @@ fun ReportPlanAttachments(
                                 .semantics { contentDescription = cardLabels.commentField })
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             OutlinedButton(onClick = { editingPage = attachment.snapshotName },
-                                enabled = !busy && bitmap != null, modifier = Modifier.weight(1f)) {
+                                enabled = work.allowed && !busy && bitmap != null, modifier = Modifier.weight(1f)) {
                                 Text(cardLabels.edit)
                             }
-                            if (!busy) DeleteReportIconButton {
-                                latestChange(latestPages.filterNot { it.snapshotName == attachment.snapshotName })
+                            if (!busy && work.allowed) DeleteReportIconButton {
+                                if (work.tryBegin()) latestChange(latestPages.filterNot { it.snapshotName == attachment.snapshotName })
                             }
                         }
                     }
                 }
             }
         }
-        OutlinedButton(onClick = { choose = true; failed = false }, enabled = !busy && pendingUri == null,
+        OutlinedButton(onClick = { choose = true; failed = false }, enabled = work.allowed && !busy && pendingUri == null,
             modifier = Modifier.fillMaxWidth()) { Text(labels.add) }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (failed) Text(labels.error, color = MaterialTheme.colorScheme.error)
@@ -190,17 +193,20 @@ fun ReportPlanAttachments(
             title = { Text(labels.add) },
             text = {
                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                    OutlinedButton(onClick = {
+                    OutlinedButton(enabled = work.allowed, onClick = {
+                        if (!work.tryBegin()) return@OutlinedButton
                         choose = false
                         try { picker.launch(arrayOf("application/pdf", "image/jpeg", "image/png")) }
                         catch (_: Exception) { failed = true }
                     }, modifier = Modifier.fillMaxWidth()) { Text("PDF / JPG / PNG") }
-                    OutlinedButton(onClick = {
+                    OutlinedButton(enabled = work.allowed, onClick = {
+                        if (!work.tryBegin()) return@OutlinedButton
                         choose = false
                         try { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                         catch (_: Exception) { failed = true }
                     }, modifier = Modifier.fillMaxWidth()) { Text(editLabels.gallery) }
-                    OutlinedButton(onClick = {
+                    OutlinedButton(enabled = work.allowed, onClick = {
+                        if (!work.tryBegin()) return@OutlinedButton
                         choose = false
                         try {
                             val file = File.createTempFile("report_plan_camera_", ".jpg", context.cacheDir)
@@ -233,7 +239,8 @@ fun ReportPlanAttachments(
                 }
             },
             confirmButton = {
-                TextButton(enabled = !busy && title.isNotBlank(), onClick = {
+                TextButton(enabled = work.allowed && !busy && title.isNotBlank(), onClick = {
+                    if (!work.tryBegin()) return@TextButton
                     val uri = Uri.parse(pendingUri!!)
                     val name = title
                     busy = true; failed = false
@@ -263,7 +270,7 @@ fun ReportPlanAttachments(
                 },
                 onChoosePage = { page ->
                     val name = PlanPinStore.snapshotName(plan, page)
-                    if (!busy && latestPages.none { it.snapshotName == name }) {
+                    if (!busy && work.tryBegin() && latestPages.none { it.snapshotName == name }) {
                         busy = true
                         failed = false
                         scope.launch {
@@ -309,11 +316,11 @@ fun ReportPlanAttachments(
                         OutlinedButton(onClick = {
                             attachedPreview = null
                             editingPage = attachment.snapshotName
-                        }, enabled = image?.isSuccess == true, modifier = Modifier.fillMaxWidth()) {
+                        }, enabled = work.allowed && image?.isSuccess == true, modifier = Modifier.fillMaxWidth()) {
                             Text(cardLabels.edit)
                         }
-                        if (attachment.annotationName() != null) TextButton(onClick = {
-                            latestChange(latestPages.map {
+                        if (attachment.annotationName() != null) TextButton(enabled = work.allowed, onClick = {
+                            if (work.tryBegin()) latestChange(latestPages.map {
                                 if (it.snapshotName == attachment.snapshotName) it.copy(annotatedSnapshotName = "") else it
                             })
                         }) { Text(editLabels.reset) }

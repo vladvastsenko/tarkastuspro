@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_offline_title">Geen internetverbinding</string>
+    <string name="work_offline_explanation">Om in de gratis versie te werken, heb je internet nodig. Met Premium kun je offline werken.</string>
+    <string name="work_offline_retry">Opnieuw controleren</string>
+    <string name="work_offline_learn">Meer over Premium</string>
+    <string name="work_offline_benefit">Met Premium kun je offline werken nadat je abonnement is geverifieerd. Voor synchronisatie met Google Drive blijft internet nodig.</string>
+    <string name="work_trial_online">Voor de reclamevrije proefperiode heb je internet nodig.</string>
+</resources>

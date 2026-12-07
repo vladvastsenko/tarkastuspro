@@ -65,6 +65,7 @@ fun SettingsScreen(
     privacySettings: @Composable () -> Unit = {}
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val work = fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current
     var personalDraft by remember { mutableStateOf<AppSettings?>(null) }
     var personalEditSession by remember { mutableStateOf(0) }
     var editingInspector by remember { mutableStateOf<InspectorProfile?>(null) }
@@ -352,7 +353,9 @@ fun SettingsScreen(
             }
         }
         OutlinedButton(
+            enabled = work.allowed,
             onClick = {
+                if (!work.tryBegin()) return@OutlinedButton
                 editingCustomer = CustomerProfile()
                 selectedCustomerId = ""
                 editingSite = null
@@ -363,26 +366,30 @@ fun SettingsScreen(
         if (editingCustomer != null) {
             val draft = editingCustomer!!
             SettingsSection(if (draft.name.isBlank()) stringResource(R.string.customer_new_title) else stringResource(R.string.customer_details_title))
-            SettingField(stringResource(R.string.settings_company), draft.name) { editingCustomer = draft.copy(name = it) }
-            SettingField(stringResource(R.string.settings_business_id), draft.businessId) { editingCustomer = draft.copy(businessId = it) }
-            SettingField(stringResource(R.string.settings_billing), draft.address, minLines = 2) { editingCustomer = draft.copy(address = it) }
-            SettingField(stringResource(R.string.settings_postal_code), draft.postalCode) { editingCustomer = draft.copy(postalCode = it) }
-            SettingField(stringResource(R.string.settings_city), draft.city) { editingCustomer = draft.copy(city = it) }
-            SettingField(stringResource(R.string.settings_contact), draft.contactPerson) { editingCustomer = draft.copy(contactPerson = it) }
-            SettingField(stringResource(R.string.settings_phone), draft.phone) { editingCustomer = draft.copy(phone = it) }
-            SettingField(stringResource(R.string.settings_email), draft.email) { editingCustomer = draft.copy(email = it) }
+            SettingField(stringResource(R.string.settings_company), draft.name, readOnly = !work.allowed) { editingCustomer = draft.copy(name = it) }
+            SettingField(stringResource(R.string.settings_business_id), draft.businessId, readOnly = !work.allowed) { editingCustomer = draft.copy(businessId = it) }
+            SettingField(stringResource(R.string.settings_billing), draft.address, minLines = 2, readOnly = !work.allowed) { editingCustomer = draft.copy(address = it) }
+            SettingField(stringResource(R.string.settings_postal_code), draft.postalCode, readOnly = !work.allowed) { editingCustomer = draft.copy(postalCode = it) }
+            SettingField(stringResource(R.string.settings_city), draft.city, readOnly = !work.allowed) { editingCustomer = draft.copy(city = it) }
+            SettingField(stringResource(R.string.settings_contact), draft.contactPerson, readOnly = !work.allowed) { editingCustomer = draft.copy(contactPerson = it) }
+            SettingField(stringResource(R.string.settings_phone), draft.phone, readOnly = !work.allowed) { editingCustomer = draft.copy(phone = it) }
+            SettingField(stringResource(R.string.settings_email), draft.email, readOnly = !work.allowed) { editingCustomer = draft.copy(email = it) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {
+                        if (!work.tryBegin()) return@Button
                         onSaveCustomer(draft)
                         selectedCustomerId = draft.id
                         editingCustomer = draft
                     },
-                    enabled = draft.name.isNotBlank(),
+                    enabled = work.allowed && draft.name.isNotBlank(),
                     modifier = Modifier.weight(1f)
                 ) { Text(stringResource(R.string.settings_save_customer)) }
                 TextButton(onClick = {
-                    if (customers.any { it.id == draft.id }) onDeleteCustomer(draft.id)
+                    if (customers.any { it.id == draft.id }) {
+                        if (!work.tryBegin()) return@TextButton
+                        onDeleteCustomer(draft.id)
+                    }
                     editingCustomer = null
                     selectedCustomerId = ""
                     editingSite = null
@@ -406,7 +413,9 @@ fun SettingsScreen(
                 }
             }
             OutlinedButton(
+                enabled = work.allowed,
                 onClick = {
+                    if (!work.tryBegin()) return@OutlinedButton
                     editingSite = CustomerSite(customerId = selectedCustomer.id)
                 },
                 modifier = Modifier.fillMaxWidth()
@@ -416,24 +425,27 @@ fun SettingsScreen(
         if (editingSite != null) {
             val draft = editingSite!!
             SettingsSection(if (draft.name.isBlank()) stringResource(R.string.site_new_title) else stringResource(R.string.site_details_title))
-            SettingField(stringResource(R.string.settings_site_name), draft.name) { editingSite = draft.copy(name = it) }
-            SettingField(stringResource(R.string.settings_site_detail), draft.address, minLines = 2) { editingSite = draft.copy(address = it) }
+            SettingField(stringResource(R.string.settings_site_name), draft.name, readOnly = !work.allowed) { editingSite = draft.copy(name = it) }
+            SettingField(stringResource(R.string.settings_site_detail), draft.address, minLines = 2, readOnly = !work.allowed) { editingSite = draft.copy(address = it) }
             Text(stringResource(R.string.settings_site_fields), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Text(stringResource(R.string.settings_site_fields_hint))
             draft.fieldDefinitions.forEach { definition ->
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SettingField(stringResource(R.string.settings_field_name), definition.label, modifier = Modifier.weight(1f)) { value ->
+                    SettingField(stringResource(R.string.settings_field_name), definition.label, modifier = Modifier.weight(1f), readOnly = !work.allowed) { value ->
                         editingSite = draft.copy(fieldDefinitions = draft.fieldDefinitions.map {
                             if (it.id == definition.id) it.copy(label = value) else it
                         })
                     }
-                    TextButton(onClick = {
+                    TextButton(enabled = work.allowed, onClick = {
+                        if (!work.tryBegin()) return@TextButton
                         editingSite = draft.copy(fieldDefinitions = draft.fieldDefinitions.filterNot { it.id == definition.id })
                     }) { Text(stringResource(R.string.settings_delete)) }
                 }
             }
             OutlinedButton(
+                enabled = work.allowed,
                 onClick = {
+                    if (!work.tryBegin()) return@OutlinedButton
                     editingSite = draft.copy(fieldDefinitions = draft.fieldDefinitions + SiteFieldDefinition(label = context.getString(R.string.site_new_field)))
                 },
                 modifier = Modifier.fillMaxWidth()
@@ -441,14 +453,18 @@ fun SettingsScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {
+                        if (!work.tryBegin()) return@Button
                         onSaveSite(draft)
                         editingSite = null
                     },
-                    enabled = draft.name.isNotBlank(),
+                    enabled = work.allowed && draft.name.isNotBlank(),
                     modifier = Modifier.weight(1f)
                 ) { Text(stringResource(R.string.settings_save_site)) }
                 TextButton(onClick = {
-                    if (sites.any { it.id == draft.id }) onDeleteSite(draft.id)
+                    if (sites.any { it.id == draft.id }) {
+                        if (!work.tryBegin()) return@TextButton
+                        onDeleteSite(draft.id)
+                    }
                     editingSite = null
                 }) { Text(if (sites.any { it.id == draft.id }) stringResource(R.string.settings_delete_action) else stringResource(R.string.settings_cancel_action)) }
             }
@@ -469,11 +485,13 @@ private fun SettingField(
     value: String,
     minLines: Int = 1,
     modifier: Modifier = Modifier,
+    readOnly: Boolean = false,
     onValueChange: (String) -> Unit
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
+        readOnly = readOnly,
         label = { Text(label) },
         modifier = modifier.fillMaxWidth(),
         minLines = minLines,

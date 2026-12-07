@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_offline_title">Nav interneta savienojuma</string>
+    <string name="work_offline_explanation">Lai strādātu bezmaksas versijā, nepieciešams interneta savienojums. Darbs bezsaistē pieejams ar Premium.</string>
+    <string name="work_offline_retry">Pārbaudīt vēlreiz</string>
+    <string name="work_offline_learn">Uzzināt par Premium</string>
+    <string name="work_offline_benefit">Ar Premium var strādāt bezsaistē pēc abonementa apstiprināšanas. Sinhronizācijai ar Google disku joprojām vajadzīgs internets.</string>
+    <string name="work_trial_online">Izmēģinājumam bez reklāmām ir vajadzīgs interneta savienojums.</string>
+</resources>

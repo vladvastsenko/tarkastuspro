@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_offline_title">Engin nettenging</string>
+    <string name="work_offline_explanation">Nettenging er nauðsynleg til að vinna í ókeypis útgáfunni. Með Premium er hægt að vinna án nettengingar.</string>
+    <string name="work_offline_retry">Athuga aftur</string>
+    <string name="work_offline_learn">Kynntu þér Premium</string>
+    <string name="work_offline_benefit">Þegar Premium-áskriftin hefur verið staðfest geturðu unnið án nettengingar. Samstilling við Google Drive krefst áfram nettengingar.</string>
+    <string name="work_trial_online">Auglýsingalausa prufan krefst nettengingar.</string>
+</resources>

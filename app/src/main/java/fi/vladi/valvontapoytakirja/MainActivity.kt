@@ -149,15 +149,8 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                                 FirstLaunchGuideDialog(onContinue = { guideContinued = true })
                             } else {
                                 val consent = remember { if (BuildConfig.OFFLINE_PREVIEW) null else AdConsentManager(this@MainActivity) }
-                                var consentChecked by remember { mutableStateOf(consent == null) }
-                                LaunchedEffect(consent) {
-                                    consent?.requestForLaunch { consentChecked = true }
-                                }
-                                if (!consentChecked) {
-                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                        androidx.compose.material3.CircularProgressIndicator()
-                                    }
-                                } else if (BuildConfig.OFFLINE_PREVIEW) UnifiedLauncher(onSignOut = {}, consent = consent)
+                                // Keep access independent of ad consent/availability. UMP is requested once internet is validated.
+                                if (BuildConfig.OFFLINE_PREVIEW) UnifiedLauncher(onSignOut = {}, consent = consent)
                                 else CloudAuthGate { signOut, purchase, checkout, finished, declined ->
                                     UnifiedLauncher(onSignOut = signOut, onGuestPurchase = purchase, registrationCheckout = checkout,
                                         onCheckoutFinished = finished, onCheckoutDeclined = declined, consent = consent)
@@ -229,6 +222,16 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
         withContext(Dispatchers.IO) { SharedDocumentsArchive.ensureFolder(context) }
     }
     val premium = rememberPremiumController()
+    val (network, mayWork) = rememberWorkNetwork(premium)
+    LaunchedEffect(consent, network.validated) {
+        if (network.validated) consent?.requestForLaunch {}
+    }
+    val work = remember(network, premium, mayWork) {
+        fi.vladi.tarkastuspoytakirja.ReportWorkAccess(mayWork) {
+            network.permitsNow(premium.canWorkOfflineNow())
+        }
+    }
+    var offlinePremiumDetails by rememberSaveable { mutableStateOf(false) }
     val trial = rememberPremiumTrial()
     val guestTrialAvailable = !registrationCheckout && !premium.active &&
         (BuildConfig.OFFLINE_PREVIEW || com.google.firebase.auth.FirebaseAuth.getInstance().currentUser == null)
@@ -255,10 +258,10 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
     val trialAdBlock = androidx.compose.runtime.rememberUpdatedState(holdTrialAds)
     val interstitial = remember(context, premium, consent, trial) {
         PdfInterstitialManager(context as ComponentActivity) {
-            !(trialAdBlock.value && trial.activeNow()) && pdfAdsAllowed(premium, consent, checkoutState.value)
+            !premium.canWorkOfflineNow() && !(trialAdBlock.value && trial.activeNow()) && pdfAdsAllowed(premium, consent, checkoutState.value)
         }
     }
-    val pdfAdsEnabled = !installTrialActive && pdfAdsAllowed(premium, consent, registrationCheckout)
+    val pdfAdsEnabled = !premium.offlinePaid && !installTrialActive && pdfAdsAllowed(premium, consent, registrationCheckout)
     androidx.compose.runtime.SideEffect { interstitial.updateAllowed(pdfAdsEnabled) }
     DisposableEffect(interstitial) { onDispose { interstitial.close() } }
     var showSharedSettings by rememberSaveable { mutableStateOf(false) }
@@ -283,6 +286,23 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
             purchaseAvailable = BuildConfig.PREMIUM_CHECKOUT_ENABLED
         )
     }
+    if (offlinePremiumDetails) {
+        AlertDialog(
+            onDismissRequest = { offlinePremiumDetails = false },
+            title = { Text("Tarkastus Pro Premium") },
+            text = { Text(stringResource(R.string.work_offline_benefit)) },
+            confirmButton = {
+                TextButton(onClick = { offlinePremiumDetails = false }) { Text(stringResource(R.string.back)) }
+            }
+        )
+    }
+    androidx.compose.runtime.CompositionLocalProvider(fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess provides work) {
+      Column(Modifier.fillMaxSize()) {
+        if (!mayWork) OfflineWorkNotice(
+            onRetry = { network.recheck(); premium.refresh() },
+            onLearn = { offlinePremiumDetails = true }
+        )
+        Box(Modifier.weight(1f)) {
     if (showLocalBackup) {
         LocalBackupScreen(onBack = { showLocalBackup = false })
     } else if (showPremium) {
@@ -294,7 +314,7 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
             Box(modifier = Modifier.weight(1f)) { UserGuideScreen(onBack = { showUserGuide = false }) }
             if ((pdfAdsEnabled)) CloudAdMobBanner()
         }
-    } else if (showCloudBackup && premium.active && !BuildConfig.OFFLINE_PREVIEW) {
+    } else if (showCloudBackup && !BuildConfig.OFFLINE_PREVIEW) {
         Column(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.weight(1f)) { CloudBackupScreen(onBack = { showCloudBackup = false }) }
             if ((pdfAdsEnabled)) CloudAdMobBanner()
@@ -353,6 +373,9 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
             onManagement = { showManagement = true },
             showAds = pdfAdsEnabled
         )
+    }
+        }
+      }
     }
 }
 

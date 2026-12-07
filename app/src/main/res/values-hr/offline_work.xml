@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_offline_title">Nema internetske veze</string>
+    <string name="work_offline_explanation">Za rad u besplatnoj verziji potrebna je internetska veza. S Premiumom možete raditi izvan mreže.</string>
+    <string name="work_offline_retry">Provjerite ponovno</string>
+    <string name="work_offline_learn">Saznajte više o Premiumu</string>
+    <string name="work_offline_benefit">Nakon potvrde Premium pretplate možete raditi izvan mreže. Za sinkronizaciju s Google diskom i dalje je potreban internet.</string>
+    <string name="work_trial_online">Probno razdoblje bez oglasa zahtijeva internetsku vezu.</string>
+</resources>

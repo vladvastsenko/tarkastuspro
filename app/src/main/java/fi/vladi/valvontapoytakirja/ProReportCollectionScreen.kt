@@ -25,6 +25,7 @@ import kotlinx.coroutines.*
 @Composable
 internal fun ProReportCollectionScreen(onBack:()->Unit,reportListEffect:@Composable ()->Unit={}){
     val context=LocalContext.current
+    val work=fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current
     val language=AppLanguage.selected(context)
     val l=reportCollectionLabels(language)
     val scope=rememberCoroutineScope()
@@ -97,8 +98,8 @@ internal fun ProReportCollectionScreen(onBack:()->Unit,reportListEffect:@Composa
                     }
                 }
             }}
-            OutlinedButton(enabled=!busy&&chosen.isNotEmpty(),modifier=Modifier.fillMaxWidth(),onClick={
-                if(!busy && chosen.isNotEmpty()){
+            OutlinedButton(enabled=work.allowed&&!busy&&chosen.isNotEmpty(),modifier=Modifier.fillMaxWidth(),onClick={
+                if(!busy && chosen.isNotEmpty() && work.tryBegin()){
                     val snapshot=chosen.toList()
                     busy=true;message=""
                     scope.launch{
@@ -109,8 +110,8 @@ internal fun ProReportCollectionScreen(onBack:()->Unit,reportListEffect:@Composa
                     }
                 }
             }){Text(stringResource(R.string.ui_preview_pdf))}
-            Button(enabled=!busy&&chosen.isNotEmpty(),modifier=Modifier.fillMaxWidth(),onClick={
-                if(busy||chosen.isEmpty())return@Button
+            Button(enabled=work.allowed&&!busy&&chosen.isNotEmpty(),modifier=Modifier.fillMaxWidth(),onClick={
+                if(busy||chosen.isEmpty()||!work.tryBegin())return@Button
                 val snapshot=chosen.toList()
                 busy=true;message=""
                 scope.launch{

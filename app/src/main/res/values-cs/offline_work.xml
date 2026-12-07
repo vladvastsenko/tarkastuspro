@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_offline_title">Bez připojení k internetu</string>
+    <string name="work_offline_explanation">Pro práci v bezplatné verzi je potřeba připojení k internetu. S Premium lze pracovat offline.</string>
+    <string name="work_offline_retry">Zkontrolovat znovu</string>
+    <string name="work_offline_learn">Zjistit více o Premium</string>
+    <string name="work_offline_benefit">Po ověření předplatného Premium můžete pracovat offline. Synchronizace s Diskem Google stále vyžaduje internet.</string>
+    <string name="work_trial_online">Zkušební doba bez reklam vyžaduje připojení k internetu.</string>
+</resources>

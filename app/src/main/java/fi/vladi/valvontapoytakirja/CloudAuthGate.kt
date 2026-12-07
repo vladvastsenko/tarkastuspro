@@ -76,7 +76,10 @@ internal fun CloudAuthGate(content: @Composable (onSignOut: () -> Unit, onGuestP
     }
     var message by remember { mutableStateOf<String?>(null) }
     val declineCheckout: () -> Unit = {
-        auth.signOut()
+        run {
+            OfflinePremiumStore(context.applicationContext).clear()
+            auth.signOut()
+        }
         registrationCheckout = false
         guestPrefs.edit().remove("registration_checkout").putBoolean("enabled", true).apply()
         signedIn = false
@@ -295,14 +298,20 @@ internal fun CloudAuthGate(content: @Composable (onSignOut: () -> Unit, onGuestP
     } else if (signedIn) {
         BiometricSessionGate(onSignOut = {
             finishCheckout()
+            run {
+            OfflinePremiumStore(context.applicationContext).clear()
             auth.signOut()
+        }
             GoogleSignIn.getClient(context, options).signOut()
             signedIn = false
             password = ""
             error = null
             message = null
         }) { content({
+            run {
+            OfflinePremiumStore(context.applicationContext).clear()
             auth.signOut()
+        }
             GoogleSignIn.getClient(context, options).signOut()
             signedIn = false
             password = ""

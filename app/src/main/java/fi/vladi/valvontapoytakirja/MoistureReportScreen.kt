@@ -31,6 +31,7 @@ import kotlinx.coroutines.sync.withLock
 @Composable
 internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composable () -> Unit = {}) {
     val context = LocalContext.current
+    val work = fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current
     val uriHandler = LocalUriHandler.current
     val language = AppLanguage.selected(context)
     val l = remember(language) { moistureLabels(language) }
@@ -71,9 +72,12 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
     var incompleteExport by remember { mutableStateOf<List<String>?>(null) }
     val scope = rememberCoroutineScope()
     val writer = remember { Mutex() }
-    val lastWritten = remember { java.util.concurrent.atomic.AtomicReference<CustomDocument?>(null) }
-    fun update(transform: (CustomDocument) -> CustomDocument) {
+    val lastWritten = remember { java.util.concurrent.atomic.AtomicReference<CustomDocument?>(draft) }
+    fun acceptedUpdate(transform: (CustomDocument) -> CustomDocument) {
         draft?.let { if (!busy) { draft = moistureRevise(it,transform(it)); message = "" } }
+    }
+    fun update(transform: (CustomDocument) -> CustomDocument) {
+        if (work.tryBegin()) acceptedUpdate(transform)
     }
     suspend fun persist(value: CustomDocument) = writer.withLock {
         withContext(Dispatchers.IO) { validateMoistureReferences(value); store.saveDocument(value); lastWritten.set(value) }
@@ -120,12 +124,14 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
         onDispose { owner?.lifecycle?.removeObserver(observer) }
     }
     fun open(value: CustomDocument) {
-        val configured=withProDefaultInspector(value,repository.loadSettings(),repository.listInspectors().singleOrNull())
+        val configured = if (work.tryBegin()) withProDefaultInspector(value,repository.loadSettings(),repository.listInspectors().singleOrNull()) else value
+        lastWritten.set(configured)
         editorId = configured.id
         draft = configured
         message = ""
     }
     fun create() {
+        if (!work.tryBegin()) return
         busy = true
         scope.launch {
             try {
@@ -144,7 +150,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
         busy = true
         scope.launch {
             try {
-                persist(value)
+                if (lastWritten.get() != value) persist(value)
                 draft = null
                 editorId = null
                 message = ""
@@ -153,7 +159,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
         }
     }
     fun save(export: Boolean, preview: Boolean = false, confirmedIncomplete: Boolean = false) {
-        if (busy || imports > 0 || planWorking) return
+        if (busy || imports > 0 || planWorking || !work.tryBegin()) return
         val value = draft ?: return
         if(export && !confirmedIncomplete) {
             val issues=moistureExportIssues(value,language)
@@ -223,7 +229,8 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
     deleteId?.let { id ->
         AlertDialog(onDismissRequest = { deleteId = null }, title = { Text(common[17]) },
             text = { Text(l.getValue("title")) },
-            confirmButton = { TextButton(onClick = {
+            confirmButton = { TextButton(enabled = work.allowed, onClick = {
+                if (!work.tryBegin()) return@TextButton
                 deleteId = null
                 busy = true
                 scope.launch {
@@ -245,12 +252,13 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
             dismissButton = { TextButton(onClick = { deleteSection = null }) { Text(common[16]) } })
     }
     val d = draft
-    val enabled = !busy && imports == 0 && !planWorking
+    val canNavigate = !busy && imports == 0 && !planWorking
+    val enabled = work.allowed && canNavigate
     val screenScroll=rememberScrollState()
     LaunchedEffect(d?.id){screenScroll.scrollTo(0)}
     Column(Modifier.fillMaxSize().verticalScroll(screenScroll).padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-            OutlinedButton(enabled=enabled,onClick=::close){Text(common[16])}
+            OutlinedButton(enabled=canNavigate,onClick=::close){Text(common[16])}
             if(d!=null)OutlinedButton(enabled=enabled,onClick={save(false)}){Text(common[14])}
         }
         Text(l.getValue("title"),style=MaterialTheme.typography.headlineSmall,fontWeight=androidx.compose.ui.text.font.FontWeight.Bold)
@@ -269,7 +277,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                         Text(moistureValue(report,"project","site").ifBlank{l.getValue("title")})
                         Text(l[moistureValue(report,"project","purpose")].orEmpty()+" · "+moisturePoints(report).size)
                         Text(moistureValue(report,"project","date"))
-                        Row{Button(enabled=enabled,modifier=Modifier.testTag("moisture-open-"+report.id),onClick={open(report)}){Text(common[13])};TextButton(enabled=enabled,onClick={deleteId=report.id}){Text(common[17])}}
+                        Row{Button(enabled=canNavigate,modifier=Modifier.testTag("moisture-open-"+report.id),onClick={open(report)}){Text(common[13])};TextButton(enabled=enabled,onClick={deleteId=report.id}){Text(common[17])}}
                     }}
                 }}
             }
@@ -300,7 +308,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                     if(k=="purpose")MoistureChoice(l.getValue(k),l[v].orEmpty(),moisturePurposes.map{it to l.getValue(it)},enabled){change("project",k,it)}
                     else MoistureText(l.getValue(k),v,enabled,k){change("project",k,it)}
                 }
-                ReportPlanAttachments(d.siteId,d.id,d.planPages,root="custom_reports",pins=moisturePins(d),onWorkingChange={planWorking=it}){pages->update{moistureWithPages(it,pages)}}
+                ReportPlanAttachments(d.siteId,d.id,d.planPages,root="custom_reports",pins=moisturePins(d),onWorkingChange={planWorking=it}){pages->acceptedUpdate{moistureWithPages(it,pages)}}
                 Button(enabled=enabled,modifier=Modifier.fillMaxWidth().testTag("moisture-add-point"),onClick={
                     update{addMoisturePoint(it,language)}
                 }){Text(l.getValue("addPoint"))}
@@ -314,9 +322,9 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                         Text(moistureValue(d,p.id,"location"))
                         Text(l.getValue("history")+": "+moistureReadings(d,p.id).size)
                         Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
-                            PlanPinButton(d.id,n,moisturePin(d,p.id),d.planPages,moisturePins(d),root="custom_reports"){pin->update{moistureWithPin(it,p.id,pin)}}
+                            PlanPinButton(d.id,n,moisturePin(d,p.id),d.planPages,moisturePins(d),root="custom_reports"){pin->acceptedUpdate{moistureWithPin(it,p.id,pin)}}
                             for(k in moisturePointFields){
-                                if(k=="photos"){Text(l.getValue(k));CustomPhotos(d.attachments[moistureId(p.id,k)].orEmpty(),store,{names->update{setProPhotos(it,moistureId(p.id,k),names)}},{message=common[24]},common,{started->imports=(imports+if(started)1 else -1).coerceAtLeast(0)},captionFor={name->proPhotoCaption(d,moistureId(p.id,k),name)},onCaption={name,caption->update{setProPhotoCaption(it,moistureId(p.id,k),name,caption)}},onReplace={old,new->update{replaceProPhoto(it,moistureId(p.id,k),old,new)}})}
+                                if(k=="photos"){Text(l.getValue(k));CustomPhotos(d.attachments[moistureId(p.id,k)].orEmpty(),store,{names->acceptedUpdate{setProPhotos(it,moistureId(p.id,k),names)}},{message=common[24]},common,{started->imports=(imports+if(started)1 else -1).coerceAtLeast(0)},captionFor={name->proPhotoCaption(d,moistureId(p.id,k),name)},onCaption={name,caption->update{setProPhotoCaption(it,moistureId(p.id,k),name,caption)}},onReplace={old,new->acceptedUpdate{replaceProPhoto(it,moistureId(p.id,k),old,new)}})}
                                 else MoistureText(l.getValue(k),moistureValue(d,p.id,k),enabled,k){change(p.id,k,it)}
                             }
                             for(rr in moistureReadings(d,p.id))key(rr.id){
@@ -383,7 +391,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                             MoistureText(l.getValue(k),moistureSourceText(d,id,language),enabled,k,set)
                                             if(unit=="rh" && method!="hood" && permitsFinnishProductCatalog(d.countryProfile))moistureMaterialSources.forEach{(name,url)->TextButton(onClick={runCatching{uriHandler.openUri(url)}}){Text(name)}}
                                         }
-                                        "photos"->{Text(l.getValue(k));CustomPhotos(d.attachments[moistureId(id,k)].orEmpty(),store,{names->update{setProPhotos(it,moistureId(id,k),names)}},{message=common[24]},common,{started->imports=(imports+if(started)1 else -1).coerceAtLeast(0)},captionFor={name->proPhotoCaption(d,moistureId(id,k),name)},onCaption={name,caption->update{setProPhotoCaption(it,moistureId(id,k),name,caption)}},onReplace={old,new->update{replaceProPhoto(it,moistureId(id,k),old,new)}})}
+                                        "photos"->{Text(l.getValue(k));CustomPhotos(d.attachments[moistureId(id,k)].orEmpty(),store,{names->acceptedUpdate{setProPhotos(it,moistureId(id,k),names)}},{message=common[24]},common,{started->imports=(imports+if(started)1 else -1).coerceAtLeast(0)},captionFor={name->proPhotoCaption(d,moistureId(id,k),name)},onCaption={name,caption->update{setProPhotoCaption(it,moistureId(id,k),name,caption)}},onReplace={old,new->acceptedUpdate{replaceProPhoto(it,moistureId(id,k),old,new)}})}
                                         else->MoistureText(fieldLabel,v,enabled,k,set)
                                     }
                                 }

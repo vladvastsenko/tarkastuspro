@@ -117,6 +117,7 @@ internal fun ValvontaApp(
     reportListEffect: @Composable () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val work = fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current
     val repository = remember { ReportRepository(context) }
     var reports by remember { mutableStateOf(repository.listReports()) }
     var templates by remember { mutableStateOf(repository.listTemplates()) }
@@ -164,7 +165,10 @@ internal fun ValvontaApp(
         )
     }
 
-    fun saveReport(report: InspectionReport) {
+    var approvedDraft by remember { mutableStateOf(false) }
+    fun saveReport(report: InspectionReport, previouslyAccepted: Boolean = false) {
+        if (!previouslyAccepted && !work.tryBegin()) return
+        approvedDraft = true
         val isNewReport = currentReport == null
         currentReport = report
         if (isNewReport) reports = listOf(report) + reports.filterNot { it.id == report.id }
@@ -193,7 +197,7 @@ internal fun ValvontaApp(
         val file = pendingCameraFile
         val report = currentReport
         if (success && file != null && report != null && file.exists() && file.length() > 0) {
-            saveReport(report.copy(photos = report.photos + ReportPhoto(filePath = file.absolutePath)))
+            saveReport(report.copy(photos = report.photos + ReportPhoto(filePath = file.absolutePath)), previouslyAccepted = true)
         } else if (file != null) {
             file.delete()
         }
@@ -213,7 +217,7 @@ internal fun ValvontaApp(
                 }
                 val latest = currentReport
                 if (imported.isNotEmpty() && latest != null && latest.id == report.id) {
-                    saveReport(latest.copy(photos = latest.photos + imported))
+                    saveReport(latest.copy(photos = latest.photos + imported), previouslyAccepted = true)
                 }
             }
         }
@@ -266,9 +270,10 @@ internal fun ValvontaApp(
                 pendingSaveJob?.join()
                 val latest = currentReport ?: return@launch
                 reports = withContext(Dispatchers.IO) {
-                    repository.save(latest)
+                    if (approvedDraft) repository.save(latest)
                     repository.listReports()
                 }
+                approvedDraft = false
                 currentReport = null
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
@@ -349,10 +354,12 @@ internal fun ValvontaApp(
                 )
                 saveReport(applySettingsSnapshot(newReport))
             },
-            onOpen = { currentReport = it },
+            onOpen = { approvedDraft = false; currentReport = it },
             onDelete = { report ->
-                repository.deleteReport(report.id)
-                reports = repository.listReports()
+                if (work.tryBegin()) {
+                    repository.deleteReport(report.id)
+                    reports = repository.listReports()
+                }
             },
             onBackToLauncher = onBackToLauncher
         )
@@ -362,23 +369,28 @@ internal fun ValvontaApp(
             inspectors = inspectors,
             customers = customers,
             sites = sites,
-            onChange = ::saveReport,
+            onChange = { saveReport(it) },
+            onAcceptedAttachment = { saveReport(it, previouslyAccepted = true) },
             pdfBusy = pdfBusy,
             onBack = { if (!pdfBusy) closeReport() },
             onCamera = {
-                val file = repository.createCameraPhotoFile(active.id)
-                pendingCameraFile = file
-                cameraLauncher.launch(repository.cameraUri(file))
+                if (work.tryBegin()) {
+                    val file = repository.createCameraPhotoFile(active.id)
+                    pendingCameraFile = file
+                    cameraLauncher.launch(repository.cameraUri(file))
+                }
             },
             onGallery = {
-                galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                if (work.tryBegin()) galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             },
             onSaveTemplate = { name ->
-                repository.saveTemplate(active, name)
-                templates = repository.listTemplates()
+                if (work.tryBegin()) {
+                    repository.saveTemplate(active, name)
+                    templates = repository.listTemplates()
+                }
             },
             onPreview = {
-                if (!pdfBusy) {
+                if (!pdfBusy && work.tryBegin()) {
                 pdfBusy = true
                 coroutineScope.launch {
                     try {
@@ -396,7 +408,7 @@ internal fun ValvontaApp(
                 }
             },
             onExport = {
-                if (!pdfBusy) {
+                if (!pdfBusy && work.tryBegin()) {
                 pdfBusy = true
                 coroutineScope.launch {
                     try {
@@ -473,13 +485,13 @@ private fun HomeScreen(
         Text(stringResource(R.string.report_valvonta), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.loc3_waterproof_intro))
         OutlinedButton(onClick = onBackToLauncher) { Text(stringResource(R.string.ui_back_reports)) }
-        Button(onClick = onCreate, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = onCreate, enabled = fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current.allowed, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.ui_new_report))
         }
         if (templates.isNotEmpty()) {
             Text(stringResource(R.string.loc_templates), style = MaterialTheme.typography.titleLarge)
             templates.forEach { template ->
-                OutlinedButton(onClick = { onCreateFromTemplate(template) }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = { onCreateFromTemplate(template) }, enabled = fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current.allowed, modifier = Modifier.fillMaxWidth()) {
                     Text(template.templateName + " • " + template.siteAddress + " • " + (template.materials.firstOrNull { it.manufacturer.isNotBlank() }?.manufacturer ?: stringResource(R.string.manufacturer_missing)))
                 }
             }
@@ -530,6 +542,7 @@ private fun EditorScreen(
     customers: List<CustomerProfile>,
     sites: List<CustomerSite>,
     onChange: (InspectionReport) -> Unit,
+    onAcceptedAttachment: (InspectionReport) -> Unit,
     pdfBusy: Boolean,
     onBack: () -> Unit,
     onCamera: () -> Unit,
@@ -601,9 +614,9 @@ private fun EditorScreen(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onBack) { Text(stringResource(R.string.ui_back)) }
             Spacer(Modifier.weight(1f))
-            Button(onClick = onExport, enabled = !pdfBusy) { Text(stringResource(R.string.ui_create_pdf)) }
+            Button(onClick = onExport, enabled = !pdfBusy && fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current.allowed) { Text(stringResource(R.string.ui_create_pdf)) }
         }
-        OutlinedButton(onClick=onPreview,enabled=!pdfBusy,modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ui_preview_pdf))}
+        OutlinedButton(onClick=onPreview,enabled=!pdfBusy && fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current.allowed,modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ui_preview_pdf))}
         ProPhotoCountChoice(report.photosPerPdfPage) { onChange(report.copy(photosPerPdfPage = it)) }
         Text(stringResource(R.string.loc2_pdf_title_valvonta), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.loc_fill), style = MaterialTheme.typography.bodySmall)
@@ -722,7 +735,7 @@ private fun EditorScreen(
 
         fi.vladi.tarkastuspoytakirja.plans.ReportPlanAttachments(
             report.siteId, report.id, report.planPages.filter { it.valid() }.distinctBy { it.snapshotName }, root = "reports"
-        ) { pages -> onChange(report.copy(planPages = pages)) }
+        ) { pages -> onAcceptedAttachment(report.copy(planPages = pages)) }
         SectionTitle(stringResource(R.string.loc2_surfaces))
         Field(stringResource(R.string.loc4_wall_base), report.wallSubstrate) { onChange(report.copy(wallSubstrate = it)) }
         Field(stringResource(R.string.loc4_floor_base), report.floorSubstrate) { onChange(report.copy(floorSubstrate = it)) }
@@ -981,8 +994,8 @@ private fun EditorScreen(
         SectionTitle(stringResource(R.string.loc_photos_section))
         Text(stringResource(R.string.loc2_pdf_photo_hint))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onCamera, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ui_camera)) }
-            OutlinedButton(onClick = onGallery, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ui_gallery)) }
+            OutlinedButton(onClick = onCamera, enabled = fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current.allowed, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ui_camera)) }
+            OutlinedButton(onClick = onGallery, enabled = fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current.allowed, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ui_gallery)) }
         }
         report.photos.forEach { photo ->
             PhotoCard(
@@ -991,7 +1004,7 @@ private fun EditorScreen(
                     onChange(report.copy(photos = report.photos.map { if (it.id == photo.id) it.copy(caption = caption) else it }))
                 },
                 onDelete = { onDeletePhoto(photo.filePath) },
-                onMarked = { path -> onChange(report.copy(photos=report.photos.map{if(it.id==photo.id)it.copy(filePath=path)else it})) }
+                onMarked = { path -> onAcceptedAttachment(report.copy(photos=report.photos.map{if(it.id==photo.id)it.copy(filePath=path)else it})) }
             )
         }
 
@@ -1033,8 +1046,8 @@ private fun EditorScreen(
         OutlinedButton(onClick = { onSaveTemplate(report.siteAddress.ifBlank { defaultTemplateName }) }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.ui_save_template))
         }
-        OutlinedButton(onClick = onPreview, enabled = !pdfBusy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_preview_pdf)) }
-        Button(onClick = onExport, enabled = !pdfBusy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_share_pdf)) }
+        OutlinedButton(onClick = onPreview, enabled = !pdfBusy && fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current.allowed, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_preview_pdf)) }
+        Button(onClick = onExport, enabled = !pdfBusy && fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current.allowed, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_share_pdf)) }
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_back)) }
         Spacer(Modifier.height(28.dp))
     }
@@ -1119,6 +1132,7 @@ private fun Field(
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
+        readOnly = !fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current.allowed,
         label = { Text(label) },
         modifier = Modifier.fillMaxWidth(),
         minLines = minLines,

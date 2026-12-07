@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_offline_title">Brak połączenia z internetem</string>
+    <string name="work_offline_explanation">Do pracy w wersji bezpłatnej potrzebne jest połączenie z internetem. Z Premium można pracować w trybie offline.</string>
+    <string name="work_offline_retry">Sprawdź ponownie</string>
+    <string name="work_offline_learn">Dowiedz się o Premium</string>
+    <string name="work_offline_benefit">Z Premium możesz pracować offline po weryfikacji subskrypcji. Synchronizacja z Dyskiem Google nadal wymaga internetu.</string>
+    <string name="work_trial_online">Okres próbny bez reklam wymaga połączenia z internetem.</string>
+</resources>

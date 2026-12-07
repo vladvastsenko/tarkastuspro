@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_offline_title">Internetiühendus puudub</string>
+    <string name="work_offline_explanation">Tasuta versioonis töötamiseks on vaja internetiühendust. Võrguühenduseta saab töötada Premiumiga.</string>
+    <string name="work_offline_retry">Kontrolli uuesti</string>
+    <string name="work_offline_learn">Loe Premiumi kohta</string>
+    <string name="work_offline_benefit">Premiumiga saad pärast tellimuse kinnitamist võrguühenduseta töötada. Google Drive’iga sünkroonimiseks on endiselt vaja internetiühendust.</string>
+    <string name="work_trial_online">Reklaamideta prooviperiood nõuab internetiühendust.</string>
+</resources>
