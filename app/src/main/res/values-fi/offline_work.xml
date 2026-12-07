@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_offline_title">Ei internetyhteyttä</string>
+    <string name="work_offline_explanation">Ilmaisversion käyttö edellyttää internetyhteyttä. Premiumilla voit työskennellä offline-tilassa.</string>
+    <string name="work_offline_retry">Tarkista uudelleen</string>
+    <string name="work_offline_learn">Lisätietoja Premiumista</string>
+    <string name="work_offline_benefit">Premiumilla voit työskennellä offline-tilassa, kun tilaus on vahvistettu. Google Drive -synkronointi vaatii edelleen internetyhteyden.</string>
+    <string name="work_trial_online">Mainokseton kokeilu edellyttää internetyhteyttä.</string>
+</resources>

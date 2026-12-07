@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import fi.vladi.valvontapoytakirja.model.SignatureStroke
+import fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
@@ -122,6 +123,7 @@ internal fun CustomPhotos(images: List<String>, store: CustomStore, onImages: (L
     captionFor: ((String)->String)? = null, onCaption: ((String,String)->Unit)? = null,
     onReplace: ((String,String)->Unit)? = null) {
     val context = LocalContext.current
+    val work = LocalReportWorkAccess.current
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
     val latestImages by rememberUpdatedState(images)
     val latestOnImages by rememberUpdatedState(onImages)
@@ -163,8 +165,9 @@ internal fun CustomPhotos(images: List<String>, store: CustomStore, onImages: (L
         }
     }
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(enabled = !importing, onClick = { gallery.launch("image/*") },modifier=Modifier.weight(1f)) { Text(androidx.compose.ui.res.stringResource(R.string.ui_gallery)) }
-        OutlinedButton(enabled = !importing, modifier=Modifier.weight(1f), onClick = {
+        OutlinedButton(enabled = work.allowed && !importing, onClick = { if (work.tryBegin()) gallery.launch("image/*") },modifier=Modifier.weight(1f)) { Text(androidx.compose.ui.res.stringResource(R.string.ui_gallery)) }
+        OutlinedButton(enabled = work.allowed && !importing, modifier=Modifier.weight(1f), onClick = {
+            if (!work.tryBegin()) return@OutlinedButton
             runCatching {
                 val file = File.createTempFile("custom_camera_",".jpg",context.cacheDir)
                 pending = file.path
@@ -177,13 +180,13 @@ internal fun CustomPhotos(images: List<String>, store: CustomStore, onImages: (L
     images.forEachIndexed { i,name -> key(name,i) {
         Card(Modifier.fillMaxWidth().testTag("custom-photo-"+name)) {
             Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-                CustomPreview(name,store,onOpen=if(!importing)({editingPhoto=name;onImport(true)})else null)
+                CustomPreview(name,store,onOpen=if(work.allowed && !importing)({editingPhoto=name;onImport(true)})else null)
                 if(captionFor!=null && onCaption!=null)OutlinedTextField(captionFor(name),{onCaption(name,it)},
-                    label={Text(androidx.compose.ui.res.stringResource(R.string.loc_comment))},modifier=Modifier.fillMaxWidth(),minLines=2)
-                OutlinedButton(enabled=!importing,onClick={editingPhoto=name;onImport(true)},modifier=Modifier.fillMaxWidth()){
+                    readOnly=!work.allowed,label={Text(androidx.compose.ui.res.stringResource(R.string.loc_comment))},modifier=Modifier.fillMaxWidth(),minLines=2)
+                OutlinedButton(enabled=work.allowed && !importing,onClick={editingPhoto=name;onImport(true)},modifier=Modifier.fillMaxWidth()){
                     Text(androidx.compose.ui.res.stringResource(fi.vladi.tarkastuspoytakirja.R.string.loc3_photo_edit_title))
                 }
-                TextButton(enabled = !importing, onClick = { onImages(images.filterIndexed { index,_ -> index != i }) }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_remove_photo)) }
+                TextButton(enabled = work.allowed && !importing, onClick = { if (work.tryBegin()) onImages(images.filterIndexed { index,_ -> index != i }) }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_remove_photo)) }
             }
         }
     } }

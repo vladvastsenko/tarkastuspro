@@ -1,6 +1,6 @@
 const {onCall,HttpsError} = require("firebase-functions/v2/https");
 const {GoogleAuth} = require("google-auth-library");
-const {assess,product} = require("./policy");
+const {assess,product,verificationReceipt} = require("./policy");
 const auth = new GoogleAuth({scopes:["https://www.googleapis.com/auth/androidpublisher"]});
 const base = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/fi.vladi.tarkastuspro/purchases";
 exports.verifyPremium = onCall({region:"europe-west1",maxInstances:5}, async request => {
@@ -13,15 +13,16 @@ exports.verifyPremium = onCall({region:"europe-west1",maxInstances:5}, async req
     const {data} = await client.request({url:base+"/subscriptionsv2/tokens/"+encodeURIComponent(token),timeout:15000});
     const claim = (await getFirestore().collection("premiumRegistrationClaims").doc(hash(token)).get()).data();
     if (claim && claim.uid !== uid) throw new Error("purchase binding mismatch");
+    const verifiedAt = Date.now();
     const result = claim
-      ? assess(data,uid,Date.now(),claim.sessionHash)
-      : assess(data,uid);
+      ? assess(data,uid,verifiedAt,claim.sessionHash)
+      : assess(data,uid,verifiedAt);
     if (result.eligible && data.acknowledgementState === "ACKNOWLEDGEMENT_STATE_PENDING") {
       await client.request({method:"POST",url:base+"/subscriptions/"+product+"/tokens/"+encodeURIComponent(token)+":acknowledge",data:{},timeout:15000});
     } else if (result.eligible && data.acknowledgementState !== "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED") {
       throw new Error("Unknown acknowledgement state");
     }
-    return {...result,expiresAt:Math.min(result.expiresAt,Date.now()+5*60*1000)};
+    return verificationReceipt(result,verifiedAt);
   } catch (_) {
     // Never expose purchase tokens or upstream credentials in errors.
     throw new HttpsError("failed-precondition","Subscription could not be verified");

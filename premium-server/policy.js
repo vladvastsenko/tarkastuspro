@@ -11,4 +11,8 @@ function assess(purchase, uid, now = Date.now(), expectedHash = accountHash(uid)
   const eligible = ["ACTIVE","CANCELLED","GRACE_PERIOD"].includes(state) && expiry > now;
   return {uid,state,expiresAt:expiry,eligible};
 }
-module.exports = {accountHash,assess,product};
+function verificationReceipt(result, verifiedAt) {
+  return {...result, expiresAt:Math.min(result.expiresAt,verifiedAt+5*60*1000),
+    offlineExpiresAt:result.eligible ? result.expiresAt : 0, verifiedAt};
+}
+module.exports = {accountHash,assess,product,verificationReceipt};

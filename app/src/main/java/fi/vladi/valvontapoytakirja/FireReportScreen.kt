@@ -28,6 +28,7 @@ import kotlinx.coroutines.sync.withLock
 @Composable
 internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable () -> Unit = {}) {
     val context = LocalContext.current
+    val work = fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current
     val uriHandler = LocalUriHandler.current
     val language = AppLanguage.selected(context)
     val l = remember(language) { fireLabels(language) }
@@ -67,9 +68,12 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
     var deleteSection by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val writer = remember { Mutex() }
-    val lastWritten = remember { java.util.concurrent.atomic.AtomicReference<CustomDocument?>(null) }
-    fun update(transform: (CustomDocument) -> CustomDocument) {
+    val lastWritten = remember { java.util.concurrent.atomic.AtomicReference<CustomDocument?>(draft) }
+    fun acceptedUpdate(transform: (CustomDocument) -> CustomDocument) {
         draft?.let { if (!busy) { draft = reviseFireDocument(it,transform(it)); message = "" } }
+    }
+    fun update(transform: (CustomDocument) -> CustomDocument) {
+        if (work.tryBegin()) acceptedUpdate(transform)
     }
     suspend fun persist(value: CustomDocument) = writer.withLock {
         withContext(Dispatchers.IO) { store.saveDocument(value); lastWritten.set(value) }
@@ -114,11 +118,13 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
         onDispose { owner?.lifecycle?.removeObserver(observer) }
     }
     fun open(value: CustomDocument) {
+        lastWritten.set(value)
         editorId = value.id
         draft = value
         message = ""
     }
     fun create(template: CustomTemplate? = null) {
+        if (!work.tryBegin()) return
         busy = true
         scope.launch {
             try {
@@ -137,7 +143,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
         busy = true
         scope.launch {
             try {
-                persist(value)
+                if (lastWritten.get() != value) persist(value)
                 draft = null
                 editorId = null
                 message = ""
@@ -146,7 +152,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
         }
     }
     fun save(export: Boolean, preview: Boolean = false) {
-        if (busy || imports > 0 || planWorking) return
+        if (busy || imports > 0 || planWorking || !work.tryBegin()) return
         val value = draft ?: return
         if (export && (missingFireEvidence(value) || value.template.sections.none(::isFireEntry))) {
             message = common[22] + "\n" + value.template.sections.filter(::isFireEntry)
@@ -189,7 +195,8 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
     templateName?.let { name ->
         AlertDialog(onDismissRequest = { templateName = null }, title = { Text(common[12]) },
             text = { OutlinedTextField(name,{ templateName = it },label = { Text(common[4]) }) },
-            confirmButton = { TextButton(enabled = name.isNotBlank() && !busy, onClick = {
+            confirmButton = { TextButton(enabled = name.isNotBlank() && !busy && work.allowed, onClick = {
+                if (!work.tryBegin()) return@TextButton
                 val value = draft ?: return@TextButton
                 val template = makeFireTemplate(value,name)
                 templateName = null
@@ -208,7 +215,8 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
     deleteTemplateId?.let { id ->
         AlertDialog(onDismissRequest = { deleteTemplateId = null }, title = { Text(common[17]) },
             text = { Text(templates.firstOrNull { it.id == id }?.title.orEmpty()) },
-            confirmButton = { TextButton(onClick = {
+            confirmButton = { TextButton(enabled = work.allowed, onClick = {
+                if (!work.tryBegin()) return@TextButton
                 deleteTemplateId = null
                 busy = true
                 scope.launch {
@@ -224,7 +232,8 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
     deleteId?.let { id ->
         AlertDialog(onDismissRequest = { deleteId = null }, title = { Text(common[17]) },
             text = { Text(l.getValue("title")) },
-            confirmButton = { TextButton(onClick = {
+            confirmButton = { TextButton(enabled = work.allowed, onClick = {
+                if (!work.tryBegin()) return@TextButton
                 deleteId = null
                 busy = true
                 scope.launch {
@@ -251,21 +260,21 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
     Column(Modifier.fillMaxSize().verticalScroll(screenScroll).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             OutlinedButton(enabled = !busy && imports == 0 && !planWorking, onClick = ::close) { Text(common[16]) }
-            if (d != null) OutlinedButton(enabled = !busy && imports == 0 && !planWorking, onClick = { save(false) }) { Text(common[14]) }
+            if (d != null) OutlinedButton(enabled = work.allowed && !busy && imports == 0 && !planWorking, onClick = { save(false) }) { Text(common[14]) }
         }
         Text(l.getValue("title"), style = MaterialTheme.typography.headlineSmall, fontWeight=androidx.compose.ui.text.font.FontWeight.Bold)
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (message.isNotBlank()) Text(message)
         if (d == null) {
             reportListEffect()
-            Button(enabled = !busy, onClick = { create() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_new_report)) }
+            Button(enabled = work.allowed && !busy, onClick = { create() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_new_report)) }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (templates.isNotEmpty()) {
                     Text(common[2], style = MaterialTheme.typography.titleMedium)
                     templates.forEach { template -> key(template.id) {
                         Row(Modifier.fillMaxWidth()) {
-                            OutlinedButton(enabled = !busy, onClick = { create(template) }, modifier = Modifier.weight(1f)) { Text(template.title) }
-                            TextButton(enabled = !busy, onClick = { deleteTemplateId = template.id }) { Text(common[17]) }
+                            OutlinedButton(enabled = work.allowed && !busy, onClick = { create(template) }, modifier = Modifier.weight(1f)) { Text(template.title) }
+                            TextButton(enabled = work.allowed && !busy, onClick = { deleteTemplateId = template.id }) { Text(common[17]) }
                         }
                     } }
                 }
@@ -283,7 +292,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                             Text(l.getValue("entry") + ": " + report.template.sections.count(::isFireEntry))
                             Row {
                                 Button(enabled = !busy, modifier=Modifier.testTag("fire-open-"+report.id),onClick = { open(report) }) { Text(common[13]) }
-                                TextButton(enabled = !busy, onClick = { deleteId = report.id }) { Text(common[17]) }
+                                TextButton(enabled = work.allowed && !busy, onClick = { deleteId = report.id }) { Text(common[17]) }
                             }
                         }
                     }
@@ -291,7 +300,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
             }
         } else {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(enabled=!busy && imports==0 && !planWorking,modifier=Modifier.fillMaxWidth(),onClick={save(false,preview=true)}){Text(stringResource(R.string.ui_preview_pdf))}
+                OutlinedButton(enabled=work.allowed && !busy && imports==0 && !planWorking,modifier=Modifier.fillMaxWidth(),onClick={save(false,preview=true)}){Text(stringResource(R.string.ui_preview_pdf))}
                 FireChoice(stringResource(R.string.report_pdf_language), AppLanguage.flaggedLabel(d.pdfLanguage.ifBlank { language }),
                     AppLanguage.options.map { it.first to AppLanguage.flaggedLabel(it.first) }, !busy) { value ->
                     update { it.copy(pdfLanguage = value) }
@@ -303,9 +312,9 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                     update{old->val next=transform(old);withFirePages(next,next.planPages)}
                 }
                 ReportPlanAttachments(d.siteId,d.id,d.planPages,root = "custom_reports", pins = firePins(d), onWorkingChange = { planWorking = it }) { pages ->
-                    update { withFirePages(it,pages) }
+                    acceptedUpdate { withFirePages(it,pages) }
                 }
-                val canNavigate = !busy && imports == 0 && !planWorking
+                val canNavigate = work.allowed && !busy && imports == 0 && !planWorking
                 Button(enabled = canNavigate,modifier = Modifier.fillMaxWidth().testTag("fire-add-entry"),onClick = {
                     update { addFireEntry(it,language) }
                 }) { Text(l.getValue("add")) }
@@ -323,7 +332,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                             Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)) {
                                 if (entry) {
                                     PlanPinButton(d.id,index,firePin(d,section.id),d.planPages,firePins(d),root = "custom_reports") { pin ->
-                                        update { withFirePin(it,section.id,pin) }
+                                        acceptedUpdate { withFirePin(it,section.id,pin) }
                                     }
                                 }
                                 // Filter before entering the inline Compose key block: avoid non-local return bytecode.
@@ -342,18 +351,18 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                         }
                                         field == "pipeEnds" -> {
                                             FireChoice(label,value,listOf("U/U","U/C","C/U","C/C").map { it to it },!busy,change)
-                                            OutlinedTextField(value,change,label = { Text(label) },modifier = Modifier.fillMaxWidth(),enabled = !busy)
+                                            OutlinedTextField(value,change,readOnly = !work.allowed,label = { Text(label) },modifier = Modifier.fillMaxWidth(),enabled = !busy)
                                         }
                                         field == "manufacturer" -> {
                                             val makers=if(permitsFinnishProductCatalog(d.countryProfile))fireManufacturers.keys else localFireProducts(d.countryProfile).keys
                                             if(makers.isNotEmpty()) FireChoice(label,value,makers.map { it to it },!busy,change)
-                                            OutlinedTextField(value,change,label = { Text(label) },modifier = Modifier.fillMaxWidth(),enabled = !busy)
+                                            OutlinedTextField(value,change,readOnly = !work.allowed,label = { Text(label) },modifier = Modifier.fillMaxWidth(),enabled = !busy)
                                         }
                                         field == "product" -> {
                                             val maker = d.values[fireFieldId(section.id,"manufacturer")].orEmpty()
                                             val options = if(permitsFinnishProductCatalog(d.countryProfile))fireManufacturers[maker].orEmpty()else localFireProducts(d.countryProfile)[maker].orEmpty()
                                             if (options.isNotEmpty()) FireChoice(label,value,options.map { it to it },!busy,change)
-                                            OutlinedTextField(value,change,label = { Text(label) },modifier = Modifier.fillMaxWidth(),enabled = !busy)
+                                            OutlinedTextField(value,change,readOnly = !work.allowed,label = { Text(label) },modifier = Modifier.fillMaxWidth(),enabled = !busy)
                                             val references = if(permitsFinnishProductCatalog(d.countryProfile))fireCatalogReferences(maker,value)else emptyList()
                                             if (references.isNotEmpty()) {
                                                 Text(l.getValue("references"), style = MaterialTheme.typography.bodySmall)
@@ -394,17 +403,17 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                         f.kind == CustomKind.PHOTOS -> {
                                             Text(label)
                                             CustomPhotos(d.attachments[f.id].orEmpty(),store,{ names ->
-                                                update { setProPhotos(it,f.id,names) }
+                                                acceptedUpdate { setProPhotos(it,f.id,names) }
                                             },{ message = common[24] },common,{ started -> imports = (imports + if (started) 1 else -1).coerceAtLeast(0) },
                                                 captionFor={name->proPhotoCaption(d,f.id,name)},
                                                 onCaption={name,caption->update{setProPhotoCaption(it,f.id,name,caption)}},
-                                                onReplace={old,new->update{replaceProPhoto(it,f.id,old,new)}})
+                                                onReplace={old,new->acceptedUpdate{replaceProPhoto(it,f.id,old,new)}})
                                         }
                                         f.kind == CustomKind.DATE_TIME -> {
                                             Text(label)
                                             CustomDateTime(value,change)
                                         }
-                                        else -> OutlinedTextField(value,change,label = { Text(label) },modifier = Modifier.fillMaxWidth(),
+                                        else -> OutlinedTextField(value,change,readOnly = !work.allowed,label = { Text(label) },modifier = Modifier.fillMaxWidth(),
                                             enabled = !busy, singleLine = field !in setOf("notes","correction","additional","conditions","detail","eta","dop","concealed"))
                                     }
                                 }
@@ -419,17 +428,17 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                             }
                     }
                 }
-                Button(enabled = !busy && imports == 0 && !planWorking, modifier = Modifier.fillMaxWidth(), onClick = {
+                Button(enabled = work.allowed && !busy && imports == 0 && !planWorking, modifier = Modifier.fillMaxWidth(), onClick = {
 
                     update { addFireEntry(it,language) }
 
                 }) { Text(l.getValue("add")) }
             }
-            OutlinedButton(enabled = !busy && imports == 0 && !planWorking, modifier = Modifier.fillMaxWidth(),
+            OutlinedButton(enabled = work.allowed && !busy && imports == 0 && !planWorking, modifier = Modifier.fillMaxWidth(),
                 onClick = { templateName = "" }) { Text(common[12]) }
-            OutlinedButton(enabled=!busy && imports==0 && !planWorking,modifier=Modifier.fillMaxWidth(),onClick={save(false,preview=true)}){Text(stringResource(R.string.ui_preview_pdf))}
-            Button(enabled = !busy && imports == 0 && !planWorking, modifier = Modifier.fillMaxWidth(), onClick = { save(true) }) { Text(stringResource(R.string.ui_create_pdf)) }
-            OutlinedButton(enabled=!busy && imports==0 && !planWorking,modifier=Modifier.fillMaxWidth(),onClick=::close){Text(stringResource(R.string.ui_back))}
+            OutlinedButton(enabled=work.allowed && !busy && imports==0 && !planWorking,modifier=Modifier.fillMaxWidth(),onClick={save(false,preview=true)}){Text(stringResource(R.string.ui_preview_pdf))}
+            Button(enabled = work.allowed && !busy && imports == 0 && !planWorking, modifier = Modifier.fillMaxWidth(), onClick = { save(true) }) { Text(stringResource(R.string.ui_create_pdf)) }
+            OutlinedButton(enabled=work.allowed && !busy && imports==0 && !planWorking,modifier=Modifier.fillMaxWidth(),onClick=::close){Text(stringResource(R.string.ui_back))}
             Spacer(Modifier.height(28.dp))
         }
     }

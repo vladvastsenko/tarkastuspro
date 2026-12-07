@@ -53,8 +53,10 @@ internal fun PremiumManagementScreen(controller: PremiumController, onBack: () -
         Text(if (controller.active) "Premium" else subscriptionLabel(lang, SubscriptionState.FREE))
         Text(subscriptionLabel(lang, controller.subscriptionState))
         Text(premiumTerms(lang).first)
+        Text(stringResource(R.string.work_offline_benefit))
         controller.offer?.pricingPhases?.pricingPhaseList?.lastOrNull()?.formattedPrice?.let { Text(it) }
         if (trial != null) {
+            Text(stringResource(R.string.work_trial_online))
             when {
                 trial.status.active -> Text(stringResource(R.string.trial_active_days, trial.status.daysRemaining))
                 trial.status.started -> Text(stringResource(R.string.trial_expired))

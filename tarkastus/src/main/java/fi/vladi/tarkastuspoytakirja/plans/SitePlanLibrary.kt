@@ -46,6 +46,7 @@ fun SitePlanButton(siteId: String, editable: Boolean = true) {
 @Composable
 private fun SitePlanLibrary(siteId: String, editable: Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
+    val work = fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current
     val labels = planLabels(AppLanguage.selected(context))
     val scope = rememberCoroutineScope()
     var plans by remember(siteId) { mutableStateOf<List<SitePlan>>(emptyList()) }
@@ -96,26 +97,28 @@ private fun SitePlanLibrary(siteId: String, editable: Boolean, onBack: () -> Uni
                 }
                 Text(labels.plans, style = MaterialTheme.typography.headlineSmall)
                 if (editable) {
-                    Button(onClick = { picker.launch(arrayOf("application/pdf", "image/jpeg", "image/png")) },
-                        enabled = !busy && pendingUri == null, modifier = Modifier.fillMaxWidth()) { Text(labels.add) }
+                    Button(onClick = { if (work.tryBegin()) picker.launch(arrayOf("application/pdf", "image/jpeg", "image/png")) },
+                        enabled = work.allowed && !busy && pendingUri == null, modifier = Modifier.fillMaxWidth()) { Text(labels.add) }
                     OutlinedButton(onClick = {
-                        gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    }, enabled = !busy && pendingUri == null, modifier = Modifier.fillMaxWidth()) {
+                        if (work.tryBegin()) gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }, enabled = work.allowed && !busy && pendingUri == null, modifier = Modifier.fillMaxWidth()) {
                         Text(planEditLabels(AppLanguage.selected(context)).gallery)
                     }
                     OutlinedButton(onClick = {
                         try {
+                            if (!work.tryBegin()) return@OutlinedButton
                             val file = File.createTempFile("plan_camera_", ".jpg", context.cacheDir)
                             cameraPath = file.path
                             camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file))
                         } catch (_: Exception) { clearPending(); failed = true }
-                    }, enabled = !busy && pendingUri == null, modifier = Modifier.fillMaxWidth()) { Text(labels.camera) }
+                    }, enabled = work.allowed && !busy && pendingUri == null, modifier = Modifier.fillMaxWidth()) { Text(labels.camera) }
                 }
                 if (pendingUri != null) {
                     OutlinedTextField(title, { title = it }, label = { Text(labels.name) },
                         enabled = !busy, singleLine = true, modifier = Modifier.fillMaxWidth())
                     Row {
-                        Button(enabled = !busy && title.isNotBlank(), onClick = {
+                        Button(enabled = work.allowed && !busy && title.isNotBlank(), onClick = {
+                            if (!work.tryBegin()) return@Button
                             val uri = Uri.parse(pendingUri!!)
                             val name = title
                             busy = true; failed = false

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_offline_title">Fără conexiune la internet</string>
+    <string name="work_offline_explanation">Pentru a lucra în versiunea gratuită ai nevoie de conexiune la internet. Cu Premium poți lucra offline.</string>
+    <string name="work_offline_retry">Verifică din nou</string>
+    <string name="work_offline_learn">Află despre Premium</string>
+    <string name="work_offline_benefit">Poți lucra offline după verificarea abonamentului Premium. Sincronizarea cu Google Drive necesită în continuare internet.</string>
+    <string name="work_trial_online">Perioada de probă fără reclame necesită internet.</string>
+</resources>

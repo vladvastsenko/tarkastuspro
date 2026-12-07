@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_offline_title">Nincs internetkapcsolat</string>
+    <string name="work_offline_explanation">Az ingyenes verzióban a munkához internetkapcsolat szükséges. Premiummal offline is dolgozhatsz.</string>
+    <string name="work_offline_retry">Ellenőrzés újra</string>
+    <string name="work_offline_learn">Tudj meg többet a Premiumról</string>
+    <string name="work_offline_benefit">A Premium-előfizetés ellenőrzése után offline is dolgozhatsz. A Google Drive-szinkronizáláshoz továbbra is internet szükséges.</string>
+    <string name="work_trial_online">A reklámmentes próbához internetkapcsolat szükséges.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_offline_title">Няма интернет връзка</string>
+    <string name="work_offline_explanation">За работа в безплатната версия е нужна интернет връзка. С Premium можете да работите офлайн.</string>
+    <string name="work_offline_retry">Проверете отново</string>
+    <string name="work_offline_learn">Научете за Premium</string>
+    <string name="work_offline_benefit">С Premium можете да работите офлайн след потвърждение на абонамента. Синхронизацията с Google Drive продължава да изисква интернет.</string>
+    <string name="work_trial_online">Пробният период без реклами изисква интернет.</string>
+</resources>

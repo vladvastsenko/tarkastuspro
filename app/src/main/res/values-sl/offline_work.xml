@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_offline_title">Ni internetne povezave</string>
+    <string name="work_offline_explanation">Za delo v brezplačni različici potrebujete internetno povezavo. S Premiumom lahko delate brez povezave.</string>
+    <string name="work_offline_retry">Preverite znova</string>
+    <string name="work_offline_learn">Več o Premiumu</string>
+    <string name="work_offline_benefit">Po potrditvi naročnine Premium lahko delate brez povezave. Sinhronizacija z Google Drive še vedno zahteva internet.</string>
+    <string name="work_trial_online">Za preizkus brez oglasov potrebujete internetno povezavo.</string>
+</resources>

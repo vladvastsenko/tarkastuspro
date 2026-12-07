@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import fi.vladi.tarkastuspoytakirja.AppLanguage
+import fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess
 import fi.vladi.tarkastuspoytakirja.model.FollowUpLabels
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -69,15 +70,16 @@ fun PlanPinButton(reportId: String, number: Int, pin: PlanPin?, pages: List<Repo
     val available = pages.filter { it.valid() }.distinctBy { it.snapshotName }
     if (available.isEmpty()) return
     val context = LocalContext.current
+    val work = LocalReportWorkAccess.current
     val language = AppLanguage.selected(context)
     val words = pinLabels(language)
     val current = pin?.takeIf { saved -> available.any { it.snapshotName == saved.snapshotName } }
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedButton(onClick = { open = true }, modifier = Modifier.weight(1f)) {
+        OutlinedButton(onClick = { open = true }, enabled = work.allowed, modifier = Modifier.weight(1f)) {
             Text(if (current == null) words.first else "#$number · ${current.title} · ${current.page + 1}")
         }
-        if (current != null) TextButton(onClick = { onChange(null) }) { Text(FollowUpLabels.text("clear", language)) }
+        if (current != null) TextButton(onClick = { if (work.tryBegin()) onChange(null) }, enabled = work.allowed) { Text(FollowUpLabels.text("clear", language)) }
     }
     if (open) PinPicker(reportId, number, current, available, allPins, root, onBack = { open = false },
         onSave = { updated -> onChange(updated); open = false })
@@ -87,6 +89,7 @@ fun PlanPinButton(reportId: String, number: Int, pin: PlanPin?, pages: List<Repo
 private fun PinPicker(reportId: String, number: Int, original: PlanPin?, pages: List<ReportPlanPage>,
     allPins: List<NumberedPlanPin>, root: String, onBack: () -> Unit, onSave: (PlanPin) -> Unit) {
     val context = LocalContext.current
+    val work = LocalReportWorkAccess.current
     val language = AppLanguage.selected(context)
     val labels = planLabels(language)
     val words = pinLabels(language)
@@ -135,8 +138,8 @@ private fun PinPicker(reportId: String, number: Int, original: PlanPin?, pages: 
                 Button(onClick = {
                     val position = point ?: return@Button
                     val pin = selected.pin(position.x, position.y)
-                    if (pin.valid()) onSave(pin)
-                }, modifier = Modifier.fillMaxWidth().testTag("plan-pin-save"), enabled = loadedBitmap != null && point != null) { Text(labels.save) }
+                    if (pin.valid() && work.tryBegin()) onSave(pin)
+                }, modifier = Modifier.fillMaxWidth().testTag("plan-pin-save"), enabled = work.allowed && loadedBitmap != null && point != null) { Text(labels.save) }
                 if (loadedBitmap != null) {
                     val otherPins = allPins.filter { it.number != number && it.pin.snapshotName == selected.snapshotName && it.pin.valid() }
                     val current = point?.let {

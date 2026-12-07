@@ -47,6 +47,7 @@ internal fun localBackupLabels(language: String): List<String> = when(language) 
 @Composable
 internal fun LocalBackupScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val work = fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current
     val l = localBackupLabels(AppLanguage.selected(context))
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -76,8 +77,8 @@ internal fun LocalBackupScreen(onBack: () -> Unit) {
     BackHandler { if (!busy) onBack() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(l[0], style = MaterialTheme.typography.headlineMedium)
-        Button(onClick = { save.launch("TarkastusPro_backup_${System.currentTimeMillis()}.zip") }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(l[1]) }
-        OutlinedButton(onClick = { open.launch(arrayOf("application/zip","application/octet-stream")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(l[2]) }
+        Button(onClick = { if (work.tryBegin()) save.launch("TarkastusPro_backup_${System.currentTimeMillis()}.zip") }, enabled = work.allowed && !busy, modifier = Modifier.fillMaxWidth()) { Text(l[1]) }
+        OutlinedButton(onClick = { if (work.tryBegin()) open.launch(arrayOf("application/zip","application/octet-stream")) }, enabled = work.allowed && !busy, modifier = Modifier.fillMaxWidth()) { Text(l[2]) }
         retained.forEach { copy ->
             OutlinedButton(onClick = {
                 selectedCopy = copy.name
@@ -93,7 +94,7 @@ internal fun LocalBackupScreen(onBack: () -> Unit) {
     }
     restore?.let { uri ->
         AlertDialog(onDismissRequest = { restore = null }, text = { Text(l[3]) },
-            confirmButton = { TextButton(onClick = { restore = null; operate(reload = true) { CloudBackupManager.restoreFromUri(context, uri) } }) { Text(stringResource(R.string.cloud_restore)) } },
+            confirmButton = { TextButton(enabled = work.allowed, onClick = { if (!work.tryBegin()) return@TextButton; restore = null; operate(reload = true) { CloudBackupManager.restoreFromUri(context, uri) } }) { Text(stringResource(R.string.cloud_restore)) } },
             dismissButton = { TextButton(onClick = { restore = null }) { Text(stringResource(R.string.cancel)) } })
     }
 }

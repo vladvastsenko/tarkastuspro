@@ -35,10 +35,11 @@ internal fun PremiumRegistrationScreen(onContinue: () -> Unit, onBack: () -> Uni
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Tarkastus Cloud", style = MaterialTheme.typography.headlineLarge)
+        Text("Tarkastus Pro", style = MaterialTheme.typography.headlineLarge)
         Text("Premium", style = MaterialTheme.typography.headlineMedium)
         price?.let { Text(it, style = MaterialTheme.typography.headlineSmall) }
         Text(terms.first)
+        Text(stringResource(R.string.work_offline_benefit))
         Text(stringResource(R.string.cloud_sync))
         Button(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text(terms.second) }
         Button(onClick = onFree, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC8E6C9), contentColor = Color(0xFF173D20)), modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.guest_continue)) }

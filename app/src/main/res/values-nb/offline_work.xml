@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_offline_title">Ingen internettforbindelse</string>
+    <string name="work_offline_explanation">Gratisversjonen krever internettforbindelse for at du skal kunne arbeide. Med Premium kan du jobbe uten nett.</string>
+    <string name="work_offline_retry">Kontroller på nytt</string>
+    <string name="work_offline_learn">Les om Premium</string>
+    <string name="work_offline_benefit">Med Premium kan du jobbe uten nett når abonnementet er bekreftet. Synkronisering med Google Drive krever fortsatt internett.</string>
+    <string name="work_trial_online">Den reklamefrie prøveperioden krever internett.</string>
+</resources>

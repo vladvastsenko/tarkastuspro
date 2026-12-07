@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_offline_title">Nessuna connessione a Internet</string>
+    <string name="work_offline_explanation">Per lavorare con la versione gratuita serve una connessione a Internet. Con Premium puoi lavorare offline.</string>
+    <string name="work_offline_retry">Controlla di nuovo</string>
+    <string name="work_offline_learn">Scopri Premium</string>
+    <string name="work_offline_benefit">Con Premium puoi lavorare offline dopo la verifica dell’abbonamento. La sincronizzazione con Google Drive richiede ancora Internet.</string>
+    <string name="work_trial_online">La prova senza pubblicità richiede una connessione a Internet.</string>
+</resources>

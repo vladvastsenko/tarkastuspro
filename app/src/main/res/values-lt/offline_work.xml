@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_offline_title">Nėra interneto ryšio</string>
+    <string name="work_offline_explanation">Norint dirbti su nemokama versija reikia interneto ryšio. Su „Premium“ galima dirbti neprisijungus.</string>
+    <string name="work_offline_retry">Tikrinti dar kartą</string>
+    <string name="work_offline_learn">Sužinoti apie „Premium“</string>
+    <string name="work_offline_benefit">Patvirtinus „Premium“ prenumeratą galima dirbti neprisijungus. Sinchronizavimui su „Google“ disku vis tiek reikia interneto.</string>
+    <string name="work_trial_online">Bandomuoju laikotarpiu be reklamų reikia interneto ryšio.</string>
+</resources>

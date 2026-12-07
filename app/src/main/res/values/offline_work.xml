@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_offline_title">No internet connection</string>
+    <string name="work_offline_explanation">The free version requires an internet connection to work. Offline work is available with Premium.</string>
+    <string name="work_offline_retry">Check again</string>
+    <string name="work_offline_learn">Learn about Premium</string>
+    <string name="work_offline_benefit">Premium lets you work offline once your subscription has been verified. Google Drive sync still requires an internet connection.</string>
+    <string name="work_trial_online">The ad-free trial requires an internet connection.</string>
+</resources>
