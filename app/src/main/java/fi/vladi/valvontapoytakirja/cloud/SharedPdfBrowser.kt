@@ -29,7 +29,9 @@ internal data class SharedPdfEntry(val uri: Uri, val name: String, val directory
 
 // Query the selected SAF tree directly. DocumentFile.listFiles can swallow provider
 // errors and return an empty array, and per-child metadata queries are unreliable.
-internal suspend fun readSharedPdfChildren(context: Context, tree: Uri, folder: Uri): List<SharedPdfEntry> {
+internal suspend fun readSharedPdfChildren(
+    context: Context, tree: Uri, folder: Uri, includeAll: Boolean = false, insideCommon: Boolean = false,
+): List<SharedPdfEntry> {
     val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getDocumentId(folder))
     val columns = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID,
         DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE)
@@ -46,7 +48,7 @@ internal suspend fun readSharedPdfChildren(context: Context, tree: Uri, folder: 
 
                 val mime = cursor.getString(mimeIndex)
                 val directory = mime == DocumentsContract.Document.MIME_TYPE_DIR
-                if (id.isNotBlank() && isSharedPdfRow(name, mime)) {
+                if (id.isNotBlank() && (includeAll || isSharedPdfRow(name, mime, insideCommon))) {
                     rows += SharedPdfEntry(DocumentsContract.buildDocumentUriUsingTree(tree, id), name, directory)
                 }
             }
@@ -60,68 +62,70 @@ internal suspend fun readSharedPdfChildren(context: Context, tree: Uri, folder: 
 }
 
 private fun browserLabels(language: String): List<String> = when (language.substringBefore('-')) {
-    "ru" -> listOf("В этой папке пока нет PDF. Создайте и экспортируйте отчёт, затем выполните синхронизацию.", "Обновить", "Не удалось прочитать папку или открыть PDF. Проверьте подключение и доступ.")
-    "fi" -> listOf("Kansiossa ei vielä ole PDF-tiedostoja. Luo ja vie raportti ja synkronoi sitten.", "Päivitä", "Kansiota tai PDF-tiedostoa ei voitu avata. Tarkista yhteys ja käyttöoikeudet.")
-    "sv" -> listOf("Det finns inga PDF-filer i mappen ännu. Skapa och exportera en rapport och synkronisera sedan.", "Uppdatera", "Mappen eller PDF-filen kunde inte öppnas. Kontrollera anslutning och behörighet.")
-    "nb", "no" -> listOf("Ingen PDF-filer i mappen ennå. Opprett og eksporter en rapport, og synkroniser deretter.", "Oppdater", "Kunne ikke åpne mappen eller PDF-filen. Kontroller tilkobling og tilgang.")
-    "da" -> listOf("Der er endnu ingen PDF-filer i mappen. Opret og eksportér en rapport, og synkronisér derefter.", "Opdater", "Mappen eller PDF-filen kunne ikke åbnes. Kontrollér forbindelse og adgang.")
-    "et" -> listOf("Kaustas pole veel PDF-faile. Loo ja ekspordi aruanne ning seejärel sünkrooni.", "Värskenda", "Kausta või PDF-faili ei saanud avada. Kontrolli ühendust ja juurdepääsu.")
-    "lv" -> listOf("Mapē vēl nav PDF failu. Izveidojiet un eksportējiet pārskatu, pēc tam sinhronizējiet.", "Atsvaidzināt", "Neizdevās atvērt mapi vai PDF failu. Pārbaudiet savienojumu un piekļuvi.")
-    "lt" -> listOf("Aplanke dar nėra PDF failų. Sukurkite ir eksportuokite ataskaitą, tada sinchronizuokite.", "Atnaujinti", "Nepavyko atidaryti aplanko arba PDF failo. Patikrinkite ryšį ir prieigą.")
-    "fr" -> listOf("Aucun PDF dans ce dossier. Créez et exportez un rapport, puis synchronisez.", "Actualiser", "Impossible d’ouvrir le dossier ou le PDF. Vérifiez la connexion et les droits d’accès.")
-    "es" -> listOf("Aún no hay PDF en esta carpeta. Cree y exporte un informe y después sincronice.", "Actualizar", "No se pudo abrir la carpeta o el PDF. Compruebe la conexión y los permisos.")
-    "it" -> listOf("Non ci sono ancora PDF nella cartella. Crea ed esporta un rapporto, poi sincronizza.", "Aggiorna", "Impossibile aprire la cartella o il PDF. Controlla la connessione e i permessi.")
-    "de" -> listOf("Dieser Ordner enthält noch keine PDFs. Erstellen und exportieren Sie einen Bericht und synchronisieren Sie anschließend.", "Aktualisieren", "Ordner oder PDF konnte nicht geöffnet werden. Prüfen Sie Verbindung und Zugriff.")
-    "pl" -> listOf("W folderze nie ma jeszcze PDF-ów. Utwórz i wyeksportuj raport, a następnie zsynchronizuj.", "Odśwież", "Nie można otworzyć folderu lub PDF. Sprawdź połączenie i uprawnienia.")
-    "pt" -> listOf("Ainda não há PDF nesta pasta. Crie e exporte um relatório e depois sincronize.", "Atualizar", "Não foi possível abrir a pasta ou o PDF. Verifique a ligação e as permissões.")
-    "cs" -> listOf("V této složce zatím nejsou žádná PDF. Vytvořte a exportujte protokol a poté synchronizujte.", "Obnovit", "Složku nebo PDF nelze otevřít. Zkontrolujte připojení a oprávnění.")
-    "ro" -> listOf("Nu există încă PDF-uri în acest dosar. Creați și exportați un raport, apoi sincronizați.", "Reîmprospătați", "Dosarul sau PDF-ul nu a putut fi deschis. Verificați conexiunea și permisiunile.")
-    "hu" -> listOf("A mappában még nincs PDF. Hozzon létre és exportáljon jegyzőkönyvet, majd szinkronizáljon.", "Frissítés", "A mappa vagy PDF nem nyitható meg. Ellenőrizze a kapcsolatot és a jogosultságokat.")
-    "el" -> listOf("Δεν υπάρχουν ακόμη PDF στον φάκελο. Δημιουργήστε και εξαγάγετε έκθεση και μετά συγχρονίστε.", "Ανανέωση", "Δεν ήταν δυνατό το άνοιγμα του φακέλου ή του PDF. Ελέγξτε σύνδεση και δικαιώματα.")
-    "sk" -> listOf("V tomto priečinku ešte nie sú PDF. Vytvorte a exportujte protokol a potom synchronizujte.", "Obnoviť", "Priečinok alebo PDF nemožno otvoriť. Skontrolujte pripojenie a oprávnenia.")
-    "bg" -> listOf("В папката още няма PDF файлове. Създайте и експортирайте протокол, след което синхронизирайте.", "Обновяване", "Папката или PDF файлът не могат да бъдат отворени. Проверете връзката и разрешенията.")
-    "hr" -> listOf("U ovoj mapi još nema PDF-ova. Izradite i izvezite izvještaj pa sinkronizirajte.", "Osvježi", "Nije moguće otvoriti mapu ili PDF. Provjerite vezu i dopuštenja.")
-    "sl" -> listOf("V tej mapi še ni PDF-jev. Ustvarite in izvozite poročilo ter nato sinhronizirajte.", "Osveži", "Mape ali PDF-ja ni mogoče odpreti. Preverite povezavo in dovoljenja.")
-    "uk" -> listOf("У папці ще немає PDF. Створіть і експортуйте звіт, а потім синхронізуйте.", "Оновити", "Не вдалося відкрити папку або PDF. Перевірте з’єднання й дозволи.")
-    "is" -> listOf("Engin PDF eru enn í möppunni. Búðu til og flyttu út skýrslu og samstilltu síðan.", "Endurnýja", "Ekki tókst að opna möppuna eða PDF. Athugaðu tengingu og aðgangsheimildir.")
-    else -> listOf("There are no PDFs in this folder yet. Create and export a report, then synchronize.", "Refresh", "Unable to open the folder or PDF. Check your connection and access.")
+    "ru" -> listOf("Обновить", "Не удалось прочитать папку или открыть PDF. Проверьте подключение и доступ.")
+    "fi" -> listOf("Päivitä", "Kansiota tai PDF-tiedostoa ei voitu avata. Tarkista yhteys ja käyttöoikeudet.")
+    "sv" -> listOf("Uppdatera", "Mappen eller PDF-filen kunde inte öppnas. Kontrollera anslutning och behörighet.")
+    "nb", "no" -> listOf("Oppdater", "Kunne ikke åpne mappen eller PDF-filen. Kontroller tilkobling og tilgang.")
+    "da" -> listOf("Opdater", "Mappen eller PDF-filen kunne ikke åbnes. Kontrollér forbindelse og adgang.")
+    "et" -> listOf("Värskenda", "Kausta või PDF-faili ei saanud avada. Kontrolli ühendust ja juurdepääsu.")
+    "lv" -> listOf("Atsvaidzināt", "Neizdevās atvērt mapi vai PDF failu. Pārbaudiet savienojumu un piekļuvi.")
+    "lt" -> listOf("Atnaujinti", "Nepavyko atidaryti aplanko arba PDF failo. Patikrinkite ryšį ir prieigą.")
+    "fr" -> listOf("Actualiser", "Impossible d’ouvrir le dossier ou le PDF. Vérifiez la connexion et les droits d’accès.")
+    "es" -> listOf("Actualizar", "No se pudo abrir la carpeta o el PDF. Compruebe la conexión y los permisos.")
+    "it" -> listOf("Aggiorna", "Impossibile aprire la cartella o il PDF. Controlla la connessione e i permessi.")
+    "de" -> listOf("Aktualisieren", "Ordner oder PDF konnte nicht geöffnet werden. Prüfen Sie Verbindung und Zugriff.")
+    "pl" -> listOf("Odśwież", "Nie można otworzyć folderu lub PDF. Sprawdź połączenie i uprawnienia.")
+    "pt" -> listOf("Atualizar", "Não foi possível abrir a pasta ou o PDF. Verifique a ligação e as permissões.")
+    "cs" -> listOf("Obnovit", "Složku nebo PDF nelze otevřít. Zkontrolujte připojení a oprávnění.")
+    "ro" -> listOf("Reîmprospătați", "Dosarul sau PDF-ul nu a putut fi deschis. Verificați conexiunea și permisiunile.")
+    "hu" -> listOf("Frissítés", "A mappa vagy PDF nem nyitható meg. Ellenőrizze a kapcsolatot és a jogosultságokat.")
+    "el" -> listOf("Ανανέωση", "Δεν ήταν δυνατό το άνοιγμα του φακέλου ή του PDF. Ελέγξτε σύνδεση και δικαιώματα.")
+    "sk" -> listOf("Obnoviť", "Priečinok alebo PDF nemožno otvoriť. Skontrolujte pripojenie a oprávnenia.")
+    "bg" -> listOf("Обновяване", "Папката или PDF файлът не могат да бъдат отворени. Проверете връзката и разрешенията.")
+    "hr" -> listOf("Osvježi", "Nije moguće otvoriti mapu ili PDF. Provjerite vezu i dopuštenja.")
+    "sl" -> listOf("Osveži", "Mape ali PDF-ja ni mogoče odpreti. Preverite povezavo in dovoljenja.")
+    "uk" -> listOf("Оновити", "Не вдалося відкрити папку або PDF. Перевірте з’єднання й дозволи.")
+    "is" -> listOf("Endurnýja", "Ekki tókst að opna möppuna eða PDF. Athugaðu tengingu og aðgangsheimildir.")
+    else -> listOf("Refresh", "Unable to open the folder or PDF. Check your connection and access.")
 }
 
+internal fun sharedPdfReadError(language: String): String = browserLabels(language)[1]
+
 private val suiteLabels = mapOf(
-    "en" to listOf("Shared PDFs", "Publish PDF", "Open", "Save a copy", "Share", "PDF published", "Copy saved"),
-    "fi" to listOf("Yhteiset PDF:t", "Julkaise PDF", "Avaa", "Tallenna kopio", "Jaa", "PDF julkaistu", "Kopio tallennettu"),
-    "ru" to listOf("Общие PDF", "Опубликовать PDF", "Открыть", "Сохранить копию", "Поделиться", "PDF опубликован", "Копия сохранена"),
-    "et" to listOf("Ühised PDF-id", "Avalda PDF", "Ava", "Salvesta koopia", "Jaga", "PDF avaldatud", "Koopia salvestatud"),
-    "sv" to listOf("Delade PDF-filer", "Publicera PDF", "Öppna", "Spara en kopia", "Dela", "PDF publicerad", "Kopia sparad"),
-    "nb" to listOf("Delte PDF-filer", "Publiser PDF", "Åpne", "Lagre en kopi", "Del", "PDF publisert", "Kopi lagret"),
-    "da" to listOf("Delte PDF-filer", "Udgiv PDF", "Åbn", "Gem en kopi", "Del", "PDF udgivet", "Kopi gemt"),
-    "de" to listOf("Geteilte PDFs", "PDF veröffentlichen", "Öffnen", "Kopie speichern", "Teilen", "PDF veröffentlicht", "Kopie gespeichert"),
-    "fr" to listOf("PDF partagés", "Publier le PDF", "Ouvrir", "Enregistrer une copie", "Partager", "PDF publié", "Copie enregistrée"),
-    "es" to listOf("PDF compartidos", "Publicar PDF", "Abrir", "Guardar una copia", "Compartir", "PDF publicado", "Copia guardada"),
-    "it" to listOf("PDF condivisi", "Pubblica PDF", "Apri", "Salva una copia", "Condividi", "PDF pubblicato", "Copia salvata"),
-    "pl" to listOf("Udostępnione PDF-y", "Opublikuj PDF", "Otwórz", "Zapisz kopię", "Udostępnij", "PDF opublikowany", "Kopia zapisana"),
-    "lt" to listOf("Bendrinami PDF", "Paskelbti PDF", "Atidaryti", "Išsaugoti kopiją", "Bendrinti", "PDF paskelbtas", "Kopija išsaugota"),
-    "lv" to listOf("Koplietotie PDF", "Publicēt PDF", "Atvērt", "Saglabāt kopiju", "Kopīgot", "PDF publicēts", "Kopija saglabāta"),
-    "nl" to listOf("Gedeelde pdf’s", "Pdf publiceren", "Openen", "Kopie opslaan", "Delen", "Pdf gepubliceerd", "Kopie opgeslagen"),
-    "pt" to listOf("PDF partilhados", "Publicar PDF", "Abrir", "Guardar uma cópia", "Partilhar", "PDF publicado", "Cópia guardada"),
-    "cs" to listOf("Sdílené soubory PDF", "Publikovat PDF", "Otevřít", "Uložit kopii", "Sdílet", "PDF publikováno", "Kopie uložena"),
-    "sk" to listOf("Zdieľané súbory PDF", "Publikovať PDF", "Otvoriť", "Uložiť kópiu", "Zdieľať", "PDF publikované", "Kópia uložená"),
-    "hu" to listOf("Megosztott PDF-ek", "PDF közzététele", "Megnyitás", "Másolat mentése", "Megosztás", "PDF közzétéve", "Másolat mentve"),
-    "ro" to listOf("PDF-uri partajate", "Publică PDF", "Deschide", "Salvează o copie", "Distribuie", "PDF publicat", "Copie salvată"),
-    "bg" to listOf("Споделени PDF файлове", "Публикувай PDF", "Отвори", "Запази копие", "Сподели", "PDF е публикуван", "Копието е запазено"),
-    "hr" to listOf("Dijeljeni PDF-ovi", "Objavi PDF", "Otvori", "Spremi kopiju", "Podijeli", "PDF objavljen", "Kopija spremljena"),
-    "sl" to listOf("PDF-ji v skupni rabi", "Objavi PDF", "Odpri", "Shrani kopijo", "Deli", "PDF objavljen", "Kopija shranjena"),
-    "el" to listOf("Κοινόχρηστα PDF", "Δημοσίευση PDF", "Άνοιγμα", "Αποθήκευση αντιγράφου", "Κοινοποίηση", "Το PDF δημοσιεύτηκε", "Το αντίγραφο αποθηκεύτηκε"),
-    "uk" to listOf("Спільні PDF", "Опублікувати PDF", "Відкрити", "Зберегти копію", "Поділитися", "PDF опубліковано", "Копію збережено"),
-    "is" to listOf("Sameiginleg PDF-skjöl", "Birta PDF", "Opna", "Vista afrit", "Deila", "PDF birt", "Afrit vistað"),
+    "en" to listOf("Shared PDFs", "Open", "Save a copy", "Share", "Copy saved"),
+    "fi" to listOf("Yhteiset PDF:t", "Avaa", "Tallenna kopio", "Jaa", "Kopio tallennettu"),
+    "ru" to listOf("Общие PDF", "Открыть", "Сохранить копию", "Поделиться", "Копия сохранена"),
+    "et" to listOf("Ühised PDF-id", "Ava", "Salvesta koopia", "Jaga", "Koopia salvestatud"),
+    "sv" to listOf("Delade PDF-filer", "Öppna", "Spara en kopia", "Dela", "Kopia sparad"),
+    "nb" to listOf("Delte PDF-filer", "Åpne", "Lagre en kopi", "Del", "Kopi lagret"),
+    "da" to listOf("Delte PDF-filer", "Åbn", "Gem en kopi", "Del", "Kopi gemt"),
+    "de" to listOf("Geteilte PDFs", "Öffnen", "Kopie speichern", "Teilen", "Kopie gespeichert"),
+    "fr" to listOf("PDF partagés", "Ouvrir", "Enregistrer une copie", "Partager", "Copie enregistrée"),
+    "es" to listOf("PDF compartidos", "Abrir", "Guardar una copia", "Compartir", "Copia guardada"),
+    "it" to listOf("PDF condivisi", "Apri", "Salva una copia", "Condividi", "Copia salvata"),
+    "pl" to listOf("Udostępnione PDF-y", "Otwórz", "Zapisz kopię", "Udostępnij", "Kopia zapisana"),
+    "lt" to listOf("Bendrinami PDF", "Atidaryti", "Išsaugoti kopiją", "Bendrinti", "Kopija išsaugota"),
+    "lv" to listOf("Koplietotie PDF", "Atvērt", "Saglabāt kopiju", "Kopīgot", "Kopija saglabāta"),
+    "nl" to listOf("Gedeelde pdf’s", "Openen", "Kopie opslaan", "Delen", "Kopie opgeslagen"),
+    "pt" to listOf("PDF partilhados", "Abrir", "Guardar uma cópia", "Partilhar", "Cópia guardada"),
+    "cs" to listOf("Sdílené soubory PDF", "Otevřít", "Uložit kopii", "Sdílet", "Kopie uložena"),
+    "sk" to listOf("Zdieľané súbory PDF", "Otvoriť", "Uložiť kópiu", "Zdieľať", "Kópia uložená"),
+    "hu" to listOf("Megosztott PDF-ek", "Megnyitás", "Másolat mentése", "Megosztás", "Másolat mentve"),
+    "ro" to listOf("PDF-uri partajate", "Deschide", "Salvează o copie", "Distribuie", "Copie salvată"),
+    "bg" to listOf("Споделени PDF файлове", "Отвори", "Запази копие", "Сподели", "Копието е запазено"),
+    "hr" to listOf("Dijeljeni PDF-ovi", "Otvori", "Spremi kopiju", "Podijeli", "Kopija spremljena"),
+    "sl" to listOf("PDF-ji v skupni rabi", "Odpri", "Shrani kopijo", "Deli", "Kopija shranjena"),
+    "el" to listOf("Κοινόχρηστα PDF", "Άνοιγμα", "Αποθήκευση αντιγράφου", "Κοινοποίηση", "Το αντίγραφο αποθηκεύτηκε"),
+    "uk" to listOf("Спільні PDF", "Відкрити", "Зберегти копію", "Поділитися", "Копію збережено"),
+    "is" to listOf("Sameiginleg PDF-skjöl", "Opna", "Vista afrit", "Deila", "Afrit vistað"),
 )
 
 @Composable
-internal fun SharedPdfBrowser(tree: Uri, uid: String, onDismiss: () -> Unit) {
+internal fun SharedPdfBrowser(tree: Uri, uid: String, privateTree: Uri?, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val language = AppLanguage.selected(context).substringBefore('-')
     val labels = browserLabels(language)
-    val wording = suiteLabels[if (language == "no") "nb" else language] ?: suiteLabels.getValue("en")
+    val wording = sharedPdfWording(language)
     val access = remember(context, tree, uid) { SuitePdfAccess(context, tree, uid) }
     val scope = rememberCoroutineScope()
     var trail by remember(tree, uid) { mutableStateOf<List<SharedPdfEntry>>(emptyList()) }
@@ -148,19 +152,12 @@ internal fun SharedPdfBrowser(tree: Uri, uid: String, onDismiss: () -> Unit) {
         }
     }
 
-    val publish = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { source ->
-        if (source != null) runOperation {
-            val name = publishSuitePdf(context, tree, source, access)
-            withContext(Dispatchers.Main) { refresh++ }
-            "${wording[5]}: $name"
-        }
-    }
-
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { destination ->
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val destination = result.data?.data?.takeIf { result.resultCode == android.app.Activity.RESULT_OK }
         val source = selected?.uri
         if (destination != null && source != null) runOperation {
             saveSuitePdf(context, source, destination, access)
-            wording[6]
+            wording[4]
         }
     }
 
@@ -184,7 +181,12 @@ internal fun SharedPdfBrowser(tree: Uri, uid: String, onDismiss: () -> Unit) {
         try {
             entries = withContext(Dispatchers.IO) {
                 access.check()
-                readSharedPdfChildren(context, tree, trail.lastOrNull()?.uri ?: selectedPdfRoot(tree)).also { access.check() }
+                val blocked = privateTree?.takeIf { it.authority == tree.authority }
+                    ?.let { runCatching { DocumentsContract.getTreeDocumentId(it) }.getOrNull() }
+                readSharedPdfChildren(context, tree, trail.lastOrNull()?.uri ?: selectedPdfRoot(tree),
+                    insideCommon = trail.firstOrNull()?.name == SUITE_PDF_FOLDER)
+                    .filter { entry -> blocked == null || DocumentsContract.getDocumentId(entry.uri) != blocked }
+                    .also { access.check() }
             }
         } catch (e: CancellationException) {
             throw e
@@ -209,7 +211,7 @@ internal fun SharedPdfBrowser(tree: Uri, uid: String, onDismiss: () -> Unit) {
             Column(Modifier.fillMaxWidth().heightIn(min = 100.dp, max = 420.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (trail.size > 1) Text(trail.joinToString(" / ") { it.name }, style = MaterialTheme.typography.bodySmall)
-                if (failed) Text(labels[2], color = MaterialTheme.colorScheme.error)
+                if (failed) Text(labels[1], color = MaterialTheme.colorScheme.error)
                 status?.let { Text(it) }
                 if (busy || loading) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -219,29 +221,29 @@ internal fun SharedPdfBrowser(tree: Uri, uid: String, onDismiss: () -> Unit) {
                 }
                 val file = selected
                 if (file != null) {
-                    OutlinedButton(enabled = !busy, onClick = { startFileAction(file, false) }) { Text(wording[2]) }
+                    OutlinedButton(enabled = !busy, onClick = { startFileAction(file, false) }) { Text(wording[1]) }
                     OutlinedButton(enabled = !busy, onClick = {
                         try {
                             access.check()
-                            save.launch(if (file.name.endsWith(".pdf", true)) file.name else "${file.name}.pdf")
+                            save.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = "application/pdf"
+                                putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+                                putExtra(Intent.EXTRA_TITLE,
+                                    if (file.name.endsWith(".pdf", true)) file.name else "${file.name}.pdf")
+                            })
                         } catch (_: Exception) { failed = true }
-                    }) { Text(wording[3]) }
-                    OutlinedButton(enabled = !busy, onClick = { startFileAction(file, true) }) { Text(wording[4]) }
+                    }) { Text(wording[2]) }
+                    OutlinedButton(enabled = !busy, onClick = { startFileAction(file, true) }) { Text(wording[3]) }
                 } else {
-                    if (!loading && !failed && entries.isEmpty()) Text("—")
+                    if (!loading && !failed && entries.isEmpty()) Text(sharedPdfOnlyHint(language))
                     entries.forEach { child ->
                         OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !busy, onClick = {
                             status = null
                             if (child.directory) trail = trail + child else selected = child
                         }) { Text((if (child.directory) "📁 " else "PDF · ") + child.name) }
                     }
-                    TextButton(enabled = !busy && !loading, onClick = {
-                        try {
-                            access.check(true)
-                            publish.launch(arrayOf("application/pdf"))
-                        } catch (_: Exception) { failed = true }
-                    }) { Text(wording[1]) }
-                    TextButton(enabled = !busy && !loading, onClick = { refresh++ }) { Text(labels[1]) }
+                    TextButton(enabled = !busy && !loading, onClick = { refresh++ }) { Text(labels[0]) }
                 }
             }
         },
@@ -250,3 +252,38 @@ internal fun SharedPdfBrowser(tree: Uri, uid: String, onDismiss: () -> Unit) {
         }
     )
 }
+
+internal fun sharedPdfWording(language: String): List<String> =
+    suiteLabels[if (language == "no") "nb" else language] ?: suiteLabels.getValue("en")
+
+private val sharedPdfHints = mapOf(
+    "en" to "Choose a shared folder and open PDFs here. Upload finished PDFs from the Google Drive app.",
+    "ru" to "Выберите общую папку и открывайте PDF здесь. Загружайте готовые PDF через приложение Google Drive.",
+    "fi" to "Valitse jaettu kansio ja avaa PDF-tiedostot täällä. Lataa valmiit PDF-tiedostot Google Drive -sovelluksella.",
+    "sv" to "Välj en delad mapp och öppna PDF-filer här. Ladda upp färdiga PDF-filer i Google Drive-appen.",
+    "nb" to "Velg en delt mappe og åpne PDF-filer her. Last opp ferdige PDF-filer i Google Drive-appen.",
+    "da" to "Vælg en delt mappe, og åbn PDF-filer her. Upload færdige PDF-filer i Google Drive-appen.",
+    "et" to "Vali jagatud kaust ja ava PDF-id siin. Laadi valmis PDF-id üles Google Drive’i rakenduses.",
+    "lv" to "Izvēlieties koplietotu mapi un atveriet PDF failus šeit. Augšupielādējiet gatavos PDF failus lietotnē Google Drive.",
+    "lt" to "Pasirinkite bendrinamą aplanką ir atidarykite PDF failus čia. Baigtus PDF failus įkelkite „Google Drive“ programėlėje.",
+    "fr" to "Choisissez un dossier partagé et ouvrez les PDF ici. Importez les PDF finalisés depuis l’application Google Drive.",
+    "es" to "Elige una carpeta compartida y abre los PDF aquí. Sube los PDF terminados con la aplicación Google Drive.",
+    "it" to "Scegli una cartella condivisa e apri qui i PDF. Carica i PDF definitivi dall’app Google Drive.",
+    "de" to "Wählen Sie einen freigegebenen Ordner und öffnen Sie hier PDFs. Laden Sie fertige PDFs in der Google Drive App hoch.",
+    "pl" to "Wybierz udostępniony folder i otwieraj tutaj PDF-y. Przesyłaj gotowe PDF-y za pomocą aplikacji Dysk Google.",
+    "pt" to "Escolha uma pasta partilhada e abra aqui os PDF. Carregue os PDF finais através da aplicação Google Drive.",
+    "cs" to "Vyberte sdílenou složku a otevírejte zde PDF. Hotové soubory PDF nahrávejte v aplikaci Disk Google.",
+    "sk" to "Vyberte zdieľaný priečinok a otvárajte tu PDF. Hotové PDF nahrávajte v aplikácii Disk Google.",
+    "hu" to "Válasszon megosztott mappát, és nyissa meg itt a PDF-eket. A kész PDF-eket a Google Drive alkalmazásban töltse fel.",
+    "ro" to "Alege un dosar partajat și deschide aici PDF-urile. Încarcă PDF-urile finalizate din aplicația Google Drive.",
+    "bg" to "Изберете споделена папка и отваряйте PDF файловете тук. Качвайте готовите PDF файлове в приложението Google Drive.",
+    "hr" to "Odaberite dijeljenu mapu i ovdje otvarajte PDF-ove. Dovršene PDF-ove prenesite u aplikaciji Google disk.",
+    "sl" to "Izberite mapo v skupni rabi in tukaj odpirajte PDF-je. Končne PDF-je naložite v aplikaciji Google Drive.",
+    "el" to "Επιλέξτε κοινόχρηστο φάκελο και ανοίξτε εδώ τα PDF. Ανεβάστε τα τελικά PDF από την εφαρμογή Google Drive.",
+    "uk" to "Виберіть спільну папку й відкривайте PDF тут. Завантажуйте готові PDF через застосунок Google Drive.",
+    "is" to "Veldu samnýtta möppu og opnaðu PDF-skjöl hér. Hladdu fullbúnum PDF-skjölum upp í Google Drive appinu.",
+    "nl" to "Kies een gedeelde map en open hier pdf’s. Upload definitieve pdf’s via de Google Drive-app.",
+)
+
+internal fun sharedPdfOnlyHint(language: String): String =
+    sharedPdfHints[if (language == "no") "nb" else language.substringBefore('-')] ?: sharedPdfHints.getValue("en")

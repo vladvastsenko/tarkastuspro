@@ -1,7 +1,7 @@
 name: Pro common Suite PDFs
 on:
   pull_request:
-    branches: [fix/pro-offline-premium-discovery]
+    branches: [fix/pro-offline-premium-discovery, feature/pro-suite-shared-pdfs]
 permissions:
   contents: read
 jobs:
@@ -42,7 +42,7 @@ jobs:
           api-level: 36
           arch: x86_64
           target: google_apis
-          script: gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=true -PpremiumCheckout=false -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.OfflineWorkFlowAndroidTest,fi.vladi.valvontapoytakirja.PremiumTrialFlowTest
+          script: gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=true -PpremiumCheckout=false -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.OfflineWorkFlowAndroidTest,fi.vladi.valvontapoytakirja.PremiumTrialFlowTest,fi.vladi.valvontapoytakirja.SharedPdfDriveAndroidTest
       - name: Publish test reports only
         if: always()
         uses: actions/upload-artifact@v4

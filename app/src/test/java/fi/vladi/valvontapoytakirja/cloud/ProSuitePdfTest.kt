@@ -1,13 +1,19 @@
 package fi.vladi.valvontapoytakirja.cloud
 
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.ByteArrayOutputStream
-import java.time.LocalDate
 
 class ProSuitePdfTest {
     private val dir = "vnd.android.document/directory"
+
+    @Test fun realObjectFoldersAreNotMistakenForLegacyTechnicalData() {
+        assertTrue(isSharedPdfRow("_Клиент — Объект", dir, insideCommon = true))
+        assertTrue(isSharedPdfRow("Клиент — объект_sync", dir, insideCommon = true))
+        assertFalse(isSharedPdfRow("TarkastusPro_Sync", dir, insideCommon = true))
+        assertFalse(isSharedPdfRow("Клиент — объект_sync", dir))
+    }
+
 
     @Test fun nonemptyFolderRetainsFilesFromOtherAppsButHidesIncompleteOrTechnicalRows() {
         val existing = listOf(
@@ -27,53 +33,6 @@ class ProSuitePdfTest {
             existing.filter { (name, mime) -> isSharedPdfRow(name, mime) }.map { it.first })
     }
 
-    private class Fixture(private val badDigest: Boolean = false, private val canRename: Boolean = true) : SuitePdfOutput<String> {
-        val files = mutableMapOf("Site report.pdf" to "foreign original")
-        val removed = mutableListOf<String>()
-        override fun stage() = "pending"
-        override fun write(staged: String): ByteArray {
-            files[staged] = "new report"
-            return byteArrayOf(1,2)
-        }
-        override fun digest(staged: String) = if (badDigest) byteArrayOf(3) else byteArrayOf(1,2)
-        override suspend fun exists(name: String) = name in files
-        override fun rename(staged: String, name: String): Boolean {
-            if (!canRename) return false
-            check(!files.containsKey(name))
-            files[name] = checkNotNull(files.remove(staged))
-            return true
-        }
-        override fun publishCopy(staged: String, name: String, expected: ByteArray) {
-            check(!files.containsKey(name) && expected.contentEquals(digest(staged)))
-            files[name] = checkNotNull(files[staged])
-        }
-        override fun abandon(staged: String) { removed += staged; files.remove(staged) }
-    }
-
-    @Test fun collisionProducesNewReadableNameWithoutAlteringForeignPdf() = runBlocking {
-        val fs = Fixture()
-        val names = listOf("Site report.pdf", "Pro report - revision.pdf").iterator()
-        assertEquals("Pro report - revision.pdf", publishNewSuitePdf(fs, names::next))
-        assertEquals(mapOf("Site report.pdf" to "foreign original", "Pro report - revision.pdf" to "new report"), fs.files)
-        assertTrue(fs.removed.isEmpty())
-    }
-
-    @Test fun noRenameProviderCanPublishAndKeepEarlierFiles() = runBlocking {
-        val fs = Fixture(canRename = false)
-        val names = listOf("Site report.pdf", "Pro report - revision.pdf").iterator()
-        assertEquals("Pro report - revision.pdf", publishNewSuitePdf(fs, names::next))
-        assertEquals(mapOf("Site report.pdf" to "foreign original", "Pro report - revision.pdf" to "new report"), fs.files)
-        assertEquals(listOf("pending"), fs.removed)
-    }
-
-    @Test fun failedVerificationRemovesOnlyTheNewStagingFile() = runBlocking {
-        val fs = Fixture(badDigest = true)
-        val result = runCatching { publishNewSuitePdf(fs) { "Site report.pdf" } }
-        assertTrue(result.isFailure)
-        assertEquals(mapOf("Site report.pdf" to "foreign original"), fs.files)
-        assertEquals(listOf("pending"), fs.removed)
-    }
-
     @Test fun pdfTransferRejectsWrongTypeAndChecksPermissionsDuringTransfer() {
         val data = "%PDF-1.6\n".encodeToByteArray() + ByteArray(150_000)
         val destination = ByteArrayOutputStream()
@@ -86,11 +45,4 @@ class ProSuitePdfTest {
         assertEquals(0, bad.size())
     }
 
-    @Test fun exportedNameKeepsReadableTitleAndStaysDistinct() {
-        val day = LocalDate.of(2026, 12, 8)
-        val first = suitePdfName("Project / Résumé.pdf", day, "one")
-        val next = suitePdfName("Project / Résumé.pdf", day, "two")
-        assertEquals("Project _ Résumé - 2026-12-08 - one.pdf", first)
-        assertNotEquals(first, next)
-    }
 }

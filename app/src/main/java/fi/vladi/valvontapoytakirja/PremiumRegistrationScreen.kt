@@ -40,7 +40,7 @@ internal fun PremiumRegistrationScreen(onContinue: () -> Unit, onBack: () -> Uni
         price?.let { Text(it, style = MaterialTheme.typography.headlineSmall) }
         Text(terms.first)
         Text(stringResource(R.string.work_offline_benefit))
-        Text(stringResource(R.string.cloud_sync))
+        Text(fi.vladi.valvontapoytakirja.cloud.sharedPdfOnlyHint(AppLanguage.selected(context)))
         Button(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text(terms.second) }
         Button(onClick = onFree, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC8E6C9), contentColor = Color(0xFF173D20)), modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.guest_continue)) }
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.back)) }

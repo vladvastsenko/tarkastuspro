@@ -138,7 +138,8 @@ object CloudSyncManager {
     }
 
     @Synchronized
-    fun sync(context: Context, treeUri: Uri): Result {
+    // Legacy implementation is deliberately unreachable from current app screens.
+    private fun sync(context: Context, treeUri: Uri): Result {
         fi.vladi.valvontapoytakirja.PremiumAccess.requireCloud()
         val selectedRoot = DocumentFile.fromTreeUri(context, treeUri)
             ?: error("Valittua Google Drive -kansiota ei voi avata.")
