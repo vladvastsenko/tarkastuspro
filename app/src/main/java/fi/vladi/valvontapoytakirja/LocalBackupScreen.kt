@@ -87,7 +87,11 @@ private class CreateDeviceBackup : ActivityResultContracts.CreateDocument("appli
 }
 
 @Composable
-internal fun LocalBackupActions(onBack: (() -> Unit)? = null, includeRecovery: Boolean = true) {
+internal fun LocalBackupActions(
+    onBack: (() -> Unit)? = null,
+    otherOperationBusy: Boolean = false,
+    onBusyChanged: (Boolean) -> Unit = {},
+) {
     val context = LocalContext.current
     val personalTools = LocalProPersonalTools.current
     val work = fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current
@@ -98,17 +102,19 @@ internal fun LocalBackupActions(onBack: (() -> Unit)? = null, includeRecovery: B
     var restore by remember { mutableStateOf<Uri?>(null) }
     fun operate(reload: Boolean = false, action: () -> Unit) {
         busy = true
+        onBusyChanged(true)
         scope.launch {
             try { withContext(Dispatchers.IO) { action() }; status = l[4]; if (reload) (context as? android.app.Activity)?.recreate() }
             catch (e: CancellationException) { throw e }
             catch (e: Exception) { status = l[5] + ": " + (e.message ?: "") }
-            finally { busy = false }
+            finally { busy = false; onBusyChanged(false) }
         }
     }
     val save = rememberLauncherForActivityResult(CreateDeviceBackup()) { uri ->
-        if (uri != null && personalTools.check()) operate { CloudBackupManager.backupToDocument(context, uri) }
+        // The authorized picker has already created its destination. Finish that accepted write.
+        if (uri != null) operate { CloudBackupManager.backupToDocument(context, uri) }
     }
-    val retained = remember(includeRecovery) { if (includeRecovery) CloudBackupManager.retainedCopies(context) else emptyList() }
+    val retained = remember { CloudBackupManager.retainedCopies(context) }
     var selectedCopy by rememberSaveable { mutableStateOf("") }
     val exportCopy = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null && selectedCopy.isNotBlank()) {
@@ -121,14 +127,14 @@ internal fun LocalBackupActions(onBack: (() -> Unit)? = null, includeRecovery: B
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (personalTools.visible) Button(
             onClick = { if (personalTools.check() && work.tryBegin()) save.launch("TarkastusPro_backup_${System.currentTimeMillis()}.zip") },
-            enabled = work.allowed && !busy, modifier = Modifier.fillMaxWidth()
+            enabled = work.allowed && !busy && !otherOperationBusy, modifier = Modifier.fillMaxWidth()
         ) { Text(l[1]) }
-        if (includeRecovery) OutlinedButton(onClick = { if (work.tryBegin()) open.launch(arrayOf("application/zip","application/octet-stream")) }, enabled = work.allowed && !busy, modifier = Modifier.fillMaxWidth()) { Text(l[2]) }
+        OutlinedButton(onClick = { if (work.tryBegin()) open.launch(arrayOf("application/zip","application/octet-stream")) }, enabled = work.allowed && !busy && !otherOperationBusy, modifier = Modifier.fillMaxWidth()) { Text(l[2]) }
         retained.forEach { copy ->
             OutlinedButton(onClick = {
                 selectedCopy = copy.name
                 exportCopy.launch("TarkastusPro_${copy.name}.zip")
-            }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+            }, enabled = !busy && !otherOperationBusy, modifier = Modifier.fillMaxWidth()) {
                 Text(l[1] + " · " + recoveryLabels(AppLanguage.selected(context))[0] + " · " +
                     java.text.DateFormat.getDateTimeInstance().format(java.util.Date(copy.lastModified())) + " · " + copy.name.takeLast(8))
             }
