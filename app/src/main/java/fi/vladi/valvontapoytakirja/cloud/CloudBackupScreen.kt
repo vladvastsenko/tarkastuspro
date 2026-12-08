@@ -26,6 +26,8 @@ import androidx.compose.ui.res.stringResource
 import fi.vladi.valvontapoytakirja.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import fi.vladi.valvontapoytakirja.LocalBackupActions
+import fi.vladi.valvontapoytakirja.personalBackupTitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -73,33 +75,6 @@ fun CloudBackupScreen(onBack: () -> Unit) {
     var status by remember { mutableStateOf(context.getString(R.string.cloud_no_backups)) }
     var restoreCompleted by remember { mutableStateOf(false) }
     var showRestoreConfirmation by remember { mutableStateOf(false) }
-    val privateTitle = when (fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context)) {
-        "ru" -> "Личные резервные копии"
-        "fi" -> "Henkilökohtaiset varmuuskopiot"
-        "sv" -> "Personliga säkerhetskopior"
-        "nb" -> "Personlige sikkerhetskopier"
-        "da" -> "Personlige sikkerhedskopier"
-        "et" -> "Isiklikud varukoopiad"
-        "lv" -> "Personīgās rezerves kopijas"
-        "lt" -> "Asmeninės atsarginės kopijos"
-        "fr" -> "Sauvegardes personnelles"
-        "es" -> "Copias personales"
-        "it" -> "Backup personali"
-        "de" -> "Persönliche Sicherungen"
-        "pl" -> "Osobiste kopie zapasowe"
-        "pt" -> "Cópias de segurança pessoais"
-        "cs" -> "Osobní zálohy"
-        "ro" -> "Copii de siguranță personale"
-        "hu" -> "Személyes biztonsági mentések"
-        "el" -> "Προσωπικά αντίγραφα ασφαλείας"
-        "sk" -> "Osobné zálohy"
-        "bg" -> "Лични резервни копия"
-        "hr" -> "Osobne sigurnosne kopije"
-        "sl" -> "Osebne varnostne kopije"
-        "uk" -> "Особисті резервні копії"
-        "is" -> "Persónuleg öryggisafrit"
-        else -> "Personal backups"
-    }
     var syncStatus by remember(uid, folderUri) { mutableStateOf("") }
     var sharedName by remember(folderUri) { mutableStateOf<String?>(null) }
     var privateName by remember(privateBackupUri) { mutableStateOf<String?>(null) }
@@ -231,7 +206,8 @@ fun CloudBackupScreen(onBack: () -> Unit) {
         )
         Text(sharedPdfOnlyHint(language), style = MaterialTheme.typography.bodySmall)
         androidx.compose.material3.HorizontalDivider()
-        Text(privateTitle, style = MaterialTheme.typography.titleLarge)
+        Text(personalBackupTitle(language), style = MaterialTheme.typography.titleLarge)
+        LocalBackupActions(includeRecovery = false)
         Text(status, style = MaterialTheme.typography.bodyMedium)
         if (privateBackupTree != null) privateName?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
         OutlinedButton(onClick = { privateBackupPicker.launch(null) }, modifier = Modifier.fillMaxWidth(), enabled = !busy) {

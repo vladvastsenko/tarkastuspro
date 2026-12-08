@@ -230,6 +230,20 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
     val allowPreviewBenefits = !isDeveloperTestAccount()
     val installTrialActive = guestTrialAvailable && trial.status.active
     val verifiedTrialActive = allowPreviewBenefits && !registrationCheckout && accountTrial.active
+
+    // The preview permits routine offline editing even in Free; that is not a Premium entitlement.
+    val personalTools = ProPersonalTools(
+        visible = proPersonalToolsAllowed(premium.active, !BuildConfig.OFFLINE_PREVIEW && premium.offlinePaid,
+            installTrialActive, verifiedTrialActive),
+        check = {
+            proPersonalToolsAllowed(
+                premium.active,
+                !BuildConfig.OFFLINE_PREVIEW && premium.canWorkOfflineNow(),
+                guestTrialAvailable && trial.activeNow(),
+                allowPreviewBenefits && !registrationCheckout && accountTrial.canWorkOfflineNow(),
+            )
+        },
+    )
     val mayWork = baseMayWork || installTrialActive || verifiedTrialActive
     LaunchedEffect(consent, network.validated) {
         if (network.validated) consent?.requestForLaunch {}
@@ -329,7 +343,10 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
             }
         }
     }
-    androidx.compose.runtime.CompositionLocalProvider(fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess provides work) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess provides work,
+        LocalProPersonalTools provides personalTools,
+    ) {
       Column(Modifier.fillMaxSize()) {
         if (!mayWork && !showPremium) OfflineWorkNotice(
             onRetry = { network.recheck(); premium.refresh() },
@@ -550,7 +567,7 @@ private fun ManagementScreen(
                 }
             }
         }
-        OutlinedButton(onClick = onLocalBackup, modifier = Modifier.fillMaxWidth()) { Text(localBackupLabels(AppLanguage.selected(context))[0]) }
+        OutlinedButton(onClick = onLocalBackup, modifier = Modifier.fillMaxWidth()) { Text(personalBackupTitle(AppLanguage.selected(context))) }
         OutlinedButton(onClick = onPremium, modifier = Modifier.fillMaxWidth()) { Text("Premium") }
         if (!guestMode) BiometricSettingsControl()
         else {
