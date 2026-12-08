@@ -6,7 +6,7 @@ import fi.vladi.tarkastuspoytakirja.SuiteProContent
 import fi.vladi.tarkastuspoytakirja.SuiteProLayout
 import fi.vladi.tarkastuspoytakirja.SuiteProMenuCard
 import fi.vladi.tarkastuspoytakirja.SuiteProSymbol
-import fi.vladi.tarkastuspoytakirja.SuiteSettingsButton
+import fi.vladi.tarkastuspoytakirja.SuiteProBrandBar
 import fi.vladi.tarkastuspoytakirja.SuiteSelector
 import fi.vladi.tarkastuspoytakirja.SuiteButton as Button
 import fi.vladi.tarkastuspoytakirja.SuiteOutlinedButton as OutlinedButton
@@ -364,6 +364,15 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
         LocalProPersonalTools provides personalTools,
     ) {
       Column(Modifier.fillMaxSize()) {
+        val atHome = !showLocalBackup && !showPremium && !showUserGuide &&
+            !(showCloudBackup && !BuildConfig.OFFLINE_PREVIEW) && !showSharedSettings &&
+            !showManagement && !showReportCollection && !showFreeReport && !showMoistureReport &&
+            !showFireReport && !showValvonta
+        if (atHome) {
+            SuiteProBrandBar(settingsLabel = stringResource(R.string.settings_sync)) { showManagement = true }
+        } else {
+            SuiteProBrandBar()
+        }
         if (!mayWork && !showPremium) OfflineWorkNotice(
             onRetry = { network.recheck(); premium.refresh() },
             onLearn = { offlinePremiumDetails = true }
@@ -452,7 +461,6 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
             onMoistureReport = { showMoistureReport = true },
             onFreeReport = { showFreeReport = true },
             onCollection = { showReportCollection = true },
-            onManagement = { showManagement = true },
             showAds = pdfAdsEnabled
         )
     }
@@ -468,7 +476,6 @@ private fun UnifiedStartScreen(
     onMoistureReport: () -> Unit,
     onFreeReport: () -> Unit,
     onCollection: () -> Unit,
-    onManagement: () -> Unit,
     showAds: Boolean
 ) {
     val language = AppLanguage.selected(LocalContext.current)
@@ -476,14 +483,6 @@ private fun UnifiedStartScreen(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(SuiteProLayout.gutter),
         verticalArrangement = Arrangement.spacedBy(SuiteProLayout.gap)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("Tarkastus Pro", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.weight(1f))
-            SuiteSettingsButton(stringResource(R.string.settings_sync), onManagement)
-        }
         Text(stringResource(R.string.choose_report), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         SuiteProMenuCard(stringResource(R.string.report_valvonta), SuiteProSymbol.Inspection, onValvonta)

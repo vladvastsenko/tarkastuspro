@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import fi.vladi.tarkastuspoytakirja.AppLanguage
+import fi.vladi.tarkastuspoytakirja.SuiteProBrandBar
 import fi.vladi.tarkastuspoytakirja.SuiteProMenuCard
 import fi.vladi.tarkastuspoytakirja.SuiteProSymbol
 import fi.vladi.tarkastuspoytakirja.SuiteProTheme
@@ -68,6 +69,27 @@ class ProSuiteCardScaleAndroidTest {
             assertTrue(AppLanguage.options[index].first, layoutResults.isNotEmpty())
             assertFalse(AppLanguage.options[index].first, layoutResults.single().hasVisualOverflow)
         }
+    }
+
+    @Test fun homeBrandAndSettingsStayReadableAtNarrowLargeTextSize() {
+        var opened = false
+        compose.setContent {
+            val current = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(current.density, fontScale = 1.5f)) {
+                SuiteProTheme {
+                    Box(Modifier.width(320.dp)) {
+                        SuiteProBrandBar(settingsLabel = "Настройки") { opened = true }
+                    }
+                }
+            }
+        }
+        val brand = compose.onNodeWithTag("suite-pro-brand").assertTextEquals("Tarkastus Pro").assertIsDisplayed()
+        val layouts = mutableListOf<TextLayoutResult>()
+        brand.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getter -> getter(layouts) }
+        assertFalse(layouts.single().hasVisualOverflow)
+        compose.onNodeWithTag("suite-management").assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp).assertHasClickAction().performClick()
+        compose.runOnIdle { assertTrue(opened) }
     }
 
     @Test fun narrowLargeTextCardCanGrowAndKeepsItsClickTarget() {

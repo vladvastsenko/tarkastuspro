@@ -213,6 +213,32 @@ fun SuiteSettingsButton(label: String, onClick: () -> Unit) = IconButton(
     onClick = onClick,
 ) { SuiteProIcon(SuiteProSymbol.Settings) }
 
+/** A light, recognisable app header; on subpages the local title and actions stay in their own toolbar. */
+@Composable
+fun SuiteProBrandBar(settingsLabel: String? = null, onSettings: (() -> Unit)? = null) {
+    val home = onSettings != null && settingsLabel != null
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .heightIn(min = if (home) SuiteProLayout.controlHeight else 32.dp)
+                .padding(horizontal = SuiteProLayout.gutter, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = "Tarkastus Pro",
+                modifier = Modifier.weight(1f).testTag("suite-pro-brand"),
+                style = if (home) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.labelMedium,
+            )
+            if (settingsLabel != null && onSettings != null) SuiteSettingsButton(settingsLabel, onSettings)
+        }
+    }
+}
+
 @Composable
 private fun SuiteProIcon(symbol: SuiteProSymbol) {
     val ink = MaterialTheme.colorScheme.primary

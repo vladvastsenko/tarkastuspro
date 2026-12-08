@@ -69,7 +69,12 @@ class ProSuiteDesignAndroidTest {
                 fun home() = compose.waitUntil(20_000) {
                     compose.onAllNodesWithTag("suite-management").fetchSemanticsNodes().isNotEmpty()
                 }
+                fun assertBrand() {
+                    compose.onNodeWithTag("suite-pro-brand").assertTextEquals("Tarkastus Pro").assertIsDisplayed()
+                    compose.onAllNodesWithText("Tarkastus Pro").assertCountEquals(1)
+                }
                 home()
+                assertBrand()
                 scenario.onActivity { activity ->
                     report = activity.getString(R.string.report_valvonta)
                     settings = activity.getString(R.string.settings_sync)
@@ -83,12 +88,15 @@ class ProSuiteDesignAndroidTest {
                 screenshot("home")
                 compose.onNodeWithTag("suite-management").performClick()
                 compose.onNodeWithText(settings).assertIsDisplayed()
+                assertBrand()
+                compose.onNodeWithTag("suite-management").assertDoesNotExist()
                 screenshot("settings")
                 scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
                 home()
                 menu.performClick()
                 compose.onNodeWithText(newReport).performScrollTo().assertHasClickAction().assertIsDisplayed().performClick()
                 compose.onNodeWithText(newReport).assertDoesNotExist()
+                assertBrand()
                 screenshot("editor")
                 scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
                 compose.waitUntil(20_000) {
