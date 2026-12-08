@@ -3,14 +3,13 @@ package fi.vladi.valvontapoytakirja
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
-import android.graphics.Bitmap
+import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import fi.vladi.tarkastuspoytakirja.AppLanguage
-import java.io.File
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -54,12 +53,13 @@ class ProSuiteDesignAndroidTest {
         check(guide.edit().putBoolean("dont_show_again", true).commit())
         fun screenshot(name: String) {
             compose.waitForIdle()
-            val picture = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-            try {
-                File(context.filesDir, "suite-pro-$name.png").outputStream().use {
-                    assertTrue(picture.compress(Bitmap.CompressFormat.PNG, 100, it))
-                }
-            } finally { picture.recycle() }
+            // AGP uninstalls the target package after tests. Save the frame as the emulator shell
+            // while this screen is visible, in a directory that survives test app cleanup.
+            val result = instrumentation.uiAutomation.executeShellCommand(
+                "screencap -p /data/local/tmp/suite-pro-$name.png && echo OK"
+            )
+            val status = ParcelFileDescriptor.AutoCloseInputStream(result).bufferedReader().use { it.readText().trim() }
+            assertEquals("Screenshot $name", "OK", status)
         }
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
