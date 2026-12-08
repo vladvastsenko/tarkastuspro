@@ -3,10 +3,14 @@ package fi.vladi.valvontapoytakirja
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.graphics.BitmapFactory
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -52,20 +56,42 @@ class ProSuiteDesignAndroidTest {
         val previousOptOut = guide.all["dont_show_again"] as? Boolean
         AppLanguage.save(context, "ru")
         check(guide.edit().putBoolean("dont_show_again", true).commit())
-        fun screenshot(name: String) {
+        fun screenshot(name: String, gestureBottomInset: Int = 0) {
             compose.waitForIdle()
-            // AGP uninstalls the target package after tests. Save the frame as the emulator shell
-            // while this screen is visible, in a directory that survives test app cleanup.
-            val result = instrumentation.uiAutomation.executeShellCommand(
-                "screencap -p /data/local/tmp/suite-pro-$name.png"
-            )
-            ParcelFileDescriptor.AutoCloseInputStream(result).use { it.readBytes() }
+            val path = "/data/local/tmp/suite-pro-$name.png"
+            fun capture() {
+                // AGP uninstalls the target package after tests; the shell file survives cleanup.
+                val result = instrumentation.uiAutomation.executeShellCommand("screencap -p $path")
+                ParcelFileDescriptor.AutoCloseInputStream(result).use { it.readBytes() }
+            }
+            if (gestureBottomInset == 0) {
+                capture()
+            } else {
+                // Android's gesture-handle luma sampling updates asynchronously after the greeting.
+                // Validate the actual captured frame, not just the requested window appearance.
+                compose.waitUntil(5_000) {
+                    capture()
+                    val pixels = instrumentation.uiAutomation.executeShellCommand("cat $path")
+                    val image = ParcelFileDescriptor.AutoCloseInputStream(pixels).use { BitmapFactory.decodeStream(it) }
+                    if (image == null) false else try {
+                        ((image.height - gestureBottomInset).coerceAtLeast(0) until image.height).any { row ->
+                            val handle = image.getPixel(image.width / 2, row)
+                            val backdrop = image.getPixel(image.width / 4, row)
+                            ColorUtils.calculateLuminance(handle) < ColorUtils.calculateLuminance(backdrop) &&
+                                ColorUtils.calculateContrast(handle, backdrop) >= 3.0
+                        }
+                    } finally {
+                        image.recycle()
+                    }
+                }
+            }
         }
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 var report = ""
                 var settings = ""
                 var newReport = ""
+                var gestureBottomInset = 0
                 fun home() = compose.waitUntil(20_000) {
                     compose.onAllNodesWithTag("suite-management").fetchSemanticsNodes().isNotEmpty()
                 }
@@ -82,10 +108,16 @@ class ProSuiteDesignAndroidTest {
                     val insets = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
                     assertTrue("Light Pro surfaces need dark status icons", insets.isAppearanceLightStatusBars)
                     assertTrue("Light Pro surfaces need dark navigation icons", insets.isAppearanceLightNavigationBars)
+                    ViewCompat.getRootWindowInsets(activity.window.decorView)?.let { rootInsets ->
+                        // On three-button navigation the tappable element occupies the bottom inset.
+                        if (rootInsets.getInsets(WindowInsetsCompat.Type.tappableElement()).bottom == 0) {
+                            gestureBottomInset = rootInsets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+                        }
+                    }
                 }
                 compose.onNodeWithTag("suite-management").assertHasClickAction().assertIsDisplayed()
                 val menu = compose.onNodeWithText(report).assertHasClickAction().performScrollTo().assertIsDisplayed()
-                screenshot("home")
+                screenshot("home", gestureBottomInset)
                 compose.onNodeWithTag("suite-management").performClick()
                 compose.onNodeWithText(settings).assertIsDisplayed()
                 assertBrand()
