@@ -137,12 +137,12 @@ fun SuiteSelector(label: String, onClick: () -> Unit, modifier: Modifier = Modif
 @Composable
 fun SuiteActionFlow(
     modifier: Modifier = Modifier,
-    content: @Composable FlowRowScope.() -> Unit,
+    content: @Composable () -> Unit,
 ) {
     FlowRow(modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(SuiteProLayout.gap),
         verticalArrangement = Arrangement.spacedBy(4.dp),
-        content = content)
+    ) { content() }
 }
 
 @Composable
