@@ -28,6 +28,7 @@ class ProSuiteDesignAndroidTest {
     @Test fun everyExistingLocaleKeepsTitlesForTheHomeMenu() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals(25, AppLanguage.supported.size)
+        val deleteWarnings = mutableSetOf<String>()
         AppLanguage.supported.forEach { locale ->
             val cfg = Configuration(context.resources.configuration).apply {
                 setLocale(java.util.Locale.forLanguageTag(locale))
@@ -43,6 +44,110 @@ class ProSuiteDesignAndroidTest {
             )
             assertTrue(locale, titles.all { it.isNotBlank() })
             assertEquals(locale, titles.size, titles.toSet().size)
+            val deleteWarning = localized.getString(fi.vladi.tarkastuspoytakirja.R.string.report_delete_confirmation)
+            assertTrue(locale, deleteWarning.isNotBlank())
+            assertTrue("Missing independent delete confirmation for $locale", deleteWarnings.add(deleteWarning))
+        }
+    }
+
+    @Test fun deletingStoredWaterproofingAndFreeformReportsRequiresExplicitConfirmation() {
+        assumeTrue(BuildConfig.OFFLINE_PREVIEW)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val language = context.getSharedPreferences("tarkastus_cloud_language", Context.MODE_PRIVATE)
+        val guide = context.getSharedPreferences("tarkastus_guide_reminder", Context.MODE_PRIVATE)
+        val previousLanguage = language.getString("ui_language", null)
+        val previousOptOut = guide.all["dont_show_again"] as? Boolean
+        val waterproofingRepository = fi.vladi.valvontapoytakirja.data.ReportRepository(context)
+        val freeformRepository = fi.vladi.tarkastuspoytakirja.data.ReportRepository(context)
+        val waterproofing = listOf(
+            fi.vladi.valvontapoytakirja.model.InspectionReport(siteAddress = "Delete waterproofing fixture"),
+            fi.vladi.valvontapoytakirja.model.InspectionReport(siteAddress = "Keep waterproofing fixture")
+        )
+        val freeform = listOf(
+            fi.vladi.tarkastuspoytakirja.model.InspectionReport(reportType = "freeform", siteAddress = "Delete freeform fixture"),
+            fi.vladi.tarkastuspoytakirja.model.InspectionReport(reportType = "freeform", siteAddress = "Keep freeform fixture")
+        )
+        val materials = listOf(
+            java.io.File(context.filesDir, "reports/${waterproofing.first().id}/photo-fixture"),
+            java.io.File(context.filesDir, "tarkastus_reports/${freeform.first().id}/photo-fixture")
+        )
+        try {
+            AppLanguage.save(context, "en")
+            check(guide.edit().putBoolean("dont_show_again", true).commit())
+            waterproofing.forEach(waterproofingRepository::save)
+            freeform.forEach(freeformRepository::save)
+            materials.forEach { it.parentFile?.mkdirs(); it.writeText("test attachment") }
+
+            fun exercise(
+                screen: String,
+                target: String,
+                neighbor: String,
+                attachment: java.io.File,
+                ids: () -> List<String>
+            ) {
+                ActivityScenario.launch(MainActivity::class.java).use {
+                    compose.waitUntil(20_000) {
+                        compose.onAllNodesWithTag("suite-management").fetchSemanticsNodes().isNotEmpty()
+                    }
+                    compose.onNodeWithText(screen).performScrollTo().assertHasClickAction().performClick()
+                    val deleteTag = "report-delete-$target"
+                    compose.waitUntil(15_000) {
+                        compose.onAllNodesWithTag(deleteTag).fetchSemanticsNodes().isNotEmpty()
+                    }
+                    val delete = compose.onNodeWithTag(deleteTag)
+                    val confirm = compose.onNodeWithTag("report-delete-confirm")
+                    val cancel = compose.onNodeWithTag("report-delete-cancel")
+                    fun assertTargetKept() {
+                        assertTrue(target in ids())
+                        assertTrue(neighbor in ids())
+                        assertTrue(attachment.isFile)
+                    }
+                    delete.performScrollTo().assertIsDisplayed().performClick()
+                    confirm.assertIsDisplayed()
+                    assertTargetKept()
+                    cancel.performClick()
+                    confirm.assertDoesNotExist()
+                    assertTargetKept()
+
+                    delete.performScrollTo().performClick()
+                    confirm.assertIsDisplayed()
+                    ParcelFileDescriptor.AutoCloseInputStream(
+                        instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_BACK")
+                    ).use { it.readBytes() }
+                    compose.waitUntil(5_000) {
+                        compose.onAllNodesWithTag("report-delete-confirm").fetchSemanticsNodes().isEmpty()
+                    }
+                    assertTargetKept()
+
+                    delete.performScrollTo().performClick()
+                    confirm.performClick()
+                    compose.waitUntil(10_000) {
+                        target !in ids() && compose.onAllNodesWithTag(deleteTag).fetchSemanticsNodes().isEmpty()
+                    }
+                    assertTrue(neighbor in ids())
+                    assertFalse(attachment.exists())
+                }
+            }
+
+            val localized = context.createConfigurationContext(Configuration(context.resources.configuration).apply {
+                setLocale(java.util.Locale.ENGLISH)
+            })
+            exercise(localized.getString(R.string.report_valvonta), waterproofing[0].id, waterproofing[1].id, materials[0]) {
+                waterproofingRepository.listReports().map { it.id }
+            }
+            exercise(fi.vladi.tarkastuspoytakirja.model.ReportTypes.title("freeform", "en"), freeform[0].id, freeform[1].id, materials[1]) {
+                freeformRepository.listReports().map { it.id }
+            }
+        } finally {
+            waterproofing.forEach { waterproofingRepository.deleteReport(it.id) }
+            freeform.forEach { freeformRepository.deleteReport(it.id) }
+            language.edit().apply {
+                if (previousLanguage == null) remove("ui_language") else putString("ui_language", previousLanguage)
+            }.commit()
+            guide.edit().apply {
+                if (previousOptOut == null) remove("dont_show_again") else putBoolean("dont_show_again", previousOptOut)
+            }.commit()
         }
     }
 

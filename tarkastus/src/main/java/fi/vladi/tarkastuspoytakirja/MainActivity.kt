@@ -502,7 +502,7 @@ private fun HomeScreen(
                             Box(Modifier.weight(1f)) {
                                 Text(stringResource(R.string.loc4_observation_count, report.observations.size), style = MaterialTheme.typography.bodySmall)
                             }
-                            if (work.allowed) DeleteReportIconButton(onClick = { onDelete(report) })
+                            if (work.allowed) ConfirmDeleteReportIconButton(report.id) { onDelete(report) }
                         }
                     }
                 }

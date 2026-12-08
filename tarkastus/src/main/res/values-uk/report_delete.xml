@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_delete_confirmation">Видалити цей звіт і його фотографії без можливості відновлення?</string>
+</resources>

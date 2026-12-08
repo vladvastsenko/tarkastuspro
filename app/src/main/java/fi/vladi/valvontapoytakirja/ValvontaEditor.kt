@@ -531,7 +531,10 @@ private fun HomeScreen(
                             Box(Modifier.weight(1f)) {
                                 Text(stringResource(R.string.loc4_photo_count, report.photos.size), style = MaterialTheme.typography.bodySmall)
                             }
-                            fi.vladi.tarkastuspoytakirja.DeleteReportIconButton(onClick = { onDelete(report) })
+                            fi.vladi.tarkastuspoytakirja.ConfirmDeleteReportIconButton(
+                                reportId = report.id,
+                                enabled = fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current.allowed
+                            ) { onDelete(report) }
                         }
                     }
                 }

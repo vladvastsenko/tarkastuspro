@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_delete_confirmation">Eliminare definitivamente questo rapporto e le sue foto?</string>
+</resources>
