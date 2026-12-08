@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -74,7 +73,6 @@ fun CloudBackupScreen(onBack: () -> Unit) {
     var status by remember { mutableStateOf(context.getString(R.string.cloud_no_backups)) }
     var restoreCompleted by remember { mutableStateOf(false) }
     var showRestoreConfirmation by remember { mutableStateOf(false) }
-    var showShareGuide by remember { mutableStateOf(false) }
     val privateTitle = when (fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context)) {
         "ru" -> "Личные резервные копии"
         "fi" -> "Henkilökohtaiset varmuuskopiot"
@@ -135,21 +133,21 @@ fun CloudBackupScreen(onBack: () -> Unit) {
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
-            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
             val granted = runCatching {
                 context.contentResolver.takePersistableUriPermission(uri, flags)
                 context.contentResolver.persistedUriPermissions.any {
-                    it.uri == uri && it.isReadPermission && it.isWritePermission
+                    it.uri == uri && it.isReadPermission
                 }
             }.getOrDefault(false)
             val directory = if (granted) androidx.documentfile.provider.DocumentFile.fromTreeUri(context, uri) else null
-            if (granted && directory?.isDirectory == true && directory.canRead() && directory.canWrite() &&
+            if (granted && directory?.isDirectory == true && directory.canRead() &&
                 !foldersOverlap(uri.toString(), privateBackupUri)) {
                 preferences.edit().putString(DRIVE_TREE_URI, uri.toString()).apply()
                 folderUri = uri.toString()
                 syncStatus = context.getString(R.string.cloud_drive_selected)
             } else {
-                syncStatus = context.getString(R.string.cloud_folder_access_denied)
+                syncStatus = sharedPdfReadError(fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context))
             }
         }
     }
@@ -181,7 +179,7 @@ fun CloudBackupScreen(onBack: () -> Unit) {
     val privateBackupTree = privateBackupUri?.takeIf { hasPrivateBackupPermission && !foldersOverlap(it, folderUri) }?.let(Uri::parse)
     val hasFolderPermission = folderUri?.let { saved ->
         context.contentResolver.persistedUriPermissions.any {
-            it.uri.toString() == saved && it.isReadPermission && it.isWritePermission
+            it.uri.toString() == saved && it.isReadPermission
         }
     } == true
     val selectedTree = folderUri?.takeIf { hasFolderPermission && !foldersOverlap(it, privateBackupUri) }?.let(Uri::parse)
@@ -224,7 +222,7 @@ fun CloudBackupScreen(onBack: () -> Unit) {
         if (busy) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { CircularProgressIndicator(); Text(stringResource(R.string.cloud_processing)) }
         if (syncStatus.isNotBlank()) Text(syncStatus, style = MaterialTheme.typography.bodyMedium)
         if (selectedTree != null) sharedName?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
-        Text(if (folderUri.isNullOrBlank()) context.getString(R.string.cloud_folder_missing) else if (!hasFolderPermission || foldersOverlap(folderUri, privateBackupUri)) context.getString(R.string.cloud_folder_access_denied) else context.getString(R.string.cloud_folder_selected),
+        Text(if (folderUri.isNullOrBlank()) context.getString(R.string.cloud_folder_missing) else if (!hasFolderPermission || foldersOverlap(folderUri, privateBackupUri)) sharedPdfReadError(language) else context.getString(R.string.cloud_folder_selected),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
         SharedPdfDriveActions(
             choose = stringResource(R.string.cloud_choose_folder), open = openPdfLabel,
@@ -232,14 +230,6 @@ fun CloudBackupScreen(onBack: () -> Unit) {
             onChoose = { folderPicker.launch(null) }, onOpen = { showPdfBrowser = true },
         )
         Text(sharedPdfOnlyHint(language), style = MaterialTheme.typography.bodySmall)
-        Text(stringResource(R.string.cloud_team_access_title), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.cloud_team_access_hint), style = MaterialTheme.typography.bodySmall)
-        OutlinedButton(
-            onClick = { showShareGuide = true },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !busy
-        ) { Text(stringResource(R.string.cloud_invite_teammate)) }
-        Text(stringResource(R.string.cloud_invite_hint), style = MaterialTheme.typography.bodySmall)
         androidx.compose.material3.HorizontalDivider()
         Text(privateTitle, style = MaterialTheme.typography.titleLarge)
         Text(status, style = MaterialTheme.typography.bodyMedium)
@@ -299,27 +289,6 @@ fun CloudBackupScreen(onBack: () -> Unit) {
         SharedPdfBrowser(selectedTree, uid, privateBackupTree, onDismiss = { showPdfBrowser = false })
     }
 
-
-    if (showShareGuide) {
-        AlertDialog(
-            onDismissRequest = { showShareGuide = false },
-            title = { Text(stringResource(R.string.cloud_share_guide_title)) },
-            text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.cloud_share_guide_steps))
-            } },
-            confirmButton = {
-                TextButton(onClick = {
-                    showShareGuide = false
-                    val driveIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://drive.google.com/drive/my-drive"))
-                    runCatching { context.startActivity(Intent.createChooser(driveIntent, null)) }
-                        .onFailure { syncStatus = context.getString(R.string.cloud_read_error, context.getString(R.string.cloud_unknown_error)); android.util.Log.w("TarkastusSync", "Cannot open Drive", it) }
-                }) { Text(stringResource(R.string.cloud_share_open_drive)) }
-            },
-            dismissButton = { TextButton(onClick = { showShareGuide = false }) {
-                Text(stringResource(R.string.cloud_cancel))
-            } }
-        )
-    }
 
     if (showRestoreConfirmation && selectedBackup != null) {
         AlertDialog(

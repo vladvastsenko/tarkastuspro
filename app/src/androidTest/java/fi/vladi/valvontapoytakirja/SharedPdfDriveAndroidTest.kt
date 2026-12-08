@@ -38,5 +38,6 @@ class SharedPdfDriveAndroidTest {
             compose.onNodeWithText(it).assertDoesNotExist()
         }
         compose.onNodeWithText(compose.activity.getString(R.string.cloud_sync_now)).assertDoesNotExist()
+        compose.onNodeWithText(compose.activity.getString(R.string.cloud_invite_teammate)).assertDoesNotExist()
     }
 }

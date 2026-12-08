@@ -89,6 +89,8 @@ private fun browserLabels(language: String): List<String> = when (language.subst
     else -> listOf("Refresh", "Unable to open the folder or PDF. Check your connection and access.")
 }
 
+internal fun sharedPdfReadError(language: String): String = browserLabels(language)[1]
+
 private val suiteLabels = mapOf(
     "en" to listOf("Shared PDFs", "Open", "Save a copy", "Share", "Copy saved"),
     "fi" to listOf("Yhteiset PDF:t", "Avaa", "Tallenna kopio", "Jaa", "Kopio tallennettu"),
