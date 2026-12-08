@@ -37,7 +37,7 @@ Fotografias|Utilize a opção de tirar fotografia ou de escolher fotografias da 
 PDF e armazenamento|Verifique idioma, dados e fotografias antes de gerar o PDF. O nome do ficheiro inclui o tipo de relatório e a identificação específica, por exemplo valvontapoytakirja_B44.pdf. Os PDFs são guardados no dispositivo, abrem em leitores comuns e podem ser partilhados através do Android. Os PDFs de trabalho sincronizados estão acessíveis aos membros da pasta partilhada.
 Modelos|Os modelos permitem reutilizar dados preparados. Verifique obra, datas, materiais, idioma e resultados antes de criar um novo relatório. Os modelos pessoais não são partilhados automaticamente.
 Pasta partilhada do Google Drive|Um colaborador cria uma pasta no Google Drive e concede acesso de leitura e edição aos colegas. Cada pessoa instala a aplicação, inicia sessão e seleciona a pasta nas definições de sincronização. Não é necessária uma aplicação administrativa separada. A gestão do acesso é feita no Google Drive.
-PDF partilhados|No ecrã do Google Drive, toque em «Publicar PDF» e escolha a pasta do cliente e da obra ou a pasta comum. De seguida, o Android abre o seletor de ficheiros, não a pasta de destino. Encontre o PDF guardado e toque no ficheiro. Aguarde a confirmação «PDF publicado». Só os PDF finais são partilhados. Guarde os restantes dados numa cópia ZIP pessoal.
+PDF partilhados|Escolha uma pasta partilhada e abra aqui os PDF. Carregue os PDF finais através da aplicação Google Drive.
 Cópias de segurança privadas|Escolha uma pasta privada separada da pasta partilhada da empresa. Crie uma cópia ZIP na secção de cópias de segurança. Para restaurar, selecione um arquivo e confirme. O restauro pode substituir dados locais; crie primeiro uma nova cópia de segurança. Não guarde cópias privadas na pasta partilhada.
 Utilização offline|Crie e edite relatórios locais sem ligação permanente à Internet. O registo, início de sessão, recuperação da palavra-passe e sincronização requerem Internet. Sincronize quando a ligação regressar.
 Eliminação de relatórios|Utilize a opção de eliminar apenas depois de confirmar que o documento já não é necessário. Eliminar um ficheiro local não implica necessariamente eliminar a cópia na nuvem. Controle o acesso dos colaboradores através do Google Drive.
@@ -59,7 +59,7 @@ Fotografie|Použijte fotoaparát nebo galerii. Ověřte vztah snímků ke stavb�
 PDF a ukládání|Před exportem ověřte jazyk, údaje a fotografie. Název souboru obsahuje typ protokolu a upřesnění stavby. PDF lze otevřít a sdílet běžnými prostředky Androidu; synchronizované pracovní PDF vidí členové sdílené složky.
 Šablony|Znovu použijte připravené údaje. Před uložením ověřte stavbu, data, materiály, jazyk a výsledek. Osobní šablony se automaticky nesdílejí.
 Sdílená složka Google Drive|Vlastník vytvoří složku a udělí kolegům právo čtení a úprav. Každý se přihlásí a vybere složku v nastavení synchronizace. Přístup spravujte v Google Drive.
-Sdílené soubory PDF|Na obrazovce Disku Google klepněte na „Publikovat PDF“ a vyberte složku zákazníka a stavby nebo společnou složku. Android otevře výběr souboru, ne cílovou složku. Najděte uložené PDF a klepněte na samotný soubor. Počkejte na potvrzení „PDF publikováno“. Sdílejí se pouze hotová PDF. Ostatní data uložte do osobní zálohy ZIP.
+Sdílené soubory PDF|Vyberte sdílenou složku a otevírejte zde PDF. Hotové soubory PDF nahrávejte v aplikaci Disk Google.
 Soukromé zálohy|Zvolte soukromou složku oddělenou od firemní. Vytvořte ZIP. Obnova může nahradit místní data; nejprve vytvořte čerstvou zálohu.
 Práce offline|Místní protokoly lze vytvářet bez trvalého připojení. Registrace, přihlášení, obnova hesla a synchronizace vyžadují internet.
 Mazání protokolů|Před smazáním ověřte, že dokument již nepotřebujete. Smazání místního souboru nemusí smazat cloudovou kopii. Přístup kolegů spravujte v Google Drive.
@@ -81,7 +81,7 @@ Fotografii|Utilizați camera sau galeria. Verificați legătura imaginilor cu ș
 PDF și stocare|Verificați limba, datele și fotografiile înainte de export. Numele fișierului include tipul raportului și identificarea șantierului. PDF-urile pot fi deschise și distribuite prin Android; membrii dosarului partajat au acces la PDF-urile de lucru sincronizate.
 Șabloane|Reutilizați datele pregătite. Verificați șantierul, datele, materialele, limba și rezultatul. Șabloanele personale nu se distribuie automat.
 Dosar partajat Google Drive|Proprietarul creează dosarul și acordă colegilor drept de citire și editare. Fiecare se autentifică și selectează dosarul din setările sincronizării. Gestionați accesul în Google Drive.
-PDF-uri partajate|Pe ecranul Google Drive, apasă „Publică PDF” și alege dosarul clientului și al șantierului sau dosarul comun. Android deschide apoi selectorul de fișiere, nu dosarul de destinație. Găsește PDF-ul salvat și apasă pe fișier. Așteaptă confirmarea „PDF publicat”. Se partajează doar PDF-urile finalizate. Păstrează restul datelor într-o copie ZIP personală.
+PDF-uri partajate|Alege un dosar partajat și deschide aici PDF-urile. Încarcă PDF-urile finalizate din aplicația Google Drive.
 Copii de siguranță private|Alegeți un dosar privat separat. Creați o copie ZIP. Restaurarea poate înlocui datele locale; creați mai întâi o copie nouă.
 Lucru offline|Rapoartele locale pot fi create fără conexiune permanentă. Înregistrarea, autentificarea, resetarea parolei și sincronizarea necesită internet.
 Ștergerea rapoartelor|Verificați că documentul nu mai este necesar înainte de ștergere. Ștergerea locală nu elimină neapărat copia din cloud. Gestionați accesul colegilor în Google Drive.
@@ -103,7 +103,7 @@ Fényképek|Használja a kamerát vagy galériát. Ellenőrizze, hogy a képek a
 PDF és tárolás|Exportálás előtt ellenőrizze a nyelvet, adatokat és képeket. A fájlnév tartalmazza a jegyzőkönyv típusát és a helyszín részletét. A PDF Androidon megnyitható és megosztható; a szinkronizált munkadokumentumok a megosztott mappa tagjai számára láthatók.
 Sablonok|Használja újra az előkészített adatokat. Ellenőrizze a helyszínt, dátumokat, anyagokat, nyelvet és eredményt. A személyes sablonok nem osztódnak meg automatikusan.
 Megosztott Google Drive-mappa|A tulajdonos létrehozza a mappát, olvasási és szerkesztési jogot ad a kollégáknak. Mindenki bejelentkezik és kiválasztja a mappát a szinkronizálási beállításokban. A hozzáférést a Google Drive-ban kezelje.
-Megosztott PDF-ek|A Google Drive képernyőn koppintson a „PDF közzététele” gombra, és válassza az ügyfél és a helyszín mappáját vagy a közös mappát. Ezután az Android a fájlválasztót nyitja meg, nem a célmappát. Keresse meg az elmentett PDF-et, és koppintson a fájlra. Várja meg a „PDF közzétéve” visszajelzést. Csak kész PDF-eket osszon meg. A többi adatot személyes ZIP-mentésben tartsa.
+Megosztott PDF-ek|Válasszon megosztott mappát, és nyissa meg itt a PDF-eket. A kész PDF-eket a Google Drive alkalmazásban töltse fel.
 Személyes mentések|Válasszon külön privát mappát. Készítsen ZIP-mentést. A visszaállítás felülírhatja a helyi adatokat; először készítsen friss mentést.
 Offline használat|Helyi jegyzőkönyvek folyamatos internet nélkül készíthetők. Regisztrációhoz, bejelentkezéshez, jelszó-visszaállításhoz és szinkronizáláshoz internet szükséges.
 Törlés|Törlés előtt győződjön meg arról, hogy a dokumentum nem szükséges. A helyi törlés nem feltétlenül törli a felhőmásolatot. A kollégák hozzáférését a Google Drive-ban kezelje.
@@ -125,7 +125,7 @@ Fotografie|Použite fotoaparát alebo galériu. Overte, že snímky patria k sta
 PDF a ukladanie|Pred exportom overte jazyk, údaje a fotografie. Názov súboru obsahuje typ protokolu a spresnenie stavby. PDF možno otvoriť a zdieľať v Androide; synchronizované pracovné PDF vidia členovia zdieľaného priečinka.
 Šablóny|Opakovane použite pripravené údaje. Overte stavbu, dátumy, materiály, jazyk a výsledok. Osobné šablóny sa automaticky nezdieľajú.
 Zdieľaný priečinok Google Drive|Vlastník vytvorí priečinok a udelí kolegom právo čítať a upravovať. Každý sa prihlási a vyberie priečinok v nastaveniach synchronizácie. Prístup spravujte v Google Drive.
-Κοινόχρηστα PDF|Na obrazovke Disku Google ťuknite na „Publikovať PDF“ a vyberte priečinok zákazníka a stavby alebo spoločný priečinok. Android potom otvorí výber súboru, nie cieľový priečinok. Nájdite uložené PDF a ťuknite naň. Počkajte na potvrdenie „PDF publikované“. Zdieľajú sa iba hotové PDF. Ostatné údaje uchovajte v osobnej zálohe ZIP.
+Κοινόχρηστα PDF|Vyberte zdieľaný priečinok a otvárajte tu PDF. Hotové PDF nahrávajte v aplikácii Disk Google.
 Súkromné zálohy|Vyberte samostatný súkromný priečinok. Vytvorte ZIP. Obnovenie môže nahradiť miestne údaje; najprv vytvorte novú zálohu.
 Práca offline|Miestne protokoly možno vytvárať bez trvalého pripojenia. Registrácia, prihlásenie, obnovenie hesla a synchronizácia vyžadujú internet.
 Odstraňovanie|Pred odstránením overte, že dokument už nepotrebujete. Odstránenie miestneho súboru nemusí odstrániť cloudovú kópiu. Prístup kolegov spravujte v Google Drive.
@@ -147,7 +147,7 @@ internal val pendingGreekUserGuide="""Έλεγχος στεγάνωσης|Επι
 PDF και αποθήκευση|Ελέγξτε γλώσσα, στοιχεία και φωτογραφίες πριν από την εξαγωγή. Το όνομα αρχείου περιλαμβάνει τον τύπο έκθεσης και το στοιχείο έργου. Τα PDF ανοίγουν και κοινοποιούνται μέσω Android. Τα συγχρονισμένα PDF είναι ορατά στα μέλη του κοινού φακέλου.
 Πρότυπα|Χρησιμοποιήστε ξανά τα προετοιμασμένα στοιχεία. Ελέγξτε έργο, ημερομηνίες, υλικά, γλώσσα και αποτέλεσμα. Τα προσωπικά πρότυπα δεν κοινοποιούνται αυτόματα.
 Κοινός φάκελος Google Drive|Ο κάτοχος δημιουργεί φάκελο και δίνει δικαιώματα ανάγνωσης και επεξεργασίας στους συναδέλφους. Κάθε χρήστης συνδέεται και επιλέγει τον φάκελο στις ρυθμίσεις συγχρονισμού. Διαχειριστείτε την πρόσβαση στο Google Drive.
-Zdieľané súbory PDF|Στην οθόνη Google Drive πατήστε «Δημοσίευση PDF» και επιλέξτε τον φάκελο πελάτη και έργου ή τον κοινό φάκελο. Το Android ανοίγει έπειτα την επιλογή αρχείων, όχι τον φάκελο προορισμού. Βρείτε το αποθηκευμένο PDF και πατήστε το αρχείο. Περιμένετε την επιβεβαίωση «Το PDF δημοσιεύτηκε». Κοινοποιούνται μόνο τελικά PDF. Κρατήστε τα άλλα δεδομένα σε προσωπικό αντίγραφο ZIP.
+Zdieľané súbory PDF|Επιλέξτε κοινόχρηστο φάκελο και ανοίξτε εδώ τα PDF. Ανεβάστε τα τελικά PDF από την εφαρμογή Google Drive.
 Ιδιωτικά αντίγραφα ασφαλείας|Επιλέξτε ξεχωριστό ιδιωτικό φάκελο. Δημιουργήστε ZIP. Η επαναφορά μπορεί να αντικαταστήσει τα τοπικά δεδομένα· δημιουργήστε πρώτα νέο αντίγραφο.
 Χρήση εκτός σύνδεσης|Οι τοπικές εκθέσεις δημιουργούνται χωρίς συνεχή σύνδεση. Εγγραφή, σύνδεση, επαναφορά κωδικού και συγχρονισμός χρειάζονται διαδίκτυο.
 Διαγραφή εκθέσεων|Βεβαιωθείτε ότι δεν χρειάζεστε το έγγραφο πριν το διαγράψετε. Η τοπική διαγραφή δεν διαγράφει απαραίτητα το αντίγραφο cloud. Διαχειριστείτε την πρόσβαση συναδέλφων στο Google Drive.
@@ -169,7 +169,7 @@ internal val pendingBulgarianUserGuide="""Проверка на хидроизо
 PDF и съхранение|Проверете езика, данните и снимките преди експортиране. Името на файла съдържа вида на протокола и уточнение на обекта. PDF файловете се отварят и споделят чрез Android. Синхронизираните работни PDF файлове са достъпни за членовете на споделената папка.
 Шаблони|Използвайте отново подготвените данни. Проверете обекта, датите, материалите, езика и резултата. Личните шаблони не се споделят автоматично.
 Споделена папка Google Drive|Собственикът създава папка и предоставя права за четене и редактиране на колегите. Всеки влиза и избира папката в настройките за синхронизиране. Управлявайте достъпа в Google Drive.
-Споделени PDF файлове|На екрана Google Drive натиснете „Публикувай PDF“ и изберете папка на клиента и обекта или общата папка. След това Android отваря прозорец за избор на файл, не целевата папка. Намерете запазения PDF и натиснете файла. Изчакайте потвърждението „PDF е публикуван“. Споделят се само готови PDF файлове. Пазете останалите данни в лично ZIP копие.
+Споделени PDF файлове|Изберете споделена папка и отваряйте PDF файловете тук. Качвайте готовите PDF файлове в приложението Google Drive.
 Лични резервни копия|Изберете отделна лична папка. Създайте ZIP архив. Възстановяването може да замени локалните данни; първо създайте ново копие.
 Работа офлайн|Локалните протоколи се създават без постоянна връзка. Регистрацията, входът, възстановяването на паролата и синхронизирането изискват интернет.
 Изтриване на протоколи|Преди изтриване проверете дали документът вече не е необходим. Локалното изтриване не премахва непременно облачното копие. Управлявайте достъпа на колегите в Google Drive.
@@ -191,7 +191,7 @@ Fotografije|Koristite kameru ili galeriju. Provjerite odgovaraju li slike gradil
 PDF i pohrana|Provjerite jezik, podatke i fotografije prije izvoza. Naziv datoteke sadrži vrstu izvještaja i oznaku gradilišta. PDF-ove možete otvoriti i dijeliti putem Androida. Sinkronizirani radni PDF-ovi dostupni su članovima zajedničke mape.
 Predlošci|Ponovno upotrijebite pripremljene podatke. Provjerite gradilište, datume, materijale, jezik i rezultat. Osobni predlošci ne dijele se automatski.
 Zajednička mapa Google Drive|Vlasnik izrađuje mapu i dodjeljuje kolegama prava čitanja i uređivanja. Svaki se prijavljuje i odabire mapu u postavkama sinkronizacije. Upravljajte pristupom u Google Driveu.
-Dijeljeni PDF-ovi|Na zaslonu Google diska dodirnite „Objavi PDF” i odaberite mapu naručitelja i gradilišta ili zajedničku mapu. Android zatim otvara odabir datoteke, ne odredišnu mapu. Pronađite spremljeni PDF i dodirnite datoteku. Pričekajte potvrdu „PDF objavljen”. Dijele se samo gotovi PDF-ovi. Ostale podatke čuvajte u osobnoj ZIP sigurnosnoj kopiji.
+Dijeljeni PDF-ovi|Odaberite dijeljenu mapu i ovdje otvarajte PDF-ove. Dovršene PDF-ove prenesite u aplikaciji Google disk.
 Privatne sigurnosne kopije|Odaberite zasebnu privatnu mapu. Izradite ZIP. Vraćanje može zamijeniti lokalne podatke; prvo izradite novu kopiju.
 Rad izvan mreže|Lokalne izvještaje možete izrađivati bez stalne veze. Registracija, prijava, obnova lozinke i sinkronizacija zahtijevaju internet.
 Brisanje izvještaja|Prije brisanja provjerite da dokument više nije potreban. Lokalno brisanje ne briše nužno kopiju u oblaku. Upravljajte pristupom kolega u Google Driveu.
@@ -213,7 +213,7 @@ Fotografije|Uporabite kamero ali galerijo. Preverite, ali slike ustrezajo gradbi
 PDF in shranjevanje|Pred izvozom preverite jezik, podatke in fotografije. Ime datoteke vsebuje vrsto poročila in oznako gradbišča. PDF-je odprete in delite prek Androida. Sinhronizirani delovni PDF-ji so dostopni članom skupne mape.
 Predloge|Ponovno uporabite pripravljene podatke. Preverite gradbišče, datume, materiale, jezik in rezultat. Osebne predloge se ne delijo samodejno.
 Skupna mapa Google Drive|Lastnik ustvari mapo in sodelavcem dodeli pravice branja in urejanja. Vsak se prijavi in izbere mapo v nastavitvah sinhronizacije. Dostop upravljajte v storitvi Google Drive.
-PDF-ji v skupni rabi|Na zaslonu Google Drive tapnite »Objavi PDF« in izberite mapo naročnika in gradbišča ali skupno mapo. Android odpre izbirnik datotek, ne ciljne mape. Poiščite shranjeni PDF in tapnite datoteko. Počakajte na potrditev »PDF objavljen«. Delijo se samo končni dokumenti PDF. Druge podatke hranite v osebni varnostni kopiji ZIP.
+PDF-ji v skupni rabi|Izberite mapo v skupni rabi in tukaj odpirajte PDF-je. Končne PDF-je naložite v aplikaciji Google Drive.
 Zasebne varnostne kopije|Izberite ločeno zasebno mapo. Ustvarite ZIP. Obnovitev lahko nadomesti lokalne podatke; najprej ustvarite novo kopijo.
 Delo brez povezave|Lokalna poročila lahko ustvarjate brez stalne povezave. Registracija, prijava, obnovitev gesla in sinhronizacija zahtevajo internet.
 Brisanje poročil|Pred brisanjem preverite, da dokumenta ne potrebujete več. Lokalno brisanje ne izbriše nujno kopije v oblaku. Dostop sodelavcev upravljajte v storitvi Google Drive.
@@ -235,7 +235,7 @@ internal val pendingUkrainianUserGuide="""Контроль гідроізоля�
 PDF і зберігання|Перед експортом перевірте мову, дані й фотографії. Назва файлу містить тип звіту та уточнення об’єкта. PDF можна відкривати й поширювати через Android. Синхронізовані робочі PDF доступні учасникам спільної папки.
 Шаблони|Повторно використовуйте підготовлені дані. Перевірте об’єкт, дати, матеріали, мову й результат. Особисті шаблони не поширюються автоматично.
 Спільна папка Google Drive|Власник створює папку й надає колегам права читання та редагування. Кожен входить і вибирає папку в налаштуваннях синхронізації. Керуйте доступом у Google Drive.
-Спільні PDF|На екрані Google Drive натисніть «Опублікувати PDF» і виберіть папку клієнта й об’єкта або спільну папку. Далі Android відкриє вікно вибору файлу, а не папку призначення. Знайдіть збережений PDF і натисніть на сам файл. Дочекайтеся повідомлення «PDF опубліковано». Поширюються лише готові PDF. Інші дані зберігайте в особистій копії ZIP.
+Спільні PDF|Виберіть спільну папку й відкривайте PDF тут. Завантажуйте готові PDF через застосунок Google Drive.
 Особисті резервні копії|Виберіть окрему приватну папку. Створіть ZIP. Відновлення може замінити локальні дані; спочатку створіть нову копію.
 Робота офлайн|Локальні звіти можна створювати без постійного з’єднання. Реєстрація, вхід, відновлення пароля й синхронізація потребують інтернету.
 Видалення звітів|Перед видаленням перевірте, чи документ більше не потрібен. Локальне видалення не обов’язково видаляє хмарну копію. Керуйте доступом колег у Google Drive.
@@ -257,7 +257,7 @@ Ljósmyndir|Notaðu myndavél eða myndasafn. Gakktu úr skugga um að myndir ei
 PDF og geymsla|Athugaðu tungumál, gögn og myndir fyrir útflutning. Skráarheitið inniheldur tegund skýrslu og auðkenni verkstaðar. PDF má opna og deila í Android. Samstillt vinnuskjöl eru aðgengileg meðlimum sameiginlegu möppunnar.
 Sniðmát|Endurnýttu undirbúin gögn. Athugaðu verkstað, dagsetningar, efni, tungumál og niðurstöðu. Persónulegum sniðmátum er ekki deilt sjálfkrafa.
 Sameiginleg Google Drive-mappa|Eigandi býr til möppu og veitir samstarfsfólki les- og ritheimildir. Hver skráir sig inn og velur möppuna í samstillingarstillingum. Stjórnaðu aðgangi í Google Drive.
-Sameiginleg PDF-skjöl|Á Google Drive skjánum skaltu ýta á „Birta PDF“ og velja möppu viðskiptavinar og verkstaðar eða sameiginlegu möppuna. Android opnar síðan skráaval, ekki áfangamöppuna. Finndu vistaða PDF-skrána og ýttu á hana. Bíddu eftir staðfestingu „PDF birt“. Aðeins fullbúnum PDF-skjölum er deilt. Geymdu önnur gögn í persónulegu ZIP-afriti.
+Sameiginleg PDF-skjöl|Veldu samnýtta möppu og opnaðu PDF-skjöl hér. Hladdu fullbúnum PDF-skjölum upp í Google Drive appinu.
 Persónuleg öryggisafrit|Veldu sérstaka einkamöppu. Búðu til ZIP-afrit. Endurheimt getur komið í stað staðbundinna gagna; búðu fyrst til nýtt afrit.
 Notkun án nets|Staðbundnar skýrslur má búa til án stöðugrar nettengingar. Nýskráning, innskráning, endurstilling lykilorðs og samstilling þurfa internet.
 Eyðing skýrslna|Gakktu úr skugga um að skjalið sé ekki lengur nauðsynlegt áður en þú eyðir því. Staðbundin eyðing eyðir ekki endilega skýjaafritinu. Stjórnaðu aðgangi samstarfsfólks í Google Drive.

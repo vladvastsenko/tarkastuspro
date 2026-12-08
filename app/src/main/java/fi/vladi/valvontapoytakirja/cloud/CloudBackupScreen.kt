@@ -21,7 +21,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -216,7 +215,6 @@ fun CloudBackupScreen(onBack: () -> Unit) {
     val language = fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context)
     val wording = sharedPdfWording(language)
     var showPdfBrowser by remember(folderUri) { mutableStateOf(false) }
-    var showPdfPublisher by rememberSaveable(uid, folderUri) { mutableStateOf(false) }
     val selectedBackup = backups.firstOrNull { it.uri.toString() == selectedBackupUri }?.takeIf { privateBackupTree != null }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -228,13 +226,11 @@ fun CloudBackupScreen(onBack: () -> Unit) {
         if (selectedTree != null) sharedName?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
         Text(if (folderUri.isNullOrBlank()) context.getString(R.string.cloud_folder_missing) else if (!hasFolderPermission || foldersOverlap(folderUri, privateBackupUri)) context.getString(R.string.cloud_folder_access_denied) else context.getString(R.string.cloud_folder_selected),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-        OutlinedButton(onClick = { folderPicker.launch(null) }, modifier = Modifier.fillMaxWidth(), enabled = !busy) {
-            Text(stringResource(R.string.cloud_choose_folder))
-        }
-        if (selectedTree != null) {
-            SharedPdfDriveActions(openPdfLabel, wording[1], !busy,
-                onOpen = { showPdfBrowser = true }, onPublish = { showPdfPublisher = true })
-        }
+        SharedPdfDriveActions(
+            choose = stringResource(R.string.cloud_choose_folder), open = openPdfLabel,
+            folderSelected = selectedTree != null, enabled = !busy,
+            onChoose = { folderPicker.launch(null) }, onOpen = { showPdfBrowser = true },
+        )
         Text(sharedPdfOnlyHint(language), style = MaterialTheme.typography.bodySmall)
         Text(stringResource(R.string.cloud_team_access_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.cloud_team_access_hint), style = MaterialTheme.typography.bodySmall)
@@ -303,20 +299,6 @@ fun CloudBackupScreen(onBack: () -> Unit) {
         SharedPdfBrowser(selectedTree, uid, privateBackupTree, onDismiss = { showPdfBrowser = false })
     }
 
-    if (showPdfPublisher && selectedTree != null) {
-        var destinations by remember(uid) { mutableStateOf<List<String>>(emptyList()) }
-        LaunchedEffect(uid) {
-            destinations = withContext(Dispatchers.IO) {
-                val repository = fi.vladi.valvontapoytakirja.data.ReportRepository(context)
-                val customers = repository.listCustomers().associate { it.id to it.name }
-                repository.listSites().mapNotNull { site ->
-                    suitePdfObjectFolder(customers[site.customerId], site.name)
-                }.distinct().sorted()
-            }
-        }
-        PublishSharedPdfDialog(selectedTree, uid, destinations,
-            onDismiss = { showPdfPublisher = false }, onResult = { syncStatus = it })
-    }
 
     if (showShareGuide) {
         AlertDialog(
@@ -384,7 +366,12 @@ private fun formatBackupSize(bytes: Long): String = when {
 }
 
 @Composable
-internal fun SharedPdfDriveActions(open: String, publish: String, enabled: Boolean, onOpen: () -> Unit, onPublish: () -> Unit) {
-    OutlinedButton(onClick = onOpen, modifier = Modifier.fillMaxWidth(), enabled = enabled) { Text(open) }
-    Button(onClick = onPublish, modifier = Modifier.fillMaxWidth(), enabled = enabled) { Text(publish) }
+internal fun SharedPdfDriveActions(
+    choose: String, open: String, folderSelected: Boolean, enabled: Boolean,
+    onChoose: () -> Unit, onOpen: () -> Unit,
+) {
+    OutlinedButton(onClick = onChoose, modifier = Modifier.fillMaxWidth(), enabled = enabled) { Text(choose) }
+    if (folderSelected) {
+        OutlinedButton(onClick = onOpen, modifier = Modifier.fillMaxWidth(), enabled = enabled) { Text(open) }
+    }
 }
