@@ -44,9 +44,56 @@ internal fun localBackupLabels(language: String): List<String> = when(language) 
     "is" -> listOf("Staðbundið öryggisafrit", "Vista ZIP", "Endurheimta ZIP", "Skipta út núverandi gögnum forritsins?", "Lokið", "Aðgerð mistókst")
     else -> listOf("Local backup", "Save ZIP", "Restore ZIP", "Replace current app data?", "Completed", "Operation failed")
 }
+internal fun personalBackupTitle(language: String): String = when (language) {
+    "ru" -> "Личные резервные копии"
+    "fi" -> "Henkilökohtaiset varmuuskopiot"
+    "sv" -> "Personliga säkerhetskopior"
+    "nb" -> "Personlige sikkerhetskopier"
+    "da" -> "Personlige sikkerhedskopier"
+    "et" -> "Isiklikud varukoopiad"
+    "lv" -> "Personīgās rezerves kopijas"
+    "lt" -> "Asmeninės atsarginės kopijos"
+    "fr" -> "Sauvegardes personnelles"
+    "es" -> "Copias personales"
+    "it" -> "Backup personali"
+    "de" -> "Persönliche Sicherungen"
+    "pl" -> "Osobiste kopie zapasowe"
+    "pt" -> "Cópias de segurança pessoais"
+    "cs" -> "Osobní zálohy"
+    "ro" -> "Copii de siguranță personale"
+    "hu" -> "Személyes biztonsági mentések"
+    "el" -> "Προσωπικά αντίγραφα ασφαλείας"
+    "sk" -> "Osobné zálohy"
+    "bg" -> "Лични резервни копия"
+    "hr" -> "Osobne sigurnosne kopije"
+    "sl" -> "Osebne varnostne kopije"
+    "uk" -> "Особисті резервні копії"
+    "is" -> "Persónuleg öryggisafrit"
+    else -> "Personal backups"
+}
+
 @Composable
 internal fun LocalBackupScreen(onBack: () -> Unit) {
+    val language = AppLanguage.selected(LocalContext.current)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(personalBackupTitle(language), style = MaterialTheme.typography.headlineMedium)
+        LocalBackupActions(onBack = onBack)
+    }
+}
+
+private class CreateDeviceBackup : ActivityResultContracts.CreateDocument("application/zip") {
+    override fun createIntent(context: android.content.Context, input: String): android.content.Intent =
+        super.createIntent(context, input).putExtra(android.content.Intent.EXTRA_LOCAL_ONLY, true)
+}
+
+@Composable
+internal fun LocalBackupActions(
+    onBack: (() -> Unit)? = null,
+    otherOperationBusy: Boolean = false,
+    onBusyChanged: (Boolean) -> Unit = {},
+) {
     val context = LocalContext.current
+    val personalTools = LocalProPersonalTools.current
     val work = fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current
     val l = localBackupLabels(AppLanguage.selected(context))
     val scope = rememberCoroutineScope()
@@ -55,14 +102,16 @@ internal fun LocalBackupScreen(onBack: () -> Unit) {
     var restore by remember { mutableStateOf<Uri?>(null) }
     fun operate(reload: Boolean = false, action: () -> Unit) {
         busy = true
+        onBusyChanged(true)
         scope.launch {
             try { withContext(Dispatchers.IO) { action() }; status = l[4]; if (reload) (context as? android.app.Activity)?.recreate() }
             catch (e: CancellationException) { throw e }
             catch (e: Exception) { status = l[5] + ": " + (e.message ?: "") }
-            finally { busy = false }
+            finally { busy = false; onBusyChanged(false) }
         }
     }
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+    val save = rememberLauncherForActivityResult(CreateDeviceBackup()) { uri ->
+        // The authorized picker has already created its destination. Finish that accepted write.
         if (uri != null) operate { CloudBackupManager.backupToDocument(context, uri) }
     }
     val retained = remember { CloudBackupManager.retainedCopies(context) }
@@ -74,23 +123,25 @@ internal fun LocalBackupScreen(onBack: () -> Unit) {
         }
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> restore = uri }
-    BackHandler { if (!busy) onBack() }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(l[0], style = MaterialTheme.typography.headlineMedium)
-        Button(onClick = { if (work.tryBegin()) save.launch("TarkastusPro_backup_${System.currentTimeMillis()}.zip") }, enabled = work.allowed && !busy, modifier = Modifier.fillMaxWidth()) { Text(l[1]) }
-        OutlinedButton(onClick = { if (work.tryBegin()) open.launch(arrayOf("application/zip","application/octet-stream")) }, enabled = work.allowed && !busy, modifier = Modifier.fillMaxWidth()) { Text(l[2]) }
+    if (onBack != null) BackHandler { if (!busy) onBack() }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (personalTools.visible) Button(
+            onClick = { if (personalTools.check() && work.tryBegin()) save.launch("TarkastusPro_backup_${System.currentTimeMillis()}.zip") },
+            enabled = work.allowed && !busy && !otherOperationBusy, modifier = Modifier.fillMaxWidth()
+        ) { Text(l[1]) }
+        OutlinedButton(onClick = { if (work.tryBegin()) open.launch(arrayOf("application/zip","application/octet-stream")) }, enabled = work.allowed && !busy && !otherOperationBusy, modifier = Modifier.fillMaxWidth()) { Text(l[2]) }
         retained.forEach { copy ->
             OutlinedButton(onClick = {
                 selectedCopy = copy.name
                 exportCopy.launch("TarkastusPro_${copy.name}.zip")
-            }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+            }, enabled = !busy && !otherOperationBusy, modifier = Modifier.fillMaxWidth()) {
                 Text(l[1] + " · " + recoveryLabels(AppLanguage.selected(context))[0] + " · " +
                     java.text.DateFormat.getDateTimeInstance().format(java.util.Date(copy.lastModified())) + " · " + copy.name.takeLast(8))
             }
         }
         if (busy) CircularProgressIndicator()
-        Text(status)
-        OutlinedButton(onClick = onBack, enabled = !busy) { Text(stringResource(R.string.back)) }
+        if (status.isNotBlank()) Text(status)
+        if (onBack != null) OutlinedButton(onClick = onBack, enabled = !busy) { Text(stringResource(R.string.back)) }
     }
     restore?.let { uri ->
         AlertDialog(onDismissRequest = { restore = null }, text = { Text(l[3]) },

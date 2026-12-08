@@ -230,6 +230,20 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
     val allowPreviewBenefits = !isDeveloperTestAccount()
     val installTrialActive = guestTrialAvailable && trial.status.active
     val verifiedTrialActive = allowPreviewBenefits && !registrationCheckout && accountTrial.active
+
+    // The preview permits routine offline editing even in Free; that is not a Premium entitlement.
+    val personalTools = ProPersonalTools(
+        visible = proPersonalToolsAllowed(premium.active, !BuildConfig.OFFLINE_PREVIEW && premium.offlinePaid,
+            installTrialActive, verifiedTrialActive),
+        check = {
+            proPersonalToolsAllowed(
+                premium.active,
+                !BuildConfig.OFFLINE_PREVIEW && premium.canWorkOfflineNow(),
+                guestTrialAvailable && trial.activeNow(),
+                allowPreviewBenefits && !registrationCheckout && accountTrial.canWorkOfflineNow(),
+            )
+        },
+    )
     val mayWork = baseMayWork || installTrialActive || verifiedTrialActive
     LaunchedEffect(consent, network.validated) {
         if (network.validated) consent?.requestForLaunch {}
@@ -289,6 +303,8 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
     var showSharedSettings by rememberSaveable { mutableStateOf(false) }
     var showManagement by rememberSaveable { mutableStateOf(false) }
     var showCloudBackup by rememberSaveable { mutableStateOf(false) }
+    var showPersonalDriveBackup by rememberSaveable { mutableStateOf(false) }
+    val hasDrivePremium = premium.active || (allowPreviewBenefits && network.validated && accountTrial.canUseCloud)
     var showUserGuide by rememberSaveable { mutableStateOf(false) }
 
     androidx.activity.compose.BackHandler(enabled = (showLocalBackup || showPremium || showUserGuide || showCloudBackup || showSharedSettings || showManagement)) {
@@ -329,7 +345,10 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
             }
         }
     }
-    androidx.compose.runtime.CompositionLocalProvider(fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess provides work) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess provides work,
+        LocalProPersonalTools provides personalTools,
+    ) {
       Column(Modifier.fillMaxSize()) {
         if (!mayWork && !showPremium) OfflineWorkNotice(
             onRetry = { network.recheck(); premium.refresh() },
@@ -351,7 +370,9 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
         }
     } else if (showCloudBackup && !BuildConfig.OFFLINE_PREVIEW) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.weight(1f)) { CloudBackupScreen(onBack = { showCloudBackup = false }) }
+            Box(modifier = Modifier.weight(1f)) {
+                CloudBackupScreen(personalBackups = showPersonalDriveBackup, onBack = { showCloudBackup = false })
+            }
             if ((pdfAdsEnabled)) CloudAdMobBanner()
         }
     } else if (showSharedSettings) {
@@ -364,11 +385,20 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
                 showSharedSettings = true
             },
             onCloudBackup = {
-                if (premium.active || (allowPreviewBenefits && network.validated && accountTrial.canUseCloud)) showCloudBackup = true
-                else showPremium = true
+                if (hasDrivePremium) {
+                    showPersonalDriveBackup = false
+                    showCloudBackup = true
+                } else showPremium = true
             },
             onPremium = { showPremium = true },
-            onLocalBackup = { showLocalBackup = true },
+            onLocalBackup = {
+                if (!BuildConfig.OFFLINE_PREVIEW && network.validated && hasDrivePremium &&
+                    com.google.firebase.auth.FirebaseAuth.getInstance().currentUser != null
+                ) {
+                    showPersonalDriveBackup = true
+                    showCloudBackup = true
+                } else showLocalBackup = true
+            },
             onUserGuide = { showUserGuide = true },
             onBack = { showManagement = false },
             onSignOut = onSignOut,
@@ -550,7 +580,7 @@ private fun ManagementScreen(
                 }
             }
         }
-        OutlinedButton(onClick = onLocalBackup, modifier = Modifier.fillMaxWidth()) { Text(localBackupLabels(AppLanguage.selected(context))[0]) }
+        OutlinedButton(onClick = onLocalBackup, modifier = Modifier.fillMaxWidth()) { Text(personalBackupTitle(AppLanguage.selected(context))) }
         OutlinedButton(onClick = onPremium, modifier = Modifier.fillMaxWidth()) { Text("Premium") }
         if (!guestMode) BiometricSettingsControl()
         else {

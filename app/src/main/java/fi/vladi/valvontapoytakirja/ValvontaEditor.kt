@@ -54,6 +54,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -552,6 +553,9 @@ private fun EditorScreen(
     onPreview: () -> Unit,
     onDeletePhoto: (String) -> Unit
 ) {
+    val personalTools = LocalProPersonalTools.current
+    var manualMaterials by rememberSaveable(report.id) { mutableStateOf(false) }
+    val catalogEnabled = personalTools.visible && !manualMaterials
     var customerMenuExpanded by remember(report.id) { mutableStateOf(false) }
     var siteMenuExpanded by remember(report.id) { mutableStateOf(false) }
     val selectedCustomer = customers.firstOrNull { it.id == report.customerId }
@@ -570,8 +574,8 @@ private fun EditorScreen(
         CountryReportProfile(report.countryProfile)
         // Do not erase manually documented products when a country is changed to Finland.
         val knownFamily=report.materials.filter{isWaterproofingFamilyCategory(it.category) && it.productName.isNotBlank()}
-        val canUseCatalog=knownFamily.map{it.manufacturer}.distinct().size<=1 && knownFamily.all{item->MaterialCatalog.productsFor(item.category,item.manufacturer).any{it.name==item.productName}}
-        val finnishCatalog=permitsFinnishProductCatalog(report.countryProfile) && (report.countryProfile==null || canUseCatalog)
+        val canUseCatalog=catalogEnabled && knownFamily.map{it.manufacturer}.distinct().size<=1 && knownFamily.all{item->MaterialCatalog.productsFor(item.category,item.manufacturer).any{it.name==item.productName}}
+        val finnishCatalog=permitsFinnishProductCatalog(report.countryProfile) && canUseCatalog
         if (inspectors.size > 1) {
             var inspectorMenuExpanded by remember(report.id) { mutableStateOf(false) }
             Text(stringResource(R.string.report_inspector_title), fontWeight = FontWeight.SemiBold)
@@ -751,6 +755,11 @@ private fun EditorScreen(
         Field(stringResource(R.string.loc2_substrate_moisture), report.substrateMoisturePercent) { onChange(report.copy(substrateMoisturePercent = it)) }
 
         SectionTitle(stringResource(R.string.loc_materials))
+        if (personalTools.visible && (permitsFinnishProductCatalog(report.countryProfile) || hasLocalWetCatalog(report.countryProfile))) {
+            OutlinedButton(onClick = { if (personalTools.check()) manualMaterials = !manualMaterials }) {
+                Text(stringResource(if (manualMaterials) R.string.ui_choose_product else R.string.loc4_other_product))
+            }
+        }
         if(finnishCatalog)Text(stringResource(R.string.loc4_family_hint))
         val knownFamilyManufacturers = if(finnishCatalog)MaterialCatalog.manufacturersFor("vedeneriste")else emptyList()
         val familyManufacturer = report.materials.firstOrNull {
@@ -859,7 +868,8 @@ private fun EditorScreen(
                 familyManufacturer = familyManufacturer,
                 isFamilyAnchor = index == familyAnchorIndex,
                 useCatalog=finnishCatalog,
-                localOptions=localWetOptions(report.countryProfile,report.materials,material),
+                localOptions=if(catalogEnabled)localWetOptions(report.countryProfile,report.materials,material) else emptyList(),
+                canSelectCatalog=personalTools.check,
                 localManufacturer={name->localWetProductManufacturer(report.countryProfile,name)},
                 localSource={name->localWetSourceForEntry(report.countryProfile,report.materials,material,name)},
                 localEvidence=localWetMembraneEvidence(report.countryProfile,report.materials,material),
@@ -942,14 +952,14 @@ private fun EditorScreen(
             if(evidence.isNotEmpty()){
                 Text(membrane.productName+" · "+localizedMaterialValue(membrane.surface),fontWeight=FontWeight.SemiBold)
                 evidence.filter{it.notes.isNotEmpty()}.forEach{CountryEvidenceCard(it,technicalLanguage)}
-                localWetReferenceValues(report,membrane)?.let{spec->
+                localWetReferenceValues(report,membrane)?.takeIf{catalogEnabled}?.let{spec->
                     OutlinedButton(onClick={pendingLocalSpec=spec},modifier=Modifier.fillMaxWidth()){
                         Text(moistureLabels(technicalLanguage).getValue("applyReference")+" · "+spec.minimumMm+" mm"+if(spec.consumption.isBlank())"" else " · "+spec.consumption)
                     }
                 }
             }
         }
-        pendingLocalSpec?.let{spec->
+        pendingLocalSpec?.takeIf{catalogEnabled}?.let{spec->
             val words=countryWords(technicalLanguage)
             AlertDialog(onDismissRequest={pendingLocalSpec=null},
                 title={Text(moistureLabels(technicalLanguage).getValue("applyReference"))},
@@ -961,7 +971,7 @@ private fun EditorScreen(
                         CountryEvidenceCard(spec.reference,technicalLanguage)
                     }
                 },
-                confirmButton={TextButton(onClick={pendingLocalSpec=null;onChange(applyLocalWetReferenceValues(report,spec))}){Text(words[7])}},
+                confirmButton={TextButton(onClick={pendingLocalSpec=null;if(personalTools.check())onChange(applyLocalWetReferenceValues(report,spec))}){Text(words[7])}},
                 dismissButton={TextButton(onClick={pendingLocalSpec=null}){Text(words[8])}})
         }
         if (report.waterproofingSpecSource.isNotBlank()) {
@@ -1171,11 +1181,12 @@ private fun localizedMaterialValue(value: String): String {
 }
 
 @Composable
-private fun MaterialCard(
+internal fun MaterialCard(
     material: MaterialEntry,
     familyManufacturer: String,
     isFamilyAnchor: Boolean,
-    useCatalog:Boolean=true,
+    useCatalog:Boolean,
+    canSelectCatalog: () -> Boolean,
     localOptions:List<String> = emptyList(),
     localManufacturer:(String)->String={""},
     localSource:(String)->String={""},
@@ -1211,7 +1222,7 @@ private fun MaterialCard(
                     DropdownMenu(expanded = manufacturerExpanded, onDismissRequest = { manufacturerExpanded = false }) {
                         manufacturers.forEach { manufacturer ->
                             DropdownMenuItem(text = { Text(manufacturer) }, onClick = {
-                                onChange(material.copy(manufacturer = manufacturer, productName = ""))
+                                if (canSelectCatalog()) onChange(material.copy(manufacturer = manufacturer, productName = ""))
                                 manufacturerExpanded = false
                             })
                         }
@@ -1231,7 +1242,7 @@ private fun MaterialCard(
                             DropdownMenuItem(
                                 text = { Text(ProductDisplay.name(product.name, AppLanguage.selected(LocalContext.current))) },
                                 onClick = {
-                                    onChange(material.copy(manufacturer = effectiveManufacturer.ifBlank { product.manufacturer }, productName = product.name))
+                                    if (canSelectCatalog()) onChange(material.copy(manufacturer = effectiveManufacturer.ifBlank { product.manufacturer }, productName = product.name))
                                     expanded = false
                                 }
                             )
@@ -1240,7 +1251,7 @@ private fun MaterialCard(
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.loc4_other_product)) },
                                 onClick = {
-                                    onChange(material.copy(manufacturer = "", productName = ""))
+                                    if (canSelectCatalog()) onChange(material.copy(manufacturer = "", productName = ""))
                                     expanded = false
                                 }
                             )
@@ -1256,7 +1267,7 @@ private fun MaterialCard(
                     DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){
                         localOptions.forEach{name->DropdownMenuItem(text={Text(localManufacturer(name)+" · "+name)},onClick={
                             expanded=false
-                            onChange(material.copy(manufacturer=localManufacturer(name),productName=name,localCatalogSource=localSource(name)))
+                            if (canSelectCatalog()) onChange(material.copy(manufacturer=localManufacturer(name),productName=name,localCatalogSource=localSource(name)))
                         })}
                     }
                 }

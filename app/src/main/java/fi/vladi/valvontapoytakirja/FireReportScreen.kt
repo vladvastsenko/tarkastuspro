@@ -29,6 +29,7 @@ import kotlinx.coroutines.sync.withLock
 internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable () -> Unit = {}) {
     val context = LocalContext.current
     val work = fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current
+    val personalTools = LocalProPersonalTools.current
     val uriHandler = LocalUriHandler.current
     val language = AppLanguage.selected(context)
     val l = remember(language) { fireLabels(language) }
@@ -355,13 +356,13 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                         }
                                         field == "manufacturer" -> {
                                             val makers=if(permitsFinnishProductCatalog(d.countryProfile))fireManufacturers.keys else localFireProducts(d.countryProfile).keys
-                                            if(makers.isNotEmpty()) FireChoice(label,value,makers.map { it to it },!busy,change)
+                                            if(personalTools.visible && makers.isNotEmpty()) FireChoice(label,value,makers.map { it to it },!busy){ if(personalTools.check()) change(it) }
                                             OutlinedTextField(value,change,readOnly = !work.allowed,label = { Text(label) },modifier = Modifier.fillMaxWidth(),enabled = !busy)
                                         }
                                         field == "product" -> {
                                             val maker = d.values[fireFieldId(section.id,"manufacturer")].orEmpty()
                                             val options = if(permitsFinnishProductCatalog(d.countryProfile))fireManufacturers[maker].orEmpty()else localFireProducts(d.countryProfile)[maker].orEmpty()
-                                            if (options.isNotEmpty()) FireChoice(label,value,options.map { it to it },!busy,change)
+                                            if (personalTools.visible && options.isNotEmpty()) FireChoice(label,value,options.map { it to it },!busy){ if(personalTools.check()) change(it) }
                                             OutlinedTextField(value,change,readOnly = !work.allowed,label = { Text(label) },modifier = Modifier.fillMaxWidth(),enabled = !busy)
                                             val references = if(permitsFinnishProductCatalog(d.countryProfile))fireCatalogReferences(maker,value)else emptyList()
                                             if (references.isNotEmpty()) {
@@ -385,15 +386,15 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                                                         Text(l.getValue("warning"),style=MaterialTheme.typography.bodySmall)
                                                         TextButton(onClick={runCatching{uriHandler.openUri(spec.reference.url)}}){Text(l.getValue("source")+" · Sewatek")}
                                                         TextButton(onClick={runCatching{uriHandler.openUri(SWEDISH_D2_GUIDE)}}){Text(l.getValue("source")+" · 23.1.2026")}
-                                                        OutlinedButton(enabled=canNavigate,onClick={confirmEta=true}){
+                                                        if(personalTools.visible)OutlinedButton(enabled=canNavigate,onClick={if(personalTools.check())confirmEta=true}){
                                                             Text(moistureLabels(language).getValue("applyReference")+" · ETA 12/0045")
                                                         }
                                                     }
                                                 }
-                                                if(confirmEta)AlertDialog(onDismissRequest={confirmEta=false},
+                                                if(confirmEta && personalTools.visible)AlertDialog(onDismissRequest={confirmEta=false},
                                                     title={Text("ETA 12/0045")},
                                                     text={Text(l.getValue("warning"))},
-                                                    confirmButton={TextButton(onClick={confirmEta=false;update{applyFireProductEta(it,section.id,spec)}}){Text(countryWords(language)[7])}},
+                                                    confirmButton={TextButton(onClick={confirmEta=false;if(personalTools.check())update{applyFireProductEta(it,section.id,spec)}}){Text(countryWords(language)[7])}},
                                                     dismissButton={TextButton(onClick={confirmEta=false}){Text(countryWords(language)[8])}})
                                             }
                                             fireSources[maker]?.takeIf{permitsFinnishProductCatalog(d.countryProfile)}?.let { url ->
