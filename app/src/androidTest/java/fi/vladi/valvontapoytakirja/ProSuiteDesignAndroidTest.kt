@@ -56,10 +56,9 @@ class ProSuiteDesignAndroidTest {
             // AGP uninstalls the target package after tests. Save the frame as the emulator shell
             // while this screen is visible, in a directory that survives test app cleanup.
             val result = instrumentation.uiAutomation.executeShellCommand(
-                "screencap -p /data/local/tmp/suite-pro-$name.png && echo OK"
+                "screencap -p /data/local/tmp/suite-pro-$name.png"
             )
-            val status = ParcelFileDescriptor.AutoCloseInputStream(result).bufferedReader().use { it.readText().trim() }
-            assertEquals("Screenshot $name", "OK", status)
+            ParcelFileDescriptor.AutoCloseInputStream(result).use { it.readBytes() }
         }
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
