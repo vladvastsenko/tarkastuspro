@@ -4,6 +4,7 @@ package fi.vladi.valvontapoytakirja
 import fi.vladi.tarkastuspoytakirja.SuiteButton as Button
 import fi.vladi.tarkastuspoytakirja.SuiteOutlinedButton as OutlinedButton
 import fi.vladi.tarkastuspoytakirja.SuiteCard as Card
+import fi.vladi.tarkastuspoytakirja.SuiteStatusCard
 
 import android.content.Context
 import android.content.Intent
@@ -503,7 +504,7 @@ private fun HomeScreen(
         ProReportSearch(search, { search = it })
         val visibleReports = reports.filter { matchesProReport(search, it.siteName, it.siteAddress, it.customerName, it.clientOrRepresentative, it.inspectorName, it.inspectionDate, it.folderPath, it.countryProfile?.countryCode.orEmpty()) }
         if (reports.isEmpty()) {
-            Text(stringResource(R.string.ui_no_reports))
+            SuiteStatusCard(stringResource(R.string.ui_no_reports))
         } else if (visibleReports.isEmpty()) {
             Text(proSearchLabels(AppLanguage.selected(LocalContext.current)).second)
         } else {
@@ -1025,7 +1026,7 @@ private fun EditorScreen(
                 Button(
                     onClick = { onChange(report.copy(inspectionResult = "HYVÄKSYTTY")) },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFF168447))
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary)
                 ) { Text(stringResource(R.string.ui_approved)) }
             } else {
                 OutlinedButton(
@@ -1037,7 +1038,7 @@ private fun EditorScreen(
                 Button(
                     onClick = { onChange(report.copy(inspectionResult = "HYLÄTTY")) },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFFC62828))
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) { Text(stringResource(R.string.ui_rejected)) }
             } else {
                 OutlinedButton(

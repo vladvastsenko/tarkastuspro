@@ -458,7 +458,7 @@ internal fun CloudAuthGate(content: @Composable (onSignOut: () -> Unit, onGuestP
         ) {
             Text("Tarkastus Pro", style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.guest_explanation), style = MaterialTheme.typography.bodyMedium)
-            Button(onClick = ::returnToGuest, enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC8E6C9), contentColor = Color(0xFF173D20)), modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = ::returnToGuest, enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer), modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.guest_continue))
             }
             Button(

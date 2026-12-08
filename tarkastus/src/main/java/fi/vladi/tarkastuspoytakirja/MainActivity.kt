@@ -485,7 +485,7 @@ private fun HomeScreen(
         }
         Text(stringResource(R.string.loc_saved), style = MaterialTheme.typography.titleLarge)
         if (reports.isEmpty()) {
-            Text(stringResource(R.string.ui_no_reports))
+            SuiteStatusCard(stringResource(R.string.ui_no_reports))
         } else {
             reports.forEach { report ->
                 Card(

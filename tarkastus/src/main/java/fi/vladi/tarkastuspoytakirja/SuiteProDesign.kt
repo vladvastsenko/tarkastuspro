@@ -53,7 +53,7 @@ private val compactTypography = Typography().let {
     )
 }
 private val suiteShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
+    extraSmall = RoundedCornerShape(SuiteProLayout.corner),
     small = RoundedCornerShape(SuiteProLayout.corner),
     medium = RoundedCornerShape(SuiteProLayout.corner),
     large = RoundedCornerShape(16.dp),
@@ -67,7 +67,7 @@ fun SuiteProTheme(content: @Composable () -> Unit) =
 /** Keep short rows and readable line lengths on tablets without constraining media dialogs. */
 @Composable
 fun SuiteProContent(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.TopCenter) {
         Surface(Modifier.widthIn(max = SuiteProLayout.contentWidth).fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             content()
         }
@@ -113,6 +113,33 @@ fun SuiteCard(
     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     content = content,
 )
+
+/** Full-width dropdown trigger with space for a wrapping label and a fixed caret. */
+@Composable
+fun SuiteSelector(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val color = MaterialTheme.colorScheme.primary
+    SuiteOutlinedButton(onClick = onClick, modifier = modifier) {
+        Text(label, modifier = Modifier.weight(1f), textAlign = TextAlign.Start)
+        Spacer(Modifier.width(8.dp))
+        Canvas(Modifier.size(16.dp)) {
+            val caret = Path().apply {
+                moveTo(size.width * .2f, size.height * .35f)
+                lineTo(size.width * .5f, size.height * .65f)
+                lineTo(size.width * .8f, size.height * .35f)
+            }
+            drawPath(caret, color = color,
+                style = Stroke(width = 1.65.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+@Composable
+fun SuiteStatusCard(message: String, modifier: Modifier = Modifier) {
+    SuiteCard(modifier = modifier.fillMaxWidth()) {
+        Text(message, modifier = Modifier.padding(16.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+    }
+}
 
 enum class SuiteProSymbol { Inspection, Firestop, Moisture, FreeReport, Collection, Settings, Person, Language, Pdf, Backup, Premium, Drive, Guide }
 
@@ -199,7 +226,9 @@ private fun SuiteProIcon(symbol: SuiteProSymbol) {
                 path(11, 18, 17, 12, 20, 15, 14, 21, 10, 22, 11, 18)
             }
             SuiteProSymbol.Collection -> {
-                path(3, 6, 3, 20, 21, 20, 21, 8, 11, 8, 9, 5, 3, 5, 3, 6); path(7, 13, 17, 13); path(7, 16, 15, 16)
+                path(3, 8, 12, 3, 21, 8, 12, 13, 3, 8)
+                path(3, 12, 12, 17, 21, 12)
+                path(3, 16, 12, 21, 21, 16)
             }
             SuiteProSymbol.Settings -> {
                 val gear = Path()

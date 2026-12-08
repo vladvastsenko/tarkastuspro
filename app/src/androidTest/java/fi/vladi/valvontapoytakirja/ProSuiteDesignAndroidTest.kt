@@ -21,6 +21,27 @@ import org.junit.runner.RunWith
 class ProSuiteDesignAndroidTest {
     @get:Rule val compose = createEmptyComposeRule()
 
+    @Test fun everyExistingLocaleKeepsTitlesForTheHomeMenu() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertEquals(25, AppLanguage.supported.size)
+        AppLanguage.supported.forEach { locale ->
+            val cfg = Configuration(context.resources.configuration).apply {
+                setLocale(java.util.Locale.forLanguageTag(locale))
+            }
+            val localized = context.createConfigurationContext(cfg)
+            val titles = listOf(
+                localized.getString(R.string.report_valvonta),
+                fireText(locale, "title"),
+                moistureLabels(locale).getValue("title"),
+                fi.vladi.tarkastuspoytakirja.model.ReportTypes.title("freeform", locale),
+                fi.vladi.tarkastuspoytakirja.reportCollectionLabels(locale).bundle,
+                localized.getString(R.string.settings_sync),
+            )
+            assertTrue(locale, titles.all { it.isNotBlank() })
+            assertEquals(locale, titles.size, titles.toSet().size)
+        }
+    }
+
     @Test fun homeSettingsAndWaterproofingKeepTheirRealNavigation() {
         assumeTrue(BuildConfig.OFFLINE_PREVIEW)
         val instrumentation = InstrumentationRegistry.getInstrumentation()

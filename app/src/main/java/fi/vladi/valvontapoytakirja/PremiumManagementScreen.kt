@@ -131,7 +131,7 @@ internal fun PremiumManagementScreen(controller: PremiumController, onBack: () -
         if (!BuildConfig.PREMIUM_CHECKOUT_ENABLED || !controller.ready) Text(l[2])
         if (registrationCheckout && !controller.active) {
             Button(onClick = onBack, enabled = !controller.busy, modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFFC8E6C9), contentColor = androidx.compose.ui.graphics.Color(0xFF173D20))) {
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
                 Text(stringResource(R.string.guest_continue))
             }
         } else OutlinedButton(onClick = onBack) { Text(stringResource(R.string.back)) }

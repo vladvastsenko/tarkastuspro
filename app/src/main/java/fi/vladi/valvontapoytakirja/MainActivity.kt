@@ -6,6 +6,7 @@ import fi.vladi.tarkastuspoytakirja.SuiteProLayout
 import fi.vladi.tarkastuspoytakirja.SuiteProMenuCard
 import fi.vladi.tarkastuspoytakirja.SuiteProSymbol
 import fi.vladi.tarkastuspoytakirja.SuiteSettingsButton
+import fi.vladi.tarkastuspoytakirja.SuiteSelector
 import fi.vladi.tarkastuspoytakirja.SuiteButton as Button
 import fi.vladi.tarkastuspoytakirja.SuiteOutlinedButton as OutlinedButton
 
@@ -540,9 +541,7 @@ private fun ManagementScreen(
         Text(stringResource(R.string.settings_sync), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.language), fontWeight = FontWeight.Bold)
         Box {
-            OutlinedButton(onClick = { languageMenu = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(AppLanguage.flaggedLabel(AppLanguage.selected(context)) + " ▾")
-            }
+            SuiteSelector(AppLanguage.flaggedLabel(AppLanguage.selected(context)), { languageMenu = true }, Modifier.fillMaxWidth())
             DropdownMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
                 AppLanguage.options.forEach { (code, label) ->
                     DropdownMenuItem(text = { Text(AppLanguage.flaggedLabel(code)) }, onClick = {
@@ -560,9 +559,10 @@ private fun ManagementScreen(
         var pdfQualityMenu by remember { mutableStateOf(false) }
         Text(qualityLabels.title, fontWeight = FontWeight.Bold)
         Box {
-            OutlinedButton(onClick = { pdfQualityMenu = true }, modifier = Modifier.fillMaxWidth()) {
-                Text((if (pdfQuality == fi.vladi.tarkastuspoytakirja.pdf.PdfPhotoQuality.HIGH) qualityLabels.high else qualityLabels.ordinary) + " ▾")
-            }
+            SuiteSelector(
+                if (pdfQuality == fi.vladi.tarkastuspoytakirja.pdf.PdfPhotoQuality.HIGH) qualityLabels.high else qualityLabels.ordinary,
+                { pdfQualityMenu = true }, Modifier.fillMaxWidth(),
+            )
             DropdownMenu(expanded = pdfQualityMenu, onDismissRequest = { pdfQualityMenu = false }) {
                 fi.vladi.tarkastuspoytakirja.pdf.PdfPhotoQuality.entries.forEach { quality ->
                     DropdownMenuItem(text = {
