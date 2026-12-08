@@ -10,6 +10,7 @@ import com.google.firebase.auth.FirebaseAuth
 import fi.vladi.valvontapoytakirja.PremiumAccess
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.MessageDigest
@@ -159,6 +160,20 @@ internal suspend fun <T> publishNewSuitePdf(output: SuitePdfOutput<T>, newName: 
     }
 }
 
+internal suspend fun <T> withValidatedSuitePdf(
+    tempDirectory: File, source: () -> InputStream, checkAccess: () -> Unit,
+    afterValidation: suspend (File, ByteArray) -> T,
+): T {
+    val stagedLocal = File.createTempFile("suite-pdf-", ".part", tempDirectory)
+    return try {
+        val digest = source().use { input ->
+            stagedLocal.outputStream().use { streamSuitePdf(input, it, checkAccess) }
+        }
+        checkAccess()
+        afterValidation(stagedLocal, digest)
+    } finally { stagedLocal.delete() }
+}
+
 internal suspend fun publishSuitePdf(
     context: Context, tree: Uri, source: Uri, access: SuitePdfAccess, objectFolder: String? = null,
 ): String =
@@ -166,83 +181,89 @@ internal suspend fun publishSuitePdf(
         access.check(true)
         val resolver = context.contentResolver
         val sourceName = context.documentName(source) ?: "Report.pdf"
-        suspend fun directory(parent: Uri, name: String): Uri {
-            suspend fun existing(): Uri? {
-                access.check(true)
-                val matches = readSharedPdfChildren(context, tree, parent, includeAll = true)
-                    .filter { it.name == name }.distinctBy { it.uri }
-                check(matches.size <= 1 && matches.all { it.directory }) { "Ambiguous shared PDF folder" }
-                return matches.singleOrNull()?.uri
-            }
-            return existing() ?: run {
-                access.check(true)
-                DocumentsContract.createDocument(resolver, parent,
-                    DocumentsContract.Document.MIME_TYPE_DIR, name)
-                requireNotNull(existing()) { "Unable to open the shared PDF folder" }
-            }
-        }
-        var destination = selectedPdfRoot(tree)
-        for (folder in suitePdfFolderPath(objectFolder)) destination = directory(destination, folder)
-        publishNewSuitePdf(object : SuitePdfOutput<Uri> {
-            override fun stage(): Uri {
-                access.check(true)
-                return requireNotNull(DocumentsContract.createDocument(resolver, destination, PDF_MIME,
-                    ".suite-" + UUID.randomUUID() + ".pdf"))
-            }
-            override fun write(staged: Uri): ByteArray {
-                access.check(true)
-                return requireNotNull(resolver.openInputStream(source)).use { input ->
-                    requireNotNull(resolver.openOutputStream(staged, "wt")).use { out ->
-                        streamSuitePdf(input, out) { access.check(true) }
-                    }
+        withValidatedSuitePdf(context.cacheDir,
+            source = { requireNotNull(resolver.openInputStream(source)) },
+            checkAccess = { access.check(true) }) { local, expectedLocal ->
+            suspend fun directory(parent: Uri, name: String): Uri {
+                suspend fun existing(): Uri? {
+                    access.check(true)
+                    val matches = readSharedPdfChildren(context, tree, parent, includeAll = true)
+                        .filter { it.name == name }.distinctBy { it.uri }
+                    check(matches.size <= 1 && matches.all { it.directory }) { "Ambiguous shared PDF folder" }
+                    return matches.singleOrNull()?.uri
+                }
+                return existing() ?: run {
+                    access.check(true)
+                    DocumentsContract.createDocument(resolver, parent,
+                        DocumentsContract.Document.MIME_TYPE_DIR, name)
+                    requireNotNull(existing()) { "Unable to open the shared PDF folder" }
                 }
             }
-            override fun digest(staged: Uri): ByteArray {
-                access.check(true)
-                return requireNotNull(resolver.openInputStream(staged)).use {
-                    streamSuitePdf(it, null) { access.check(true) }
+            var destination = selectedPdfRoot(tree)
+            for (folder in suitePdfFolderPath(objectFolder)) destination = directory(destination, folder)
+            publishNewSuitePdf(object : SuitePdfOutput<Uri> {
+                override fun stage(): Uri {
+                    access.check(true)
+                    return requireNotNull(DocumentsContract.createDocument(resolver, destination, PDF_MIME,
+                        ".suite-" + UUID.randomUUID() + ".pdf"))
                 }
-            }
-            override suspend fun exists(name: String): Boolean {
-                access.check(true)
-                return readSharedPdfChildren(context, tree, destination).any { it.name.equals(name, true) }
-            }
-            override fun rename(staged: Uri, name: String): Boolean {
-                access.check(true)
-                val flagsColumn = DocumentsContract.Document.COLUMN_FLAGS
-                val flags = runCatching {
-                    resolver.query(staged, arrayOf(flagsColumn), null, null, null)?.use {
-                        if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else 0L
-                    } ?: 0L
-                }.getOrDefault(0L)
-                if (flags and DocumentsContract.Document.FLAG_SUPPORTS_RENAME.toLong() == 0L) return false
-                checkNotNull(DocumentsContract.renameDocument(resolver, staged, name))
-                return true
-            }
-            override fun publishCopy(staged: Uri, name: String, expected: ByteArray) {
-                access.check(true)
-                // Devices/providers unable to rename still publish via a completely new
-                // document. Never open an existing document URI for writing.
-                val fresh = requireNotNull(DocumentsContract.createDocument(resolver, destination, PDF_MIME, name))
-                check(fresh != staged)
-                var complete = false
-                try {
-                    requireNotNull(resolver.openInputStream(staged)).use { input ->
-                        requireNotNull(resolver.openOutputStream(fresh, "wt")).use { out ->
-                            check(streamSuitePdf(input, out) { access.check(true) }.contentEquals(expected))
+                override fun write(staged: Uri): ByteArray {
+                    access.check(true)
+                    return local.inputStream().use { input ->
+                        requireNotNull(resolver.openOutputStream(staged, "wt")).use { out ->
+                            streamSuitePdf(input, out) { access.check(true) }.also {
+                                check(it.contentEquals(expectedLocal)) { "Local PDF staging checksum mismatch" }
+                            }
                         }
                     }
-                    check(digest(fresh).contentEquals(expected)) { "PDF checksum mismatch" }
-                    complete = true
-                } finally {
-                    if (!complete) runCatching { abandon(fresh) }
                 }
-            }
-            override fun abandon(staged: Uri) {
-                access.check(true)
-                DocumentsContract.deleteDocument(resolver, staged)
-            }
-        }) { suitePdfName(sourceName) }
+                override fun digest(staged: Uri): ByteArray {
+                    access.check(true)
+                    return requireNotNull(resolver.openInputStream(staged)).use {
+                        streamSuitePdf(it, null) { access.check(true) }
+                    }
+                }
+                override suspend fun exists(name: String): Boolean {
+                    access.check(true)
+                    return readSharedPdfChildren(context, tree, destination).any { it.name.equals(name, true) }
+                }
+                override fun rename(staged: Uri, name: String): Boolean {
+                    access.check(true)
+                    val flagsColumn = DocumentsContract.Document.COLUMN_FLAGS
+                    val flags = runCatching {
+                        resolver.query(staged, arrayOf(flagsColumn), null, null, null)?.use {
+                            if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else 0L
+                        } ?: 0L
+                    }.getOrDefault(0L)
+                    if (flags and DocumentsContract.Document.FLAG_SUPPORTS_RENAME.toLong() == 0L) return false
+                    checkNotNull(DocumentsContract.renameDocument(resolver, staged, name))
+                    return true
+                }
+                override fun publishCopy(staged: Uri, name: String, expected: ByteArray) {
+                    access.check(true)
+                    // Devices/providers unable to rename still publish via a completely new
+                    // document. Never open an existing document URI for writing.
+                    val fresh = requireNotNull(DocumentsContract.createDocument(resolver, destination, PDF_MIME, name))
+                    check(fresh != staged)
+                    var complete = false
+                    try {
+                        requireNotNull(resolver.openInputStream(staged)).use { input ->
+                            requireNotNull(resolver.openOutputStream(fresh, "wt")).use { out ->
+                                check(streamSuitePdf(input, out) { access.check(true) }.contentEquals(expected))
+                            }
+                        }
+                        check(digest(fresh).contentEquals(expected)) { "PDF checksum mismatch" }
+                        complete = true
+                    } finally {
+                        if (!complete) runCatching { abandon(fresh) }
+                    }
+                }
+                override fun abandon(staged: Uri) {
+                    access.check(true)
+                    DocumentsContract.deleteDocument(resolver, staged)
+                }
+            }) { suitePdfName(sourceName) }
+        }
     }
 
 internal fun saveSuitePdf(context: Context, source: Uri, destination: Uri, access: SuitePdfAccess) {

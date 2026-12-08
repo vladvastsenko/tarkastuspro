@@ -9,6 +9,26 @@ import java.time.LocalDate
 class ProSuitePdfTest {
     private val dir = "vnd.android.document/directory"
 
+    @Test fun renamedBackupCannotReachSharedFolderCreation() = runBlocking {
+        val temp = java.nio.file.Files.createTempDirectory("shared-pdf-test").toFile()
+        try {
+            var reached = false
+            val result = runCatching {
+                withValidatedSuitePdf(temp, { byteArrayOf(80, 75, 3, 4).inputStream() }, {}) { _, _ ->
+                    reached = true
+                }
+            }
+            assertTrue(result.isFailure)
+            assertFalse(reached)
+            assertTrue(temp.listFiles().isNullOrEmpty())
+            val data = "%PDF-1.6\nsafe".encodeToByteArray()
+            withValidatedSuitePdf(temp, { data.inputStream() }, {}) { file, _ ->
+                assertArrayEquals(data, file.readBytes())
+            }
+            assertTrue(temp.listFiles().isNullOrEmpty())
+        } finally { temp.delete() }
+    }
+
     @Test fun objectRouteRequiresTwoRealNames() {
         assertEquals(listOf("Tarkastus_PDF", "Clíent A — Tower _ 3"),
             suitePdfFolderPath(suitePdfObjectFolder(" Cli\u0301ent\u00a0  A ", "Tower / 3")))
