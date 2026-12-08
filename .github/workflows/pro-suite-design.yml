@@ -45,7 +45,7 @@ jobs:
           script: |
             gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=true -PpremiumCheckout=false -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.OfflineWorkFlowAndroidTest,fi.vladi.valvontapoytakirja.PremiumTrialFlowTest,fi.vladi.valvontapoytakirja.SharedPdfDriveAndroidTest,fi.vladi.valvontapoytakirja.ProPersonalToolsAndroidTest,fi.vladi.valvontapoytakirja.GuideReminderFlowTest,fi.vladi.valvontapoytakirja.ProSuiteDesignAndroidTest,fi.vladi.valvontapoytakirja.ProSuiteCardScaleAndroidTest,fi.vladi.valvontapoytakirja.Android16PlanUiTest
             mkdir -p suite-pro-screenshots
-            for screen in home settings editor; do adb pull "/data/local/tmp/suite-pro-$screen.png" "suite-pro-screenshots/$screen.png" || exit 1; done
+            for screen in home settings editor shared-drive; do adb pull "/data/local/tmp/suite-pro-$screen.png" "suite-pro-screenshots/$screen.png" || exit 1; done
             adb pull /data/local/tmp/suite-pro-landscape.png suite-pro-screenshots/landscape.png || true
             python3 -c 'from pathlib import Path; files=list(Path("suite-pro-screenshots").glob("*.png")); assert len(files)>=3 and all(path.stat().st_size>1000 and path.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")) for path in files), files'
       - name: Upload emulator screenshots
