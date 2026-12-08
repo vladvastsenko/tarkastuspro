@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.core.view.WindowCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -73,6 +74,9 @@ class ProSuiteDesignAndroidTest {
                     report = activity.getString(R.string.report_valvonta)
                     settings = activity.getString(R.string.settings_sync)
                     newReport = activity.getString(R.string.ui_new_report)
+                    val insets = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+                    assertTrue("Light Pro surfaces need dark status icons", insets.isAppearanceLightStatusBars)
+                    assertTrue("Light Pro surfaces need dark navigation icons", insets.isAppearanceLightNavigationBars)
                 }
                 compose.onNodeWithTag("suite-management").assertHasClickAction().assertIsDisplayed()
                 val menu = compose.onNodeWithText(report).assertHasClickAction().performScrollTo().assertIsDisplayed()
@@ -83,7 +87,13 @@ class ProSuiteDesignAndroidTest {
                 scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
                 home()
                 menu.performClick()
-                compose.onNodeWithText(newReport).performScrollTo().assertHasClickAction().assertIsDisplayed()
+                compose.onNodeWithText(newReport).performScrollTo().assertHasClickAction().assertIsDisplayed().performClick()
+                compose.onNodeWithText(newReport).assertDoesNotExist()
+                screenshot("editor")
+                scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+                compose.waitUntil(20_000) {
+                    compose.onAllNodesWithText(newReport).fetchSemanticsNodes().isNotEmpty()
+                }
                 scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
                 var landscape = false
                 repeat(30) {
@@ -98,9 +108,6 @@ class ProSuiteDesignAndroidTest {
                 }
                 compose.onNodeWithText(newReport).performScrollTo().assertIsDisplayed()
                 if (landscape) screenshot("landscape")
-                compose.onNodeWithText(newReport).performClick()
-                compose.onNodeWithText(newReport).assertDoesNotExist()
-                screenshot("editor")
             }
         } finally {
             language.edit().apply {

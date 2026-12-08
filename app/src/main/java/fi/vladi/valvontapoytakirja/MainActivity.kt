@@ -1,5 +1,6 @@
 package fi.vladi.valvontapoytakirja
 
+import fi.vladi.tarkastuspoytakirja.SuiteLightSystemBars
 import fi.vladi.tarkastuspoytakirja.SuiteProTheme
 import fi.vladi.tarkastuspoytakirja.SuiteProContent
 import fi.vladi.tarkastuspoytakirja.SuiteProLayout
@@ -151,6 +152,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                             }
                         } else {
                             SuiteProTheme {
+                                SuiteLightSystemBars(window)
                                 SuiteProContent {
                                     // Keep the timed greeting separate. Unchecked Continue dismisses this session only.
                                     var guideContinued by rememberSaveable { mutableStateOf(false) }

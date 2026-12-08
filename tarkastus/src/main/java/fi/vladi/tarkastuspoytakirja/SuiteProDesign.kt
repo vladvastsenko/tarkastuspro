@@ -1,5 +1,7 @@
 package fi.vladi.tarkastuspoytakirja
 
+import android.view.Window
+import androidx.core.view.WindowCompat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -63,6 +66,22 @@ private val suiteShapes = Shapes(
 @Composable
 fun SuiteProTheme(content: @Composable () -> Unit) =
     MaterialTheme(colorScheme = SuiteProColors, typography = compactTypography, shapes = suiteShapes, content = content)
+
+/** Request dark system glyphs only while the light redesigned content owns the Activity. */
+@Composable
+fun SuiteLightSystemBars(window: Window) {
+    DisposableEffect(window) {
+        val insets = WindowCompat.getInsetsController(window, window.decorView)
+        val oldStatusAppearance = insets.isAppearanceLightStatusBars
+        val oldNavigationAppearance = insets.isAppearanceLightNavigationBars
+        insets.isAppearanceLightStatusBars = true
+        insets.isAppearanceLightNavigationBars = true
+        onDispose {
+            insets.isAppearanceLightStatusBars = oldStatusAppearance
+            insets.isAppearanceLightNavigationBars = oldNavigationAppearance
+        }
+    }
+}
 
 /** Keep short rows and readable line lengths on tablets without constraining media dialogs. */
 @Composable
