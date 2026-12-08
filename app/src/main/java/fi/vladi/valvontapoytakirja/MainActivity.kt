@@ -76,6 +76,8 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import androidx.core.content.FileProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import fi.vladi.tarkastuspoytakirja.AppLanguage
 import fi.vladi.valvontapoytakirja.cloud.CloudBackupScreen
 import fi.vladi.tarkastuspoytakirja.storage.SharedDocumentsArchive
@@ -259,8 +261,13 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
         },
     )
     val mayWork = baseMayWork || installTrialActive || verifiedTrialActive
-    LaunchedEffect(consent, network.validated) {
-        if (network.validated) consent?.requestForLaunch {}
+    LaunchedEffect(consent, network.validated, context) {
+        val manager = consent ?: return@LaunchedEffect
+        if (!network.validated) return@LaunchedEffect
+        // UMP can present its form only on an active task. Re-enter on foreground or reconnection.
+        (context as ComponentActivity).lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            manager.requestForLaunch()
+        }
     }
     LaunchedEffect(network.validated, accountTrial.uid) {
         if (network.validated && accountTrial.uid != null && allowPreviewBenefits) {
