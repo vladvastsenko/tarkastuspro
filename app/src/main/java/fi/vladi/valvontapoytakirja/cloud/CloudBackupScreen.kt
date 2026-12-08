@@ -310,7 +310,7 @@ fun CloudBackupScreen(onBack: () -> Unit) {
     }
 
     if (showPdfBrowser && selectedTree != null) {
-        SharedPdfBrowser(selectedTree, onDismiss = { showPdfBrowser = false })
+        SharedPdfBrowser(selectedTree, uid, onDismiss = { showPdfBrowser = false })
     }
 
     if (showShareGuide) {
