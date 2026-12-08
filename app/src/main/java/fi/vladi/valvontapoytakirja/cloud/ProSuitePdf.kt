@@ -174,6 +174,21 @@ internal suspend fun <T> withValidatedSuitePdf(
     } finally { stagedLocal.delete() }
 }
 
+internal suspend fun <T> ensureSharedPdfDirectory(
+    existing: suspend () -> T?, create: () -> T?, verified: (T) -> Boolean,
+    retryDelay: suspend () -> Unit = { kotlinx.coroutines.delay(600) },
+): T {
+    existing()?.let { return it }
+    val created = create()
+    // Drive may return a successful create and an old child listing at the same time.
+    // Recheck long enough to expose name collisions before trusting exact returned metadata.
+    repeat(5) { attempt ->
+        existing()?.let { return it }
+        if (attempt < 4) retryDelay()
+    }
+    return created?.takeIf(verified) ?: error("Unable to open the shared PDF folder")
+}
+
 internal suspend fun publishSuitePdf(
     context: Context, tree: Uri, source: Uri, access: SuitePdfAccess, objectFolder: String? = null,
 ): String =
@@ -192,12 +207,21 @@ internal suspend fun publishSuitePdf(
                     check(matches.size <= 1 && matches.all { it.directory }) { "Ambiguous shared PDF folder" }
                     return matches.singleOrNull()?.uri
                 }
-                return existing() ?: run {
+                return ensureSharedPdfDirectory(existing = ::existing, create = {
                     access.check(true)
-                    DocumentsContract.createDocument(resolver, parent,
-                        DocumentsContract.Document.MIME_TYPE_DIR, name)
-                    requireNotNull(existing()) { "Unable to open the shared PDF folder" }
-                }
+                    DocumentsContract.createDocument(resolver, parent, DocumentsContract.Document.MIME_TYPE_DIR, name)
+                }, verified = { created ->
+                    access.check(true)
+                    val inTree = created.authority == tree.authority && runCatching {
+                        DocumentsContract.getTreeDocumentId(created) == DocumentsContract.getTreeDocumentId(tree) &&
+                            DocumentsContract.getDocumentId(created) != DocumentsContract.getDocumentId(parent)
+                    }.getOrDefault(false)
+                    inTree && resolver.query(created, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                        DocumentsContract.Document.COLUMN_MIME_TYPE), null, null, null)?.use {
+                        it.moveToFirst() && it.getString(0) == name &&
+                            it.getString(1) == DocumentsContract.Document.MIME_TYPE_DIR
+                    } == true
+                })
             }
             var destination = selectedPdfRoot(tree)
             for (folder in suitePdfFolderPath(objectFolder)) destination = directory(destination, folder)

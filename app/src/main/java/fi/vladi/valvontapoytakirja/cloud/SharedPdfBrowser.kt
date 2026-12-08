@@ -280,6 +280,9 @@ private val pdfRoutingWords = mapOf(
 internal fun sharedPdfOnlyHint(language: String): String =
     (pdfRoutingWords[language] ?: pdfRoutingWords.getValue("en")).second
 
+internal fun sharedPdfCommonFolderLabel(language: String): String =
+    (pdfRoutingWords[language] ?: pdfRoutingWords.getValue("en")).first
+
 @Composable
 internal fun PublishSharedPdfDialog(
     tree: Uri, uid: String, destinations: List<String>, onDismiss: () -> Unit, onResult: (String) -> Unit,
@@ -287,7 +290,7 @@ internal fun PublishSharedPdfDialog(
     val context = LocalContext.current
     val language = AppLanguage.selected(context)
     val wording = sharedPdfWording(language)
-    val common = (pdfRoutingWords[language] ?: pdfRoutingWords.getValue("en")).first
+    val common = sharedPdfCommonFolderLabel(language)
     val scope = rememberCoroutineScope()
     val access = remember(context, tree, uid) { SuitePdfAccess(context, tree, uid) }
     var selectedFolder by rememberSaveable(uid, tree.toString()) { mutableStateOf<String?>(null) }

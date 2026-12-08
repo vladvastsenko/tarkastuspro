@@ -231,10 +231,8 @@ fun CloudBackupScreen(onBack: () -> Unit) {
             Text(stringResource(R.string.cloud_choose_folder))
         }
         if (selectedTree != null) {
-            OutlinedButton(onClick = { showPdfBrowser = true },
-                modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text(openPdfLabel) }
-            Button(onClick = { showPdfPublisher = true },
-                modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text(wording[1]) }
+            SharedPdfDriveActions(openPdfLabel, wording[1], !busy,
+                onOpen = { showPdfBrowser = true }, onPublish = { showPdfPublisher = true })
         }
         Text(sharedPdfOnlyHint(language), style = MaterialTheme.typography.bodySmall)
         Text(stringResource(R.string.cloud_team_access_title), style = MaterialTheme.typography.titleMedium)
@@ -382,4 +380,10 @@ private fun formatBackupSize(bytes: Long): String = when {
     bytes >= 1024L * 1024L -> String.format(Locale.getDefault(), "%.1f MB", bytes / (1024.0 * 1024.0))
     bytes >= 1024L -> String.format(Locale.getDefault(), "%.0f KB", bytes / 1024.0)
     else -> "$bytes B"
+}
+
+@Composable
+internal fun SharedPdfDriveActions(open: String, publish: String, enabled: Boolean, onOpen: () -> Unit, onPublish: () -> Unit) {
+    OutlinedButton(onClick = onOpen, modifier = Modifier.fillMaxWidth(), enabled = enabled) { Text(open) }
+    Button(onClick = onPublish, modifier = Modifier.fillMaxWidth(), enabled = enabled) { Text(publish) }
 }

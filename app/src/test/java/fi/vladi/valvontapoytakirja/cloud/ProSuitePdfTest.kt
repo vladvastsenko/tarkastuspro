@@ -14,7 +14,7 @@ class ProSuitePdfTest {
         try {
             var reached = false
             val result = runCatching {
-                withValidatedSuitePdf(temp, { byteArrayOf(80, 75, 3, 4).inputStream() }, {}) { _, _ ->
+                withValidatedSuitePdf(temp, { byteArrayOf(80, 75, 3, 4, 0, 0).inputStream() }, {}) { _, _ ->
                     reached = true
                 }
             }
@@ -27,6 +27,33 @@ class ProSuitePdfTest {
             }
             assertTrue(temp.listFiles().isNullOrEmpty())
         } finally { temp.delete() }
+    }
+
+    @Test fun delayedDirectoryListingWaitsForTheExactNewObjectFolder() = runBlocking {
+        var listed = 0
+        var created = 0
+        val folder = ensureSharedPdfDirectory(
+            existing = { if (++listed >= 3) "object folder" else null },
+            create = { created++; "object folder" }, verified = { error("Listing already resolved") },
+            retryDelay = {},
+        )
+        assertEquals("object folder", folder)
+        assertEquals(1, created)
+    }
+
+    @Test fun laggingListingRequiresExactCreatedFolderMetadata() = runBlocking {
+        var verified = false
+        assertEquals("exact folder", ensureSharedPdfDirectory<String>(
+            existing = { null }, create = { "exact folder" }, verified = { name ->
+                verified = true
+                name == "exact folder"
+            }, retryDelay = {},
+        ))
+        assertTrue(verified)
+        assertTrue(runCatching {
+            ensureSharedPdfDirectory<String>(existing = { null }, create = { "provider alias" },
+                verified = { false }, retryDelay = {})
+        }.isFailure)
     }
 
     @Test fun objectRouteRequiresTwoRealNames() {
