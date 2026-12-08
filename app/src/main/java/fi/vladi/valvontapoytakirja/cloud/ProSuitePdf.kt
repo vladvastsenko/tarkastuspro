@@ -13,6 +13,7 @@ import kotlinx.coroutines.sync.withLock
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.MessageDigest
+import java.text.Normalizer
 import java.time.LocalDate
 import java.util.Locale
 import java.util.UUID
@@ -22,17 +23,49 @@ private const val PDF_MIME = "application/pdf"
 private const val MAX_PDF_BYTES = 64L * 1024 * 1024
 private val pdfUploadLock = Mutex()
 
-internal fun isSharedPdfRow(name: String, mime: String?): Boolean {
-    if (name.isBlank() || name.startsWith(DrivePdfPublication.PENDING_PREFIX, true) ||
-        name.startsWith(".suite-", true) || name.endsWith(".part", true)) return false
+internal fun isSharedPdfRow(name: String, mime: String?, insideCommon: Boolean = false): Boolean {
+    if (name.isBlank()) return false
     val normalized = name.lowercase(Locale.ROOT)
     if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+        if (insideCommon && " — " in name) return true
+        if (name.startsWith(".suite-", true) || name.endsWith(".part", true)) return false
         return !normalized.startsWith("_") &&
             !normalized.endsWith("_sync") && !normalized.endsWith("_workspace") &&
             normalized !in setOf("sync", "shared_v2", "conflicts", "backups", "private backups")
     }
+    if (name.startsWith(DrivePdfPublication.PENDING_PREFIX, true) ||
+        name.startsWith(".suite-", true) || name.endsWith(".part", true)) return false
     return mime.equals(PDF_MIME, true) || name.endsWith(".pdf", true)
 }
+
+internal fun suitePdfPathComponent(value: String?): String? {
+    val safe = Normalizer.normalize(value.orEmpty(), Normalizer.Form.NFC)
+    val collapsed = buildString {
+        var pendingSpace = false
+        safe.forEach { raw ->
+            val char = if (raw == '/' || raw == '\\' || raw <= '\u001f' || raw == '\u007f') '_' else raw
+            if (char.isWhitespace() || Character.isSpaceChar(char)) {
+                if (isNotEmpty()) pendingSpace = true
+            } else {
+                if (pendingSpace) append(' ')
+                append(char)
+                pendingSpace = false
+            }
+        }
+    }
+    val count = collapsed.codePointCount(0, collapsed.length).coerceAtMost(70)
+    return collapsed.substring(0, collapsed.offsetByCodePoints(0, count)).trim()
+        .takeUnless { it.isEmpty() || it == "." || it == ".." }
+}
+
+internal fun suitePdfObjectFolder(customer: String?, site: String?): String? {
+    val c = suitePdfPathComponent(customer) ?: return null
+    val s = suitePdfPathComponent(site) ?: return null
+    return "$c — $s"
+}
+
+internal fun suitePdfFolderPath(objectFolder: String?): List<String> =
+    listOfNotNull(SUITE_PDF_FOLDER, objectFolder)
 
 internal fun suitePdfName(displayName: String, date: LocalDate = LocalDate.now(),
                           nonce: String = UUID.randomUUID().toString().replace("-", "").take(12)): String {
@@ -126,25 +159,30 @@ internal suspend fun <T> publishNewSuitePdf(output: SuitePdfOutput<T>, newName: 
     }
 }
 
-internal suspend fun publishSuitePdf(context: Context, tree: Uri, source: Uri, access: SuitePdfAccess): String =
+internal suspend fun publishSuitePdf(
+    context: Context, tree: Uri, source: Uri, access: SuitePdfAccess, objectFolder: String? = null,
+): String =
     pdfUploadLock.withLock {
         access.check(true)
         val resolver = context.contentResolver
         val sourceName = context.documentName(source) ?: "Report.pdf"
-        val root = selectedPdfRoot(tree)
-        suspend fun folder(): Uri? {
-            access.check(true)
-            val matches = readSharedPdfChildren(context, tree, root)
-                .filter { it.directory && it.name == SUITE_PDF_FOLDER }.distinctBy { it.uri }
-            check(matches.size <= 1) { "Multiple shared PDF folders" }
-            return matches.singleOrNull()?.uri
+        suspend fun directory(parent: Uri, name: String): Uri {
+            suspend fun existing(): Uri? {
+                access.check(true)
+                val matches = readSharedPdfChildren(context, tree, parent, includeAll = true)
+                    .filter { it.name == name }.distinctBy { it.uri }
+                check(matches.size <= 1 && matches.all { it.directory }) { "Ambiguous shared PDF folder" }
+                return matches.singleOrNull()?.uri
+            }
+            return existing() ?: run {
+                access.check(true)
+                DocumentsContract.createDocument(resolver, parent,
+                    DocumentsContract.Document.MIME_TYPE_DIR, name)
+                requireNotNull(existing()) { "Unable to open the shared PDF folder" }
+            }
         }
-        val destination = folder() ?: run {
-            access.check(true)
-            DocumentsContract.createDocument(resolver, root,
-                DocumentsContract.Document.MIME_TYPE_DIR, SUITE_PDF_FOLDER)
-            requireNotNull(folder()) { "Unable to open the common PDF folder" }
-        }
+        var destination = selectedPdfRoot(tree)
+        for (folder in suitePdfFolderPath(objectFolder)) destination = directory(destination, folder)
         publishNewSuitePdf(object : SuitePdfOutput<Uri> {
             override fun stage(): Uri {
                 access.check(true)

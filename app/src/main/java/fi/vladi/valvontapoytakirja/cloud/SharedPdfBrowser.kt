@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -29,7 +30,9 @@ internal data class SharedPdfEntry(val uri: Uri, val name: String, val directory
 
 // Query the selected SAF tree directly. DocumentFile.listFiles can swallow provider
 // errors and return an empty array, and per-child metadata queries are unreliable.
-internal suspend fun readSharedPdfChildren(context: Context, tree: Uri, folder: Uri): List<SharedPdfEntry> {
+internal suspend fun readSharedPdfChildren(
+    context: Context, tree: Uri, folder: Uri, includeAll: Boolean = false, insideCommon: Boolean = false,
+): List<SharedPdfEntry> {
     val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getDocumentId(folder))
     val columns = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID,
         DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE)
@@ -46,7 +49,7 @@ internal suspend fun readSharedPdfChildren(context: Context, tree: Uri, folder: 
 
                 val mime = cursor.getString(mimeIndex)
                 val directory = mime == DocumentsContract.Document.MIME_TYPE_DIR
-                if (id.isNotBlank() && isSharedPdfRow(name, mime)) {
+                if (id.isNotBlank() && (includeAll || isSharedPdfRow(name, mime, insideCommon))) {
                     rows += SharedPdfEntry(DocumentsContract.buildDocumentUriUsingTree(tree, id), name, directory)
                 }
             }
@@ -117,7 +120,7 @@ private val suiteLabels = mapOf(
 )
 
 @Composable
-internal fun SharedPdfBrowser(tree: Uri, uid: String, onDismiss: () -> Unit) {
+internal fun SharedPdfBrowser(tree: Uri, uid: String, privateTree: Uri?, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val language = AppLanguage.selected(context).substringBefore('-')
     val labels = browserLabels(language)
@@ -145,14 +148,6 @@ internal fun SharedPdfBrowser(tree: Uri, uid: String, onDismiss: () -> Unit) {
                 android.util.Log.w("SharedPdfBrowser", "Shared PDF operation failed", e)
                 failed = true
             } finally { busy = false }
-        }
-    }
-
-    val publish = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { source ->
-        if (source != null) runOperation {
-            val name = publishSuitePdf(context, tree, source, access)
-            withContext(Dispatchers.Main) { refresh++ }
-            "${wording[5]}: $name"
         }
     }
 
@@ -184,7 +179,12 @@ internal fun SharedPdfBrowser(tree: Uri, uid: String, onDismiss: () -> Unit) {
         try {
             entries = withContext(Dispatchers.IO) {
                 access.check()
-                readSharedPdfChildren(context, tree, trail.lastOrNull()?.uri ?: selectedPdfRoot(tree)).also { access.check() }
+                val blocked = privateTree?.takeIf { it.authority == tree.authority }
+                    ?.let { runCatching { DocumentsContract.getTreeDocumentId(it) }.getOrNull() }
+                readSharedPdfChildren(context, tree, trail.lastOrNull()?.uri ?: selectedPdfRoot(tree),
+                    insideCommon = trail.firstOrNull()?.name == SUITE_PDF_FOLDER)
+                    .filter { entry -> blocked == null || DocumentsContract.getDocumentId(entry.uri) != blocked }
+                    .also { access.check() }
             }
         } catch (e: CancellationException) {
             throw e
@@ -235,12 +235,6 @@ internal fun SharedPdfBrowser(tree: Uri, uid: String, onDismiss: () -> Unit) {
                             if (child.directory) trail = trail + child else selected = child
                         }) { Text((if (child.directory) "📁 " else "PDF · ") + child.name) }
                     }
-                    TextButton(enabled = !busy && !loading, onClick = {
-                        try {
-                            access.check(true)
-                            publish.launch(arrayOf("application/pdf"))
-                        } catch (_: Exception) { failed = true }
-                    }) { Text(wording[1]) }
                     TextButton(enabled = !busy && !loading, onClick = { refresh++ }) { Text(labels[1]) }
                 }
             }
@@ -248,5 +242,116 @@ internal fun SharedPdfBrowser(tree: Uri, uid: String, onDismiss: () -> Unit) {
         confirmButton = {
             TextButton(enabled = !busy, onClick = { back() }) { Text(stringResource(R.string.cloud_back)) }
         }
+    )
+}
+
+internal fun sharedPdfWording(language: String): List<String> =
+    suiteLabels[if (language == "no") "nb" else language] ?: suiteLabels.getValue("en")
+
+private val pdfRoutingWords = mapOf(
+    "en" to ("Common folder" to "Only finished PDFs go to the shared folder. Publish a PDF from the Drive screen. Pick a customer and site folder or use the common folder. Keep all other data in a personal ZIP backup."),
+    "fi" to ("Yhteinen kansio" to "Jaettuun kansioon tallennetaan vain valmiita PDF-tiedostoja. Julkaise PDF Drive-näkymässä ja valitse asiakkaan ja kohteen kansio tai yhteinen kansio. Säilytä muut tiedot henkilökohtaisessa ZIP-varmuuskopiossa."),
+    "ru" to ("Общая папка" to "В общую папку попадают только готовые PDF. Опубликуйте PDF с экрана Drive и выберите папку клиента и объекта или общую папку. Остальные данные храните в личной ZIP-копии."),
+    "sv" to ("Gemensam mapp" to "Bara färdiga PDF-filer läggs i den delade mappen. Publicera PDF från Drive-vyn och välj kundens och objektets mapp eller den gemensamma mappen. Spara övriga data i en privat ZIP-säkerhetskopia."),
+    "nb" to ("Felles mappe" to "Bare ferdige PDF-filer legges i den delte mappen. Publiser PDF fra Drive og velg kunde- og prosjektmappen eller fellesmappen. Behold øvrige data i en privat ZIP-sikkerhetskopi."),
+    "da" to ("Fælles mappe" to "Kun færdige PDF-filer lægges i den delte mappe. Udgiv PDF fra Drive, og vælg kunde- og projektmappen eller fællesmappen. Gem øvrige data i en privat ZIP-sikkerhedskopi."),
+    "et" to ("Ühine kaust" to "Jagatud kausta lähevad ainult valmis PDF-id. Avalda PDF Drive’i vaates ning vali kliendi ja objekti kaust või ühine kaust. Hoia muid andmeid isiklikus ZIP-varukoopias."),
+    "lv" to ("Kopējā mape" to "Koplietotajā mapē ievieto tikai gatavus PDF failus. Publicējiet PDF no Drive un izvēlieties klienta un objekta mapi vai kopējo mapi. Citus datus glabājiet personīgajā ZIP rezerves kopijā."),
+    "lt" to ("Bendras aplankas" to "Į bendrinamą aplanką patenka tik parengti PDF failai. Paskelbkite PDF iš „Drive“ ir pasirinkite kliento bei objekto aplanką arba bendrą aplanką. Kitus duomenis laikykite asmeninėje ZIP kopijoje."),
+    "fr" to ("Dossier commun" to "Seuls les PDF finalisés vont dans le dossier partagé. Publiez le PDF depuis Drive et choisissez le dossier du client et du chantier, ou le dossier commun. Conservez les autres données dans une sauvegarde ZIP personnelle."),
+    "es" to ("Carpeta común" to "Solo se comparten PDF terminados. Publique el PDF desde Drive y elija la carpeta del cliente y la obra, o la carpeta común. Guarde los demás datos en una copia ZIP personal."),
+    "it" to ("Cartella comune" to "Nella cartella condivisa vanno solo i PDF definitivi. Pubblica il PDF da Drive e scegli la cartella del cliente e del cantiere oppure la cartella comune. Conserva gli altri dati in un backup ZIP personale."),
+    "de" to ("Gemeinsamer Ordner" to "Nur fertige PDFs kommen in den freigegebenen Ordner. Veröffentlichen Sie das PDF in Drive und wählen Sie den Kunden- und Objektordner oder den gemeinsamen Ordner. Sichern Sie andere Daten in einer persönlichen ZIP-Sicherung."),
+    "pl" to ("Wspólny folder" to "Do folderu współdzielonego trafiają tylko gotowe pliki PDF. Opublikuj PDF z ekranu Drive i wybierz folder klienta i obiektu albo folder wspólny. Pozostałe dane zachowaj w osobistej kopii ZIP."),
+    "pt" to ("Pasta comum" to "Só os PDF finalizados vão para a pasta partilhada. Publique o PDF no ecrã do Drive e escolha a pasta do cliente e da obra ou a pasta comum. Guarde os outros dados numa cópia ZIP pessoal."),
+    "cs" to ("Společná složka" to "Do sdílené složky patří pouze hotová PDF. Publikujte PDF na obrazovce Drive a vyberte složku zákazníka a stavby nebo společnou složku. Ostatní data uložte do osobní zálohy ZIP."),
+    "sk" to ("Spoločný priečinok" to "Do zdieľaného priečinka patria len hotové PDF. Publikujte PDF na obrazovke Drive a vyberte priečinok zákazníka a stavby alebo spoločný priečinok. Ostatné údaje uložte do osobnej zálohy ZIP."),
+    "hu" to ("Közös mappa" to "Csak a kész PDF-ek kerülnek a megosztott mappába. Tegye közzé a PDF-et a Drive nézetben, majd válassza az ügyfél és a helyszín mappáját vagy a közös mappát. Más adatokat személyes ZIP-mentésben tároljon."),
+    "ro" to ("Dosar comun" to "Doar PDF-urile finalizate merg în dosarul partajat. Publicați PDF-ul din Drive și alegeți dosarul clientului și al șantierului sau dosarul comun. Păstrați celelalte date într-o copie ZIP personală."),
+    "bg" to ("Обща папка" to "В споделената папка се записват само готовите PDF файлове. Публикувайте PDF от екрана на Drive и изберете папката на клиента и обекта или общата папка. Запазете останалите данни в лично ZIP копие."),
+    "hr" to ("Zajednička mapa" to "U dijeljenu mapu idu samo dovršeni PDF-ovi. Objavite PDF iz Drivea i odaberite mapu naručitelja i gradilišta ili zajedničku mapu. Ostale podatke čuvajte u osobnoj ZIP kopiji."),
+    "sl" to ("Skupna mapa" to "V mapo v skupni rabi sodijo samo končni dokumenti PDF. Objavite PDF na zaslonu Drive in izberite mapo naročnika in gradbišča ali skupno mapo. Druge podatke hranite v osebni kopiji ZIP."),
+    "el" to ("Κοινός φάκελος" to "Στον κοινόχρηστο φάκελο μπαίνουν μόνο ολοκληρωμένα PDF. Δημοσιεύστε το PDF από το Drive και επιλέξτε τον φάκελο πελάτη και έργου ή τον κοινό φάκελο. Διατηρήστε τα λοιπά δεδομένα σε προσωπικό αντίγραφο ZIP."),
+    "uk" to ("Спільна папка" to "До спільної папки потрапляють лише готові PDF. Опублікуйте PDF з екрана Drive і виберіть папку клієнта й об’єкта або спільну папку. Інші дані зберігайте в особистій ZIP-копії."),
+    "is" to ("Sameiginleg mappa" to "Aðeins fullgerð PDF-skjöl fara í samnýttu möppuna. Birtu PDF í Drive og veldu möppu viðskiptavinar og verkstaðar eða sameiginlegu möppuna. Geymdu önnur gögn í persónulegu ZIP-afriti."),
+    "nl" to ("Algemene map" to "Alleen definitieve pdf’s komen in de gedeelde map. Publiceer vanuit Drive en kies de map van klant en project of de algemene map. Bewaar andere gegevens in een persoonlijke ZIP-back-up."),
+)
+
+internal fun sharedPdfOnlyHint(language: String): String =
+    (pdfRoutingWords[language] ?: pdfRoutingWords.getValue("en")).second
+
+@Composable
+internal fun PublishSharedPdfDialog(
+    tree: Uri, uid: String, destinations: List<String>, onDismiss: () -> Unit, onResult: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val language = AppLanguage.selected(context)
+    val wording = sharedPdfWording(language)
+    val common = (pdfRoutingWords[language] ?: pdfRoutingWords.getValue("en")).first
+    val scope = rememberCoroutineScope()
+    val access = remember(context, tree, uid) { SuitePdfAccess(context, tree, uid) }
+    var selectedFolder by rememberSaveable(uid, tree.toString()) { mutableStateOf<String?>(null) }
+    var pendingBinding by rememberSaveable(uid, tree.toString()) { mutableStateOf<String?>(null) }
+    var busy by remember(uid, tree) { mutableStateOf(false) }
+    var failed by remember(uid, tree) { mutableStateOf(false) }
+    val binding = "$uid|${tree}"
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { source ->
+        val objectFolder = selectedFolder
+        val matchingPicker = pendingBinding == binding
+        selectedFolder = null
+        pendingBinding = null
+        if (source != null && matchingPicker && !busy) {
+            busy = true
+            failed = false
+            scope.launch {
+                try {
+                    val name = withContext(Dispatchers.IO) { publishSuitePdf(context, tree, source, access, objectFolder) }
+                    onResult("${wording[5]}: $name")
+                    onDismiss()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    failed = true
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
+
+    fun launch(folder: String?) {
+        if (busy || pendingBinding != null) return
+        try {
+            access.check(true)
+            selectedFolder = folder
+            pendingBinding = binding
+            picker.launch(arrayOf("application/pdf"))
+        } catch (_: Exception) {
+            failed = true
+            pendingBinding = null
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = { if (!busy && pendingBinding == null) onDismiss() },
+        title = { Text(wording[1]) },
+        text = {
+            Column(Modifier.fillMaxWidth().heightIn(max = 400.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (failed) Text(browserLabels(language)[2], color = MaterialTheme.colorScheme.error)
+                if (busy) {
+                    CircularProgressIndicator(Modifier.size(24.dp))
+                } else {
+                    Button(enabled = pendingBinding == null, modifier = Modifier.fillMaxWidth(), onClick = { launch(null) }) { Text(common) }
+                    destinations.forEach { folder ->
+                        OutlinedButton(enabled = pendingBinding == null, modifier = Modifier.fillMaxWidth(),
+                            onClick = { launch(folder) }) { Text(folder) }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !busy && pendingBinding == null, onClick = onDismiss) { Text(stringResource(R.string.cloud_cancel)) }
+        },
     )
 }

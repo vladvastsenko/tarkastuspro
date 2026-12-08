@@ -9,6 +9,29 @@ import java.time.LocalDate
 class ProSuitePdfTest {
     private val dir = "vnd.android.document/directory"
 
+    @Test fun objectRouteRequiresTwoRealNames() {
+        assertEquals(listOf("Tarkastus_PDF", "Clíent A — Tower _ 3"),
+            suitePdfFolderPath(suitePdfObjectFolder(" Cli\u0301ent\u00a0  A ", "Tower / 3")))
+        for ((client, site) in listOf("" to "object", "." to "object", "client" to null, "client" to "..")) {
+            assertEquals(listOf("Tarkastus_PDF"), suitePdfFolderPath(suitePdfObjectFolder(client, site)))
+        }
+    }
+
+    @Test fun routeReplacesControlsBeforeCollapsingSpaceAndCapsByCodePoint() {
+        assertEquals("_A_B_C_", suitePdfPathComponent("\tA\u007fB\\C\n"))
+        assertEquals("A B", suitePdfPathComponent(" A\u2003\u00a0B "))
+        assertEquals("😀".repeat(70), suitePdfPathComponent("😀".repeat(72)))
+        assertEquals("x".repeat(69), suitePdfPathComponent("x".repeat(69) + " y"))
+    }
+
+    @Test fun realObjectFoldersAreNotMistakenForLegacyTechnicalData() {
+        assertTrue(isSharedPdfRow("_Клиент — Объект", dir, insideCommon = true))
+        assertTrue(isSharedPdfRow("Клиент — объект_sync", dir, insideCommon = true))
+        assertFalse(isSharedPdfRow("TarkastusPro_Sync", dir, insideCommon = true))
+        assertFalse(isSharedPdfRow("Клиент — объект_sync", dir))
+    }
+
+
     @Test fun nonemptyFolderRetainsFilesFromOtherAppsButHidesIncompleteOrTechnicalRows() {
         val existing = listOf(
             "Site report.pdf" to "application/octet-stream",

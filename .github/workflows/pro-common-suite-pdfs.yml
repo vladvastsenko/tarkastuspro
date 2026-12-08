@@ -1,7 +1,7 @@
 name: Pro common Suite PDFs
 on:
   pull_request:
-    branches: [fix/pro-offline-premium-discovery]
+    branches: [fix/pro-offline-premium-discovery, feature/pro-suite-shared-pdfs]
 permissions:
   contents: read
 jobs:
