@@ -81,8 +81,10 @@ internal fun BiometricSettingsControl() {
         Text(androidx.compose.ui.res.stringResource(R.string.bio_title))
         Text(androidx.compose.ui.res.stringResource(R.string.bio_description))
         androidx.compose.foundation.layout.Row(modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(if (enabled) context.getString(R.string.bio_enabled) else context.getString(R.string.bio_disabled))
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(if (enabled) context.getString(R.string.bio_enabled) else context.getString(R.string.bio_disabled),
+                modifier = Modifier.weight(1f))
             Switch(checked = enabled, onCheckedChange = { requested ->
                 if (!requested) {
                     BiometricLock.setEnabled(context, uid, false)

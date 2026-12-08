@@ -758,7 +758,7 @@ private fun EditorScreen(
                     }
                     TextButton(onClick = {
                         onChange(report.copy(customFields = report.customFields.filterNot { it.id == customField.id }))
-                    }) { Text(stringResource(R.string.ui_remove_field)) }
+                    }) { SuiteDangerText(stringResource(R.string.ui_remove_field)) }
                 }
             }
         }
@@ -795,7 +795,7 @@ private fun EditorScreen(
                         if (index > 0) {
                             Spacer(Modifier.weight(1f))
                             TextButton(onClick = { onDeleteObservation(observation) }) {
-                                Text(stringResource(R.string.ui_delete))
+                                SuiteDangerText(stringResource(R.string.ui_delete))
                             }
                         }
                     }
@@ -1019,7 +1019,7 @@ private fun PhotoCard(
             Field(stringResource(R.string.loc_photo_comment), photo.caption, minLines = 2, onValueChange = onCaptionChange)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ui_edit_photo)) }
-                TextButton(onClick = onDelete) { Text(stringResource(R.string.ui_remove_photo)) }
+                TextButton(onClick = onDelete) { SuiteDangerText(stringResource(R.string.ui_remove_photo)) }
             }
         }
     }
@@ -1342,7 +1342,7 @@ private fun ChecklistEditor(items: List<ChecklistItem>, language: String, onChan
                             }
                         }
                         TextButton(onClick = { onChange(items.filterNot { it.id == item.id }) }) {
-                            Text(stringResource(R.string.ui_delete))
+                            SuiteDangerText(stringResource(R.string.ui_delete))
                         }
                     }
                 }
@@ -1388,7 +1388,7 @@ private fun MeasurementEditor(items: List<MeasurementItem>, language: String, on
                             }
                         }
                         TextButton(onClick = { onChange(items.filterNot { it.id == item.id }) }) {
-                            Text(stringResource(R.string.ui_delete))
+                            SuiteDangerText(stringResource(R.string.ui_delete))
                         }
                     }
                 }

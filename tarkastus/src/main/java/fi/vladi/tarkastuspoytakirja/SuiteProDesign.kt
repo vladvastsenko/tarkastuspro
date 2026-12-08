@@ -133,6 +133,23 @@ fun SuiteSelector(label: String, onClick: () -> Unit, modifier: Modifier = Modif
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SuiteActionFlow(
+    modifier: Modifier = Modifier,
+    content: @Composable FlowRowScope.() -> Unit,
+) {
+    FlowRow(modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(SuiteProLayout.gap),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        content = content)
+}
+
+@Composable
+fun SuiteDangerText(text: String) {
+    Text(text, color = MaterialTheme.colorScheme.error.copy(alpha = LocalContentColor.current.alpha))
+}
+
 @Composable
 fun SuiteStatusCard(message: String, modifier: Modifier = Modifier) {
     SuiteCard(modifier = modifier.fillMaxWidth()) {

@@ -43,7 +43,7 @@ jobs:
           arch: x86_64
           target: google_apis
           script: |
-            gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=true -PpremiumCheckout=false -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.OfflineWorkFlowAndroidTest,fi.vladi.valvontapoytakirja.PremiumTrialFlowTest,fi.vladi.valvontapoytakirja.SharedPdfDriveAndroidTest,fi.vladi.valvontapoytakirja.ProPersonalToolsAndroidTest,fi.vladi.valvontapoytakirja.GuideReminderFlowTest,fi.vladi.valvontapoytakirja.ProSuiteDesignAndroidTest,fi.vladi.valvontapoytakirja.ProSuiteCardScaleAndroidTest
+            gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=true -PpremiumCheckout=false -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.OfflineWorkFlowAndroidTest,fi.vladi.valvontapoytakirja.PremiumTrialFlowTest,fi.vladi.valvontapoytakirja.SharedPdfDriveAndroidTest,fi.vladi.valvontapoytakirja.ProPersonalToolsAndroidTest,fi.vladi.valvontapoytakirja.GuideReminderFlowTest,fi.vladi.valvontapoytakirja.ProSuiteDesignAndroidTest,fi.vladi.valvontapoytakirja.ProSuiteCardScaleAndroidTest,fi.vladi.valvontapoytakirja.Android16PlanUiTest
             mkdir -p suite-pro-screenshots
             for screen in home settings editor landscape; do adb exec-out run-as fi.vladi.tarkastuspro cat "files/suite-pro-$screen.png" > "suite-pro-screenshots/$screen.png" || rm -f "suite-pro-screenshots/$screen.png"; done
       - name: Upload emulator screenshots

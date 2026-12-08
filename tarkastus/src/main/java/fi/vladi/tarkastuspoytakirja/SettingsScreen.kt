@@ -85,7 +85,7 @@ fun SettingsScreen(
                 Text(if (settings.logoPath.isBlank()) stringResource(R.string.settings_choose_logo) else stringResource(R.string.settings_change_logo))
             }
             if (settings.logoPath.isNotBlank()) {
-                TextButton(onClick = onRemoveLogo) { Text(stringResource(R.string.settings_delete)) }
+                TextButton(onClick = onRemoveLogo) { SuiteDangerText(stringResource(R.string.settings_delete)) }
             }
         }
         SettingField(stringResource(R.string.settings_header), settings.headerText, minLines = 2) {
@@ -201,7 +201,7 @@ fun SettingsScreen(
                     }
                     TextButton(onClick = {
                         editingSite = draft.copy(fieldDefinitions = draft.fieldDefinitions.filterNot { it.id == definition.id })
-                    }) { Text(stringResource(R.string.settings_delete)) }
+                    }) { SuiteDangerText(stringResource(R.string.settings_delete)) }
                 }
             }
             OutlinedButton(

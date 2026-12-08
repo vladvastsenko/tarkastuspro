@@ -13,7 +13,7 @@ fun DeleteReportIconButton(onClick: () -> Unit) {
         Icon(
             painter = painterResource(R.drawable.ic_delete_report),
             contentDescription = stringResource(R.string.ui_delete),
-            tint = MaterialTheme.colorScheme.primary
+            tint = MaterialTheme.colorScheme.error
         )
     }
 }

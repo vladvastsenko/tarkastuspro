@@ -1,6 +1,10 @@
 package fi.vladi.valvontapoytakirja
 
 
+import fi.vladi.tarkastuspoytakirja.SuiteActionFlow
+
+import fi.vladi.tarkastuspoytakirja.SuiteDangerText
+
 import fi.vladi.tarkastuspoytakirja.SuiteButton as Button
 import fi.vladi.tarkastuspoytakirja.SuiteOutlinedButton as OutlinedButton
 import fi.vladi.tarkastuspoytakirja.SuiteCard as Card
@@ -617,9 +621,8 @@ private fun EditorScreen(
             }
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SuiteActionFlow {
             OutlinedButton(onClick = onBack) { Text(stringResource(R.string.ui_back)) }
-            Spacer(Modifier.weight(1f))
             Button(onClick = onExport, enabled = !pdfBusy && fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current.allowed) { Text(stringResource(R.string.ui_create_pdf)) }
         }
         OutlinedButton(onClick=onPreview,enabled=!pdfBusy && fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current.allowed,modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ui_preview_pdf))}
@@ -1212,7 +1215,7 @@ internal fun MaterialCard(
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if(material.category==LOCAL_FOIL_ADHESIVE)localFoilLabel(AppLanguage.selected(LocalContext.current)) else localizedMaterialValue(material.category), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                TextButton(onClick = onRemove) { Text(stringResource(R.string.ui_delete)) }
+                TextButton(onClick = onRemove) { SuiteDangerText(stringResource(R.string.ui_delete)) }
             }
             if (lockedFamilyManufacturer && !isFamilyAnchor) {
                 Text(stringResource(R.string.manufacturer_family, familyManufacturer))
@@ -1324,7 +1327,7 @@ private fun PhotoCard(
             OutlinedButton(onClick={editing=true},modifier=Modifier.fillMaxWidth()){
                 Text(stringResource(fi.vladi.tarkastuspoytakirja.R.string.loc3_photo_edit_title))
             }
-            TextButton(onClick = onDelete) { Text(stringResource(R.string.ui_remove_photo)) }
+            TextButton(onClick = onDelete) { SuiteDangerText(stringResource(R.string.ui_remove_photo)) }
         }
     }
     if(editing)androidx.compose.ui.window.Dialog(onDismissRequest={editing=false},

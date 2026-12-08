@@ -1,5 +1,9 @@
 package fi.vladi.valvontapoytakirja
 
+import fi.vladi.tarkastuspoytakirja.SuiteActionFlow
+
+import fi.vladi.tarkastuspoytakirja.SuiteDangerText
+
 import fi.vladi.tarkastuspoytakirja.SuiteButton as Button
 import fi.vladi.tarkastuspoytakirja.SuiteOutlinedButton as OutlinedButton
 import fi.vladi.tarkastuspoytakirja.SuiteCard as Card
@@ -218,8 +222,8 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
             dismissButton={TextButton(onClick={incompleteExport=null}){Text(common[16])}})
     }
     deleteReading?.let { id ->
-        AlertDialog(onDismissRequest={deleteReading=null},title={Text(common[17])},text={Text(l.getValue("reading"))},
-            confirmButton={TextButton(onClick={update{deleteMoistureReading(it,id)};deleteReading=null}){Text(common[17])}},
+        AlertDialog(onDismissRequest={deleteReading=null},title={SuiteDangerText(common[17])},text={Text(l.getValue("reading"))},
+            confirmButton={TextButton(onClick={update{deleteMoistureReading(it,id)};deleteReading=null}){SuiteDangerText(common[17])}},
             dismissButton={TextButton(onClick={deleteReading=null}){Text(common[16])}})
     }
     pendingReference?.takeIf{(id,ref)->draft?.let{moistureReferenceAvailable(it,id,ref)}==true}?.let { (id,ref) ->
@@ -231,7 +235,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
             dismissButton={TextButton(onClick={pendingReference=null}){Text(common[16])}})
     }
     deleteId?.let { id ->
-        AlertDialog(onDismissRequest = { deleteId = null }, title = { Text(common[17]) },
+        AlertDialog(onDismissRequest = { deleteId = null }, title = { SuiteDangerText(common[17]) },
             text = { Text(l.getValue("title")) },
             confirmButton = { TextButton(enabled = work.allowed, onClick = {
                 if (!work.tryBegin()) return@TextButton
@@ -244,15 +248,15 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                     } catch (_: Exception) { message = common[24] }
                     finally { busy = false }
                 }
-            }) { Text(common[17]) } },
+            }) { SuiteDangerText(common[17]) } },
             dismissButton = { TextButton(onClick = { deleteId = null }) { Text(common[16]) } })
     }
     deleteSection?.let { id ->
-        AlertDialog(onDismissRequest = { deleteSection = null }, title = { Text(common[17]) },
+        AlertDialog(onDismissRequest = { deleteSection = null }, title = { SuiteDangerText(common[17]) },
             text = { Text(l.getValue("point")) },
             confirmButton = { TextButton(onClick = {
                 update { deleteMoisturePoint(it,id) }; deleteSection = null
-            }) { Text(common[17]) } },
+            }) { SuiteDangerText(common[17]) } },
             dismissButton = { TextButton(onClick = { deleteSection = null }) { Text(common[16]) } })
     }
     val d = draft
@@ -261,7 +265,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
     val screenScroll=rememberScrollState()
     LaunchedEffect(d?.id){screenScroll.scrollTo(0)}
     Column(Modifier.fillMaxSize().verticalScroll(screenScroll).padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+        SuiteActionFlow {
             OutlinedButton(enabled=canNavigate,onClick=::close){Text(common[16])}
             if(d!=null)OutlinedButton(enabled=enabled,onClick={save(false)}){Text(common[14])}
         }
@@ -281,7 +285,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                         Text(moistureValue(report,"project","site").ifBlank{l.getValue("title")})
                         Text(l[moistureValue(report,"project","purpose")].orEmpty()+" · "+moisturePoints(report).size)
                         Text(moistureValue(report,"project","date"))
-                        Row{Button(enabled=canNavigate,modifier=Modifier.testTag("moisture-open-"+report.id),onClick={open(report)}){Text(common[13])};TextButton(enabled=enabled,onClick={deleteId=report.id}){Text(common[17])}}
+                        Row{Button(enabled=canNavigate,modifier=Modifier.testTag("moisture-open-"+report.id),onClick={open(report)}){Text(common[13])};TextButton(enabled=enabled,onClick={deleteId=report.id}){SuiteDangerText(common[17])}}
                     }}
                 }}
             }
@@ -403,11 +407,11 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                                     update{repeatMoistureSetup(it,p.id,id,language)}
                                 }){Text(l.getValue("repeatSetup"))}
                                 if(moistureReadings(d,p.id).size>1)
-                                    TextButton(enabled=enabled,onClick={deleteReading=id}){Text(common[17]+" · "+l.getValue("reading"))}
+                                    TextButton(enabled=enabled,onClick={deleteReading=id}){SuiteDangerText(common[17]+" · "+l.getValue("reading"))}
                             }
                             Button(enabled=enabled,modifier=Modifier.fillMaxWidth().testTag("moisture-add-reading-"+p.id),onClick={update{addMoistureReading(it,p.id,language)}}){Text(l.getValue("addReading"))}
                             moistureTrends(d,p.id).forEach{trend->MoistureChart(trend,l)}
-                            TextButton(enabled=enabled,onClick={deleteSection=p.id}){Text(common[17])}
+                            TextButton(enabled=enabled,onClick={deleteSection=p.id}){SuiteDangerText(common[17])}
                         }
                     }
                 }
