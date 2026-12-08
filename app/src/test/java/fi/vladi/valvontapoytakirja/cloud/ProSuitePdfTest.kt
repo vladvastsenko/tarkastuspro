@@ -19,14 +19,15 @@ class ProSuitePdfTest {
             "TarkastusCloud_Sync" to dir,
             "TarkastusSite_Workspace" to dir,
             "_TEP" to dir, "backup.zip" to "application/zip", "" to null,
-            "tarkastus-pdf-upload-test.pdf" to "application/pdf"
+            "tarkastus-pdf-upload-test.pdf" to "application/pdf",
+            ".suite-test.pdf" to "application/pdf", "unready.part" to "application/pdf"
         )
         assertEquals(listOf("Site report.pdf", "Cloud report.pdf", "Tarkastus_PDF",
             "TarkastusCloud_PDF", "TarkastusPro_PDF"),
             existing.filter { (name, mime) -> isSharedPdfRow(name, mime) }.map { it.first })
     }
 
-    private class Fixture(private val badDigest: Boolean = false) : SuitePdfOutput<String> {
+    private class Fixture(private val badDigest: Boolean = false, private val canRename: Boolean = true) : SuitePdfOutput<String> {
         val files = mutableMapOf("Site report.pdf" to "foreign original")
         val removed = mutableListOf<String>()
         override fun stage() = "pending"
@@ -36,9 +37,15 @@ class ProSuitePdfTest {
         }
         override fun digest(staged: String) = if (badDigest) byteArrayOf(3) else byteArrayOf(1,2)
         override suspend fun exists(name: String) = name in files
-        override fun rename(staged: String, name: String) {
+        override fun rename(staged: String, name: String): Boolean {
+            if (!canRename) return false
             check(!files.containsKey(name))
             files[name] = checkNotNull(files.remove(staged))
+            return true
+        }
+        override fun publishCopy(staged: String, name: String, expected: ByteArray) {
+            check(!files.containsKey(name) && expected.contentEquals(digest(staged)))
+            files[name] = checkNotNull(files[staged])
         }
         override fun abandon(staged: String) { removed += staged; files.remove(staged) }
     }
@@ -49,6 +56,14 @@ class ProSuitePdfTest {
         assertEquals("Pro report - revision.pdf", publishNewSuitePdf(fs, names::next))
         assertEquals(mapOf("Site report.pdf" to "foreign original", "Pro report - revision.pdf" to "new report"), fs.files)
         assertTrue(fs.removed.isEmpty())
+    }
+
+    @Test fun noRenameProviderCanPublishAndKeepEarlierFiles() = runBlocking {
+        val fs = Fixture(canRename = false)
+        val names = listOf("Site report.pdf", "Pro report - revision.pdf").iterator()
+        assertEquals("Pro report - revision.pdf", publishNewSuitePdf(fs, names::next))
+        assertEquals(mapOf("Site report.pdf" to "foreign original", "Pro report - revision.pdf" to "new report"), fs.files)
+        assertEquals(listOf("pending"), fs.removed)
     }
 
     @Test fun failedVerificationRemovesOnlyTheNewStagingFile() = runBlocking {

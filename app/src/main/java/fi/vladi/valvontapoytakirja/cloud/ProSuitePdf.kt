@@ -23,7 +23,8 @@ private const val MAX_PDF_BYTES = 64L * 1024 * 1024
 private val pdfUploadLock = Mutex()
 
 internal fun isSharedPdfRow(name: String, mime: String?): Boolean {
-    if (name.isBlank() || name.startsWith(DrivePdfPublication.PENDING_PREFIX, true)) return false
+    if (name.isBlank() || name.startsWith(DrivePdfPublication.PENDING_PREFIX, true) ||
+        name.startsWith(".suite-", true) || name.endsWith(".part", true)) return false
     val normalized = name.lowercase(Locale.ROOT)
     if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
         return !normalized.startsWith("_") &&
@@ -34,7 +35,7 @@ internal fun isSharedPdfRow(name: String, mime: String?): Boolean {
 }
 
 internal fun suitePdfName(displayName: String, date: LocalDate = LocalDate.now(),
-                          nonce: String = UUID.randomUUID().toString().replace("-", "")): String {
+                          nonce: String = UUID.randomUUID().toString().replace("-", "").take(12)): String {
     val name = displayName.replace(Regex("(?i)\\.pdf$"), "")
         .map { if (it.isISOControl() || it in "/\\:*?\"<>|") '_' else it }.joinToString("")
         .trim(' ', '.').take(52).trim(' ', '.').ifBlank { "Report" }
@@ -63,7 +64,7 @@ private fun Context.documentName(uri: Uri): String? =
         if (it.moveToFirst()) it.getString(0) else null
     }
 
-// Verify the input header before creating a document, check the bound session per block,
+// Verify the input header, check the bound session per block,
 // impose a size bound, and stream rather than copying a collaborator's PDF into app cache.
 internal fun streamSuitePdf(input: InputStream, output: OutputStream?, checkAccess: () -> Unit): ByteArray {
     val digest = MessageDigest.getInstance("SHA-256")
@@ -99,7 +100,9 @@ internal interface SuitePdfOutput<T> {
     fun write(staged: T): ByteArray
     fun digest(staged: T): ByteArray
     suspend fun exists(name: String): Boolean
-    fun rename(staged: T, name: String)
+    /** Returns false only when the provider explicitly lacks a rename path. */
+    fun rename(staged: T, name: String): Boolean
+    fun publishCopy(staged: T, name: String, expected: ByteArray)
     fun abandon(staged: T)
 }
 
@@ -107,12 +110,13 @@ internal suspend fun <T> publishNewSuitePdf(output: SuitePdfOutput<T>, newName: 
     val staged = output.stage()
     var renamed = false
     try {
-        check(output.write(staged).contentEquals(output.digest(staged))) { "PDF checksum mismatch" }
+        val expected = output.write(staged)
+        check(expected.contentEquals(output.digest(staged))) { "PDF checksum mismatch" }
         repeat(5) {
             val name = newName()
             if (!output.exists(name)) {
-                output.rename(staged, name)
-                renamed = true
+                renamed = output.rename(staged, name)
+                if (!renamed) output.publishCopy(staged, name, expected)
                 return name
             }
         }
@@ -145,7 +149,7 @@ internal suspend fun publishSuitePdf(context: Context, tree: Uri, source: Uri, a
             override fun stage(): Uri {
                 access.check(true)
                 return requireNotNull(DocumentsContract.createDocument(resolver, destination, PDF_MIME,
-                    DrivePdfPublication.PENDING_PREFIX + UUID.randomUUID() + ".pdf"))
+                    ".suite-" + UUID.randomUUID() + ".pdf"))
             }
             override fun write(staged: Uri): ByteArray {
                 access.check(true)
@@ -165,9 +169,36 @@ internal suspend fun publishSuitePdf(context: Context, tree: Uri, source: Uri, a
                 access.check(true)
                 return readSharedPdfChildren(context, tree, destination).any { it.name.equals(name, true) }
             }
-            override fun rename(staged: Uri, name: String) {
+            override fun rename(staged: Uri, name: String): Boolean {
                 access.check(true)
+                val flagsColumn = DocumentsContract.Document.COLUMN_FLAGS
+                val flags = runCatching {
+                    resolver.query(staged, arrayOf(flagsColumn), null, null, null)?.use {
+                        if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else 0L
+                    } ?: 0L
+                }.getOrDefault(0L)
+                if (flags and DocumentsContract.Document.FLAG_SUPPORTS_RENAME.toLong() == 0L) return false
                 checkNotNull(DocumentsContract.renameDocument(resolver, staged, name))
+                return true
+            }
+            override fun publishCopy(staged: Uri, name: String, expected: ByteArray) {
+                access.check(true)
+                // Devices/providers unable to rename still publish via a completely new
+                // document. Never open an existing document URI for writing.
+                val fresh = requireNotNull(DocumentsContract.createDocument(resolver, destination, PDF_MIME, name))
+                check(fresh != staged)
+                var complete = false
+                try {
+                    requireNotNull(resolver.openInputStream(staged)).use { input ->
+                        requireNotNull(resolver.openOutputStream(fresh, "wt")).use { out ->
+                            check(streamSuitePdf(input, out) { access.check(true) }.contentEquals(expected))
+                        }
+                    }
+                    check(digest(fresh).contentEquals(expected)) { "PDF checksum mismatch" }
+                    complete = true
+                } finally {
+                    if (!complete) runCatching { abandon(fresh) }
+                }
             }
             override fun abandon(staged: Uri) {
                 access.check(true)
