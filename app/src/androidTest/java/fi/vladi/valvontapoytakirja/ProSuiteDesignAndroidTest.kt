@@ -1,0 +1,94 @@
+package fi.vladi.valvontapoytakirja
+
+import android.content.Context
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import fi.vladi.tarkastuspoytakirja.AppLanguage
+import java.io.File
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class ProSuiteDesignAndroidTest {
+    @get:Rule val compose = createEmptyComposeRule()
+
+    @Test fun homeSettingsAndWaterproofingKeepTheirRealNavigation() {
+        assumeTrue(BuildConfig.OFFLINE_PREVIEW)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val language = context.getSharedPreferences("tarkastus_cloud_language", Context.MODE_PRIVATE)
+        val guide = context.getSharedPreferences("tarkastus_guide_reminder", Context.MODE_PRIVATE)
+        val previousLanguage = language.getString("ui_language", null)
+        val previousOptOut = guide.all["dont_show_again"] as? Boolean
+        AppLanguage.save(context, "ru")
+        check(guide.edit().putBoolean("dont_show_again", true).commit())
+        fun screenshot(name: String) {
+            compose.waitForIdle()
+            val picture = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+            try {
+                File(context.filesDir, "suite-pro-$name.png").outputStream().use {
+                    assertTrue(picture.compress(Bitmap.CompressFormat.PNG, 100, it))
+                }
+            } finally { picture.recycle() }
+        }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                var report = ""
+                var settings = ""
+                var newReport = ""
+                fun home() = compose.waitUntil(20_000) {
+                    compose.onAllNodesWithTag("suite-management").fetchSemanticsNodes().isNotEmpty()
+                }
+                home()
+                scenario.onActivity { activity ->
+                    report = activity.getString(R.string.report_valvonta)
+                    settings = activity.getString(R.string.settings_sync)
+                    newReport = activity.getString(R.string.ui_new_report)
+                }
+                compose.onNodeWithTag("suite-management").assertHasClickAction().assertIsDisplayed()
+                val menu = compose.onNodeWithText(report).assertHasClickAction().performScrollTo().assertIsDisplayed()
+                screenshot("home")
+                compose.onNodeWithTag("suite-management").performClick()
+                compose.onNodeWithText(settings).assertIsDisplayed()
+                screenshot("settings")
+                scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+                home()
+                menu.performClick()
+                compose.onNodeWithText(newReport).performScrollTo().assertHasClickAction().assertIsDisplayed()
+                scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+                var landscape = false
+                repeat(30) {
+                    if (!landscape) {
+                        scenario.onActivity { landscape = it.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE }
+                        if (!landscape) Thread.sleep(100)
+                    }
+                }
+                // The selected route may be reconstructed on rotation. Verify that the report is still reachable.
+                if (compose.onAllNodesWithTag("suite-management").fetchSemanticsNodes().isNotEmpty()) {
+                    compose.onNodeWithText(report).performScrollTo().performClick()
+                }
+                compose.onNodeWithText(newReport).performScrollTo().assertIsDisplayed()
+                if (landscape) screenshot("landscape")
+                compose.onNodeWithText(newReport).performClick()
+                compose.onNodeWithText(newReport).assertDoesNotExist()
+                screenshot("editor")
+            }
+        } finally {
+            language.edit().apply {
+                if (previousLanguage == null) remove("ui_language") else putString("ui_language", previousLanguage)
+            }.commit()
+            guide.edit().apply {
+                if (previousOptOut == null) remove("dont_show_again") else putBoolean("dont_show_again", previousOptOut)
+            }.commit()
+        }
+    }
+}

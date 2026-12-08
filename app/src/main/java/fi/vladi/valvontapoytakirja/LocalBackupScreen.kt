@@ -1,4 +1,7 @@
 package fi.vladi.valvontapoytakirja
+import fi.vladi.tarkastuspoytakirja.SuiteButton as Button
+import fi.vladi.tarkastuspoytakirja.SuiteOutlinedButton as OutlinedButton
+
 import android.net.Uri
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -75,7 +78,7 @@ internal fun personalBackupTitle(language: String): String = when (language) {
 @Composable
 internal fun LocalBackupScreen(onBack: () -> Unit) {
     val language = AppLanguage.selected(LocalContext.current)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(personalBackupTitle(language), style = MaterialTheme.typography.headlineMedium)
         LocalBackupActions(onBack = onBack)
     }

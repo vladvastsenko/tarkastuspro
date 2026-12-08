@@ -1,5 +1,14 @@
 package fi.vladi.valvontapoytakirja
 
+import fi.vladi.tarkastuspoytakirja.SuiteProTheme
+import fi.vladi.tarkastuspoytakirja.SuiteProContent
+import fi.vladi.tarkastuspoytakirja.SuiteProLayout
+import fi.vladi.tarkastuspoytakirja.SuiteProMenuCard
+import fi.vladi.tarkastuspoytakirja.SuiteProSymbol
+import fi.vladi.tarkastuspoytakirja.SuiteSettingsButton
+import fi.vladi.tarkastuspoytakirja.SuiteButton as Button
+import fi.vladi.tarkastuspoytakirja.SuiteOutlinedButton as OutlinedButton
+
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -27,7 +36,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -39,7 +47,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -109,7 +116,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
             fi.vladi.valvontapoytakirja.cloud.recoverInterruptedRestore(java.io.File(applicationInfo.dataDir, "files"))
         }
         if (recovery.isFailure) {
-            setContent { MaterialTheme { Box(Modifier.fillMaxSize().safeDrawingPadding()) { RecoveryScreen(File(applicationInfo.dataDir, "files")) { recreate() } } } }
+            setContent { SuiteProTheme { Box(Modifier.fillMaxSize().safeDrawingPadding()) { SuiteProContent { RecoveryScreen(File(applicationInfo.dataDir, "files")) { recreate() } } } } }
             return
         }
         val savedDeadline = savedInstanceState?.getLong("pro_launch_greeting_deadline") ?: 0L
@@ -142,18 +149,22 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                                 recreate()
                             }
                         } else {
-                            // Keep the timed greeting separate. Unchecked Continue dismisses this session only.
-                            var guideContinued by rememberSaveable { mutableStateOf(false) }
-                            val guideIntroduced = remember { GuideReminderPreferences.alreadyIntroduced(this@MainActivity) }
-                            if (!guideContinued && !guideIntroduced) {
-                                FirstLaunchGuideDialog(onContinue = { guideContinued = true })
-                            } else {
-                                val consent = remember { if (BuildConfig.OFFLINE_PREVIEW) null else AdConsentManager(this@MainActivity) }
-                                // Keep access independent of ad consent/availability. UMP is requested once internet is validated.
-                                if (BuildConfig.OFFLINE_PREVIEW) UnifiedLauncher(onSignOut = {}, consent = consent)
-                                else CloudAuthGate { signOut, purchase, joinTrial, checkout, finished, declined ->
-                                    UnifiedLauncher(onSignOut = signOut, onGuestPurchase = purchase, onGuestTrial = joinTrial, registrationCheckout = checkout,
-                                        onCheckoutFinished = finished, onCheckoutDeclined = declined, consent = consent)
+                            SuiteProTheme {
+                                SuiteProContent {
+                                    // Keep the timed greeting separate. Unchecked Continue dismisses this session only.
+                                    var guideContinued by rememberSaveable { mutableStateOf(false) }
+                                    val guideIntroduced = remember { GuideReminderPreferences.alreadyIntroduced(this@MainActivity) }
+                                    if (!guideContinued && !guideIntroduced) {
+                                        FirstLaunchGuideDialog(onContinue = { guideContinued = true })
+                                    } else {
+                                        val consent = remember { if (BuildConfig.OFFLINE_PREVIEW) null else AdConsentManager(this@MainActivity) }
+                                        // Keep access independent of ad consent/availability. UMP is requested once internet is validated.
+                                        if (BuildConfig.OFFLINE_PREVIEW) UnifiedLauncher(onSignOut = {}, consent = consent)
+                                        else CloudAuthGate { signOut, purchase, joinTrial, checkout, finished, declined ->
+                                            UnifiedLauncher(onSignOut = signOut, onGuestPurchase = purchase, onGuestTrial = joinTrial, registrationCheckout = checkout,
+                                                onCheckoutFinished = finished, onCheckoutDeclined = declined, consent = consent)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -189,7 +200,7 @@ private fun FirstLaunchLanguageScreen(onContinue: (String) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Box {
-                    OutlinedButton(
+                    androidx.compose.material3.OutlinedButton(
                         onClick = { expanded = true },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.outlinedButtonColors(
@@ -207,7 +218,7 @@ private fun FirstLaunchLanguageScreen(onContinue: (String) -> Unit) {
                         }
                     }
                 }
-                Button(onClick = { onContinue(selected) }, modifier = Modifier.fillMaxWidth()) {
+                androidx.compose.material3.Button(onClick = { onContinue(selected) }, modifier = Modifier.fillMaxWidth()) {
                     Text((guideReminderTranslations[selected] ?: pendingGuideAndCatalogLabels[selected]?.reminder ?: guideReminderTranslations.getValue("en")).proceed)
                 }
             }
@@ -457,42 +468,26 @@ private fun UnifiedStartScreen(
     onManagement: () -> Unit,
     showAds: Boolean
 ) {
+    val language = AppLanguage.selected(LocalContext.current)
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(SuiteProLayout.gutter),
+        verticalArrangement = Arrangement.spacedBy(SuiteProLayout.gap)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                "Tarkastus Pro",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f)
-            )
-            androidx.compose.material3.IconButton(onClick = onManagement) {
-                Text("⚙", style = MaterialTheme.typography.headlineMedium)
-            }
+            Text("Tarkastus Pro", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.weight(1f))
+            SuiteSettingsButton(stringResource(R.string.settings_sync), onManagement)
         }
-        Spacer(Modifier.height(20.dp))
-        Text(stringResource(R.string.choose_report))
-        Button(onClick = onValvonta, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.report_valvonta))
-        }
-        Button(onClick = onFireReport, modifier = Modifier.fillMaxWidth()) {
-            Text(fireText(AppLanguage.selected(LocalContext.current), "title"))
-        }
-        Button(onClick = onMoistureReport, modifier = Modifier.fillMaxWidth()) {
-            Text(moistureLabels(AppLanguage.selected(LocalContext.current)).getValue("title"))
-        }
-        Button(onClick=onFreeReport,modifier=Modifier.fillMaxWidth()){
-            Text(fi.vladi.tarkastuspoytakirja.model.ReportTypes.title("freeform",AppLanguage.selected(LocalContext.current)))
-        }
-        Button(onClick = onCollection, modifier = Modifier.fillMaxWidth()) {
-            Text(fi.vladi.tarkastuspoytakirja.reportCollectionLabels(AppLanguage.selected(LocalContext.current)).bundle)
-        }
-        Spacer(Modifier.height(20.dp))
+        Text(stringResource(R.string.choose_report), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SuiteProMenuCard(stringResource(R.string.report_valvonta), SuiteProSymbol.Inspection, onValvonta)
+        SuiteProMenuCard(fireText(language, "title"), SuiteProSymbol.Firestop, onFireReport)
+        SuiteProMenuCard(moistureLabels(language).getValue("title"), SuiteProSymbol.Moisture, onMoistureReport)
+        SuiteProMenuCard(fi.vladi.tarkastuspoytakirja.model.ReportTypes.title("freeform",language), SuiteProSymbol.FreeReport, onFreeReport)
+        SuiteProMenuCard(fi.vladi.tarkastuspoytakirja.reportCollectionLabels(language).bundle, SuiteProSymbol.Collection, onCollection)
         if (showAds) CloudAdMobBanner()
     }
 }
@@ -539,8 +534,8 @@ private fun ManagementScreen(
         )
     }
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(SuiteProLayout.gutter),
+        verticalArrangement = Arrangement.spacedBy(SuiteProLayout.gap)
     ) {
         Text(stringResource(R.string.settings_sync), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.language), fontWeight = FontWeight.Bold)
@@ -580,27 +575,21 @@ private fun ManagementScreen(
                 }
             }
         }
-        OutlinedButton(onClick = onLocalBackup, modifier = Modifier.fillMaxWidth()) { Text(personalBackupTitle(AppLanguage.selected(context))) }
-        OutlinedButton(onClick = onPremium, modifier = Modifier.fillMaxWidth()) { Text("Premium") }
+        SuiteProMenuCard(personalBackupTitle(AppLanguage.selected(context)), SuiteProSymbol.Backup, onLocalBackup)
+        SuiteProMenuCard("Premium", SuiteProSymbol.Premium, onPremium)
         if (!guestMode) BiometricSettingsControl()
         else {
             Text(stringResource(R.string.bio_title))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.bio_disabled))
+                Text(stringResource(R.string.bio_disabled), modifier = Modifier.weight(1f))
                 Switch(checked = false, onCheckedChange = {}, enabled = false)
             }
         }
-        Button(onClick = onSettings, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.shared_settings))
-        }
-        OutlinedButton(onClick = onUserGuide, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.user_guide_title))
-        }
-        Button(onClick = { if (guestMode) onSignOut() else onCloudBackup() },
-            enabled = !BuildConfig.OFFLINE_PREVIEW, modifier = Modifier.fillMaxWidth()) {
-            Text("Google Drive")
-        }
+        SuiteProMenuCard(stringResource(R.string.shared_settings), SuiteProSymbol.Person, onSettings)
+        SuiteProMenuCard(stringResource(R.string.user_guide_title), SuiteProSymbol.Guide, onUserGuide)
+        SuiteProMenuCard("Google Drive", SuiteProSymbol.Drive,
+            onClick = { if (guestMode) onSignOut() else onCloudBackup() }, enabled = !BuildConfig.OFFLINE_PREVIEW)
         if (guestMode) Text(stringResource(R.string.guest_local_notice))
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
             Text("← " + stringResource(R.string.back))

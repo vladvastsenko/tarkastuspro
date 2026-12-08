@@ -34,8 +34,8 @@ class PremiumTrialFlowTest {
         check(guide.edit().putBoolean("dont_show_again", true).commit())
         try {
             ActivityScenario.launch(MainActivity::class.java).use {
-                compose.waitUntil(15_000) { compose.onAllNodesWithText("⚙").fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithText("⚙").performClick()
+                compose.waitUntil(15_000) { compose.onAllNodesWithTag("suite-management").fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithTag("suite-management").performClick()
                 compose.onNodeWithText("Premium").performScrollTo().performClick()
                 compose.onNodeWithText("Try all Premium features for 7 days", substring = true).assertExists()
                 compose.onNodeWithText("Start 7 free days").performScrollTo().performClick()
@@ -50,10 +50,10 @@ class PremiumTrialFlowTest {
                 compose.onNodeWithText("Buy Premium").assertIsNotEnabled()
                 compose.onNodeWithText("Continue free with ads").performClick()
                 compose.onNodeWithText("Your 7-day trial has ended").assertDoesNotExist()
-                compose.onNodeWithText("⚙").assertExists()
+                compose.onNodeWithTag("suite-management").assertExists()
             }
             ActivityScenario.launch(MainActivity::class.java).use {
-                compose.waitUntil(15_000) { compose.onAllNodesWithText("⚙").fetchSemanticsNodes().isNotEmpty() }
+                compose.waitUntil(15_000) { compose.onAllNodesWithTag("suite-management").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithText("Your 7-day trial has ended").assertDoesNotExist()
                 assertTrue(prefs.getBoolean("dismissed", false))
                 assertTrue(testFile.readText() == "keep local data")

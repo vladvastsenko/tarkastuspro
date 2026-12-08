@@ -1,5 +1,8 @@
 package fi.vladi.valvontapoytakirja
 
+import fi.vladi.tarkastuspoytakirja.SuiteButton as Button
+import fi.vladi.tarkastuspoytakirja.SuiteOutlinedButton as OutlinedButton
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -19,7 +22,7 @@ internal fun UserGuideScreen(onBack: () -> Unit) {
     val uriHandler = LocalUriHandler.current
     val language = AppLanguage.selected(context)
     val guide = UserGuideTexts.content[language] ?: pendingUserGuidesByLanguage[language] ?: UserGuideTexts.content["en"].orEmpty()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("← " + stringResource(R.string.back)) }
         Button(
