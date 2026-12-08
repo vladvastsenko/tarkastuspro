@@ -1,9 +1,12 @@
 package fi.vladi.valvontapoytakirja.cloud
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -19,6 +22,7 @@ import fi.vladi.valvontapoytakirja.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal data class SharedPdfEntry(val uri: Uri, val name: String, val directory: Boolean)
@@ -39,10 +43,10 @@ internal suspend fun readSharedPdfChildren(context: Context, tree: Uri, folder: 
             while (cursor.moveToNext()) {
                 val id = cursor.getString(idIndex) ?: continue
                 val name = cursor.getString(nameIndex) ?: continue
-                if (name.startsWith(DrivePdfPublication.PENDING_PREFIX)) continue
+
                 val mime = cursor.getString(mimeIndex)
                 val directory = mime == DocumentsContract.Document.MIME_TYPE_DIR
-                if (directory || mime.equals("application/pdf", true) || name.endsWith(".pdf", true)) {
+                if (id.isNotBlank() && isSharedPdfRow(name, mime)) {
                     rows += SharedPdfEntry(DocumentsContract.buildDocumentUriUsingTree(tree, id), name, directory)
                 }
             }
@@ -83,84 +87,166 @@ private fun browserLabels(language: String): List<String> = when (language.subst
     else -> listOf("There are no PDFs in this folder yet. Create and export a report, then synchronize.", "Refresh", "Unable to open the folder or PDF. Check your connection and access.")
 }
 
-@Composable
-internal fun SharedPdfBrowser(tree: Uri, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val labels = browserLabels(AppLanguage.selected(context))
-    val rootName = PdfArchiveSyncManager.pdfFolderName
-    var trail by remember(tree) { mutableStateOf<List<SharedPdfEntry>>(emptyList()) }
-    var entries by remember(tree) { mutableStateOf<List<SharedPdfEntry>>(emptyList()) }
-    var loading by remember(tree) { mutableStateOf(true) }
-    var failed by remember(tree) { mutableStateOf(false) }
-    var refresh by remember(tree) { mutableStateOf(0) }
+private val suiteLabels = mapOf(
+    "en" to listOf("Shared PDFs", "Publish PDF", "Open", "Save a copy", "Share", "PDF published", "Copy saved"),
+    "fi" to listOf("Yhteiset PDF:t", "Julkaise PDF", "Avaa", "Tallenna kopio", "Jaa", "PDF julkaistu", "Kopio tallennettu"),
+    "ru" to listOf("Общие PDF", "Опубликовать PDF", "Открыть", "Сохранить копию", "Поделиться", "PDF опубликован", "Копия сохранена"),
+    "et" to listOf("Ühised PDF-id", "Avalda PDF", "Ava", "Salvesta koopia", "Jaga", "PDF avaldatud", "Koopia salvestatud"),
+    "sv" to listOf("Delade PDF-filer", "Publicera PDF", "Öppna", "Spara en kopia", "Dela", "PDF publicerad", "Kopia sparad"),
+    "nb" to listOf("Delte PDF-filer", "Publiser PDF", "Åpne", "Lagre en kopi", "Del", "PDF publisert", "Kopi lagret"),
+    "da" to listOf("Delte PDF-filer", "Udgiv PDF", "Åbn", "Gem en kopi", "Del", "PDF udgivet", "Kopi gemt"),
+    "de" to listOf("Geteilte PDFs", "PDF veröffentlichen", "Öffnen", "Kopie speichern", "Teilen", "PDF veröffentlicht", "Kopie gespeichert"),
+    "fr" to listOf("PDF partagés", "Publier le PDF", "Ouvrir", "Enregistrer une copie", "Partager", "PDF publié", "Copie enregistrée"),
+    "es" to listOf("PDF compartidos", "Publicar PDF", "Abrir", "Guardar una copia", "Compartir", "PDF publicado", "Copia guardada"),
+    "it" to listOf("PDF condivisi", "Pubblica PDF", "Apri", "Salva una copia", "Condividi", "PDF pubblicato", "Copia salvata"),
+    "pl" to listOf("Udostępnione PDF-y", "Opublikuj PDF", "Otwórz", "Zapisz kopię", "Udostępnij", "PDF opublikowany", "Kopia zapisana"),
+    "lt" to listOf("Bendrinami PDF", "Paskelbti PDF", "Atidaryti", "Išsaugoti kopiją", "Bendrinti", "PDF paskelbtas", "Kopija išsaugota"),
+    "lv" to listOf("Koplietotie PDF", "Publicēt PDF", "Atvērt", "Saglabāt kopiju", "Kopīgot", "PDF publicēts", "Kopija saglabāta"),
+    "nl" to listOf("Gedeelde pdf’s", "Pdf publiceren", "Openen", "Kopie opslaan", "Delen", "Pdf gepubliceerd", "Kopie opgeslagen"),
+    "pt" to listOf("PDF partilhados", "Publicar PDF", "Abrir", "Guardar uma cópia", "Partilhar", "PDF publicado", "Cópia guardada"),
+    "cs" to listOf("Sdílené soubory PDF", "Publikovat PDF", "Otevřít", "Uložit kopii", "Sdílet", "PDF publikováno", "Kopie uložena"),
+    "sk" to listOf("Zdieľané súbory PDF", "Publikovať PDF", "Otvoriť", "Uložiť kópiu", "Zdieľať", "PDF publikované", "Kópia uložená"),
+    "hu" to listOf("Megosztott PDF-ek", "PDF közzététele", "Megnyitás", "Másolat mentése", "Megosztás", "PDF közzétéve", "Másolat mentve"),
+    "ro" to listOf("PDF-uri partajate", "Publică PDF", "Deschide", "Salvează o copie", "Distribuie", "PDF publicat", "Copie salvată"),
+    "bg" to listOf("Споделени PDF файлове", "Публикувай PDF", "Отвори", "Запази копие", "Сподели", "PDF е публикуван", "Копието е запазено"),
+    "hr" to listOf("Dijeljeni PDF-ovi", "Objavi PDF", "Otvori", "Spremi kopiju", "Podijeli", "PDF objavljen", "Kopija spremljena"),
+    "sl" to listOf("PDF-ji v skupni rabi", "Objavi PDF", "Odpri", "Shrani kopijo", "Deli", "PDF objavljen", "Kopija shranjena"),
+    "el" to listOf("Κοινόχρηστα PDF", "Δημοσίευση PDF", "Άνοιγμα", "Αποθήκευση αντιγράφου", "Κοινοποίηση", "Το PDF δημοσιεύτηκε", "Το αντίγραφο αποθηκεύτηκε"),
+    "uk" to listOf("Спільні PDF", "Опублікувати PDF", "Відкрити", "Зберегти копію", "Поділитися", "PDF опубліковано", "Копію збережено"),
+    "is" to listOf("Sameiginleg PDF-skjöl", "Birta PDF", "Opna", "Vista afrit", "Deila", "PDF birt", "Afrit vistað"),
+)
 
-    LaunchedEffect(tree, trail, refresh) {
+@Composable
+internal fun SharedPdfBrowser(tree: Uri, uid: String, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val language = AppLanguage.selected(context).substringBefore('-')
+    val labels = browserLabels(language)
+    val wording = suiteLabels[if (language == "no") "nb" else language] ?: suiteLabels.getValue("en")
+    val access = remember(context, tree, uid) { SuitePdfAccess(context, tree, uid) }
+    val scope = rememberCoroutineScope()
+    var trail by remember(tree, uid) { mutableStateOf<List<SharedPdfEntry>>(emptyList()) }
+    var entries by remember(tree, uid) { mutableStateOf<List<SharedPdfEntry>>(emptyList()) }
+    var selected by remember(tree, uid) { mutableStateOf<SharedPdfEntry?>(null) }
+    var loading by remember(tree, uid) { mutableStateOf(true) }
+    var busy by remember(tree, uid) { mutableStateOf(false) }
+    var failed by remember(tree, uid) { mutableStateOf(false) }
+    var status by remember(tree, uid) { mutableStateOf<String?>(null) }
+    var refresh by remember(tree, uid) { mutableStateOf(0) }
+
+    fun runOperation(operation: suspend () -> String) {
+        if (busy) return
+        busy = true
+        failed = false
+        status = null
+        scope.launch {
+            try { status = withContext(Dispatchers.IO) { operation() } }
+            catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                android.util.Log.w("SharedPdfBrowser", "Shared PDF operation failed", e)
+                failed = true
+            } finally { busy = false }
+        }
+    }
+
+    val publish = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { source ->
+        if (source != null) runOperation {
+            val name = publishSuitePdf(context, tree, source, access)
+            withContext(Dispatchers.Main) { refresh++ }
+            "${wording[5]}: $name"
+        }
+    }
+
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { destination ->
+        val source = selected?.uri
+        if (destination != null && source != null) runOperation {
+            saveSuitePdf(context, source, destination, access)
+            wording[6]
+        }
+    }
+
+    fun startFileAction(file: SharedPdfEntry, share: Boolean) {
+        try {
+            access.check()
+            val intent = if (share) Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                putExtra(Intent.EXTRA_STREAM, file.uri)
+            } else Intent(Intent.ACTION_VIEW).setDataAndType(file.uri, "application/pdf")
+            intent.clipData = ClipData.newRawUri(file.name, file.uri)
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            context.startActivity(if (share) Intent.createChooser(intent, null) else intent)
+        } catch (_: Exception) { failed = true }
+    }
+
+    LaunchedEffect(tree, uid, trail, refresh) {
         loading = true
         failed = false
         entries = emptyList()
         try {
-            if (trail.isEmpty()) {
-                val root = withContext(Dispatchers.IO) {
-                    val selected = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-                    readSharedPdfChildren(context, tree, selected).firstOrNull { it.directory && it.name == rootName }
-                }
-                // Do not create a new empty directory just by viewing it.
-                if (root != null) {
-                    trail = listOf(root)
-                    return@LaunchedEffect
-                }
-            } else {
-                entries = withContext(Dispatchers.IO) { readSharedPdfChildren(context, tree, trail.last().uri) }
+            entries = withContext(Dispatchers.IO) {
+                access.check()
+                readSharedPdfChildren(context, tree, trail.lastOrNull()?.uri ?: selectedPdfRoot(tree)).also { access.check() }
             }
-            loading = false
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            android.util.Log.w("SharedPdfBrowser", "Cannot read shared PDFs", error)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
             failed = true
-            loading = false
-        }
+        } finally { loading = false }
+    }
+
+    fun back() {
+        if (busy) return
+        failed = false
+        status = null
+        if (selected != null) selected = null
+        else if (trail.isNotEmpty()) trail = trail.dropLast(1)
+        else onDismiss()
     }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(trail.lastOrNull()?.name ?: rootName) },
+        onDismissRequest = { back() },
+        title = { Text(selected?.name ?: trail.lastOrNull()?.name ?: wording[0]) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(min = 100.dp, max = 420.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (trail.size > 1) Text(trail.joinToString(" / ") { it.name }, style = MaterialTheme.typography.bodySmall)
-                when {
-                    loading -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (failed) Text(labels[2], color = MaterialTheme.colorScheme.error)
+                status?.let { Text(it) }
+                if (busy || loading) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         CircularProgressIndicator(Modifier.size(24.dp))
                         Text(stringResource(R.string.cloud_processing))
                     }
-                    failed -> Text(labels[2], color = MaterialTheme.colorScheme.error)
-                    entries.isEmpty() -> Text(labels[0])
-                    else -> entries.forEach { child ->
-                        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
-                            if (child.directory) {
-                                loading = true
-                                trail = trail + child
-                            } else {
-                                try {
-                                    PremiumAccess.requireCloud()
-                                    context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(child.uri, "application/pdf")
-                                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-                                } catch (error: Exception) {
-                                    android.util.Log.w("SharedPdfBrowser", "Cannot open shared PDF", error)
-                                    failed = true
-                                }
-                            }
+                }
+                val file = selected
+                if (file != null) {
+                    OutlinedButton(enabled = !busy, onClick = { startFileAction(file, false) }) { Text(wording[2]) }
+                    OutlinedButton(enabled = !busy, onClick = {
+                        try {
+                            access.check()
+                            save.launch(if (file.name.endsWith(".pdf", true)) file.name else "${file.name}.pdf")
+                        } catch (_: Exception) { failed = true }
+                    }) { Text(wording[3]) }
+                    OutlinedButton(enabled = !busy, onClick = { startFileAction(file, true) }) { Text(wording[4]) }
+                } else {
+                    if (!loading && !failed && entries.isEmpty()) Text("—")
+                    entries.forEach { child ->
+                        OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !busy, onClick = {
+                            status = null
+                            if (child.directory) trail = trail + child else selected = child
                         }) { Text((if (child.directory) "📁 " else "PDF · ") + child.name) }
                     }
+                    TextButton(enabled = !busy && !loading, onClick = {
+                        try {
+                            access.check(true)
+                            publish.launch(arrayOf("application/pdf"))
+                        } catch (_: Exception) { failed = true }
+                    }) { Text(wording[1]) }
+                    TextButton(enabled = !busy && !loading, onClick = { refresh++ }) { Text(labels[1]) }
                 }
-                TextButton(enabled = !loading, onClick = { loading = true; refresh++ }) { Text(labels[1]) }
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                if (trail.size > 1) { loading = true; trail = trail.dropLast(1) } else onDismiss()
-            }) { Text(stringResource(R.string.cloud_back)) }
+            TextButton(enabled = !busy, onClick = { back() }) { Text(stringResource(R.string.cloud_back)) }
         }
     )
 }

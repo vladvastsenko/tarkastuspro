@@ -1,0 +1,81 @@
+package fi.vladi.valvontapoytakirja.cloud
+
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.time.LocalDate
+
+class ProSuitePdfTest {
+    private val dir = "vnd.android.document/directory"
+
+    @Test fun nonemptyFolderRetainsFilesFromOtherAppsButHidesIncompleteOrTechnicalRows() {
+        val existing = listOf(
+            "Site report.pdf" to "application/octet-stream",
+            "Cloud report.pdf" to "application/pdf",
+            "Tarkastus_PDF" to dir,
+            "TarkastusCloud_PDF" to dir,
+            "TarkastusPro_PDF" to dir,
+            "TarkastusCloud_Sync" to dir,
+            "TarkastusSite_Workspace" to dir,
+            "_TEP" to dir, "backup.zip" to "application/zip", "" to null,
+            "tarkastus-pdf-upload-test.pdf" to "application/pdf"
+        )
+        assertEquals(listOf("Site report.pdf", "Cloud report.pdf", "Tarkastus_PDF",
+            "TarkastusCloud_PDF", "TarkastusPro_PDF"),
+            existing.filter { (name, mime) -> isSharedPdfRow(name, mime) }.map { it.first })
+    }
+
+    private class Fixture(private val badDigest: Boolean = false) : SuitePdfOutput<String> {
+        val files = mutableMapOf("Site report.pdf" to "foreign original")
+        val removed = mutableListOf<String>()
+        override fun stage() = "pending"
+        override fun write(staged: String): ByteArray {
+            files[staged] = "new report"
+            return byteArrayOf(1,2)
+        }
+        override fun digest(staged: String) = if (badDigest) byteArrayOf(3) else byteArrayOf(1,2)
+        override suspend fun exists(name: String) = name in files
+        override fun rename(staged: String, name: String) {
+            check(!files.containsKey(name))
+            files[name] = checkNotNull(files.remove(staged))
+        }
+        override fun abandon(staged: String) { removed += staged; files.remove(staged) }
+    }
+
+    @Test fun collisionProducesNewReadableNameWithoutAlteringForeignPdf() = runBlocking {
+        val fs = Fixture()
+        val names = listOf("Site report.pdf", "Pro report - revision.pdf").iterator()
+        assertEquals("Pro report - revision.pdf", publishNewSuitePdf(fs, names::next))
+        assertEquals(mapOf("Site report.pdf" to "foreign original", "Pro report - revision.pdf" to "new report"), fs.files)
+        assertTrue(fs.removed.isEmpty())
+    }
+
+    @Test fun failedVerificationRemovesOnlyTheNewStagingFile() = runBlocking {
+        val fs = Fixture(badDigest = true)
+        val result = runCatching { publishNewSuitePdf(fs) { "Site report.pdf" } }
+        assertTrue(result.isFailure)
+        assertEquals(mapOf("Site report.pdf" to "foreign original"), fs.files)
+        assertEquals(listOf("pending"), fs.removed)
+    }
+
+    @Test fun pdfTransferRejectsWrongTypeAndChecksPermissionsDuringTransfer() {
+        val data = "%PDF-1.6\n".encodeToByteArray() + ByteArray(150_000)
+        val destination = ByteArrayOutputStream()
+        var checks = 0
+        streamSuitePdf(data.inputStream(), destination) { checks++ }
+        assertArrayEquals(data, destination.toByteArray())
+        assertTrue(checks >= 5)
+        val bad = ByteArrayOutputStream()
+        assertTrue(runCatching { streamSuitePdf("not PDF".byteInputStream(), bad) {} }.isFailure)
+        assertEquals(0, bad.size())
+    }
+
+    @Test fun exportedNameKeepsReadableTitleAndStaysDistinct() {
+        val day = LocalDate.of(2026, 12, 8)
+        val first = suitePdfName("Project / Résumé.pdf", day, "one")
+        val next = suitePdfName("Project / Résumé.pdf", day, "two")
+        assertEquals("Project _ Résumé - 2026-12-08 - one.pdf", first)
+        assertNotEquals(first, next)
+    }
+}
