@@ -569,7 +569,7 @@ private fun ManagementScreen(
         }
         Button(onClick = { if (guestMode) onSignOut() else onCloudBackup() },
             enabled = !BuildConfig.OFFLINE_PREVIEW, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.cloud_sync))
+            Text("Google Drive")
         }
         if (guestMode) Text(stringResource(R.string.guest_local_notice))
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
