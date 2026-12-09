@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fi.vladi.tarkastuspoytakirja.AppLanguage
 import fi.vladi.valvontapoytakirja.cloud.CloudBackupManager
+import fi.vladi.valvontapoytakirja.cloud.isGoogleDriveBackupAuthority
 import kotlinx.coroutines.*
 
 internal fun localBackupLabels(language: String): List<String> = when(language) {
@@ -111,14 +112,18 @@ private fun LocalBackupActions(onBack: () -> Unit) {
     }
     val save = rememberLauncherForActivityResult(CreateDeviceBackup()) { uri ->
         // The authorized picker has already created its destination. Finish that accepted write.
-        if (uri != null) operate { CloudBackupManager.backupToDocument(context, uri) }
+        if (uri != null) {
+            if (isGoogleDriveBackupAuthority(uri.authority)) status = l[5]
+            else operate { CloudBackupManager.backupToDocument(context, uri) }
+        }
     }
     val retained = remember { CloudBackupManager.retainedCopies(context) }
     var selectedCopy by rememberSaveable { mutableStateOf("") }
     val exportCopy = rememberLauncherForActivityResult(CreateDeviceBackup()) { uri ->
         if (uri != null && selectedCopy.isNotBlank()) {
             val name = selectedCopy
-            operate { CloudBackupManager.exportRetainedCopy(context,name,uri) }
+            if (isGoogleDriveBackupAuthority(uri.authority)) status = l[5]
+            else operate { CloudBackupManager.exportRetainedCopy(context,name,uri) }
         }
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> restore = uri }

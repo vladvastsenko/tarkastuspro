@@ -18,6 +18,12 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
+// Device-only picker hints are advisory; never send a local ZIP to Drive.
+internal fun isGoogleDriveBackupAuthority(authority: String?): Boolean {
+    val provider = "com.google.android.apps.docs"
+    return authority?.let { it.equals(provider, ignoreCase = true) || it.startsWith("$provider.", ignoreCase = true) } == true
+}
+
 /**
  * Local-first backup of the complete app-private files directory.
  * The archive is portable between installs of the same Tarkastus application id.
@@ -62,6 +68,7 @@ object CloudBackupManager {
         }?.sortedByDescending { it.lastModified() }.orEmpty()
 
     fun exportRetainedCopy(context: Context, name: String, uri: Uri) {
+        require(!isGoogleDriveBackupAuthority(uri.authority)) { "Use the Premium Google Drive backup section" }
         val root = retainedCopies(context).firstOrNull { it.name == name } ?: error("Copy not found")
         val temp = File.createTempFile("retained-", ".zip", context.cacheDir)
         try {
@@ -73,6 +80,7 @@ object CloudBackupManager {
     }
 
     fun backupToDocument(context: Context, uri: Uri) {
+        require(!isGoogleDriveBackupAuthority(uri.authority)) { "Use the Premium Google Drive backup section" }
         val temp = File.createTempFile("local-backup-", ".zip", context.cacheDir)
         try {
             writeArchive(context, temp)
