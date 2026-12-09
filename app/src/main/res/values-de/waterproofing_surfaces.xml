@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_floor_different_waterproofing">Andere Abdichtung für den Boden</string>
+    <string name="ui_floor_same_waterproofing">Gleiche Abdichtung wie an den Wänden</string>
+</resources>

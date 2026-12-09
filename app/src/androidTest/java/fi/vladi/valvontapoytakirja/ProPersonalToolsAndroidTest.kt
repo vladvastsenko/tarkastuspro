@@ -47,6 +47,28 @@ class ProPersonalToolsAndroidTest {
         compose.runOnIdle { assertEquals("Manual material", material.value.productName) }
     }
 
+    @Test fun waterproofingEditorShowsSeparateFloorOnlyAfterOptIn() {
+        val report = mutableStateOf(fi.vladi.valvontapoytakirja.model.InspectionReport())
+        val context = compose.activity
+        val different = context.getString(R.string.ui_floor_different_waterproofing)
+        val same = context.getString(R.string.ui_floor_same_waterproofing)
+        compose.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(LocalProPersonalTools provides ProPersonalTools(false)) {
+                    EditorScreen(report.value, emptyList(), emptyList(), emptyList(),
+                        onChange = { report.value = it }, onAcceptedAttachment = {}, pdfBusy = false,
+                        onBack = {}, onCamera = {}, onGallery = {}, onSaveTemplate = {},
+                        onExport = {}, onPreview = {}, onDeletePhoto = {})
+                }
+            }
+        }
+        compose.onNodeWithText(same).assertDoesNotExist()
+        compose.onNodeWithText(different).performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText(different).assertDoesNotExist()
+        compose.onNodeWithText(same).performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText(different).performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun freeCanSaveAndRestoreDeviceZipWithoutDriveControls() {
         val hasPremium = mutableStateOf(false)
         val labels = localBackupLabels(AppLanguage.selected(compose.activity))

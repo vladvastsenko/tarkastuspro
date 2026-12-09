@@ -119,13 +119,18 @@ object ReportPdfGenerator {
     
             writer.section("KÄYTETYT MATERIAALIT")
             if(fi.vladi.valvontapoytakirja.localWetReviewNeeded(report))writer.field(fi.vladi.valvontapoytakirja.countryWords(language)[3],fi.vladi.valvontapoytakirja.localWetReviewNotice(language),translateLabel=false)
-            report.materials.forEach { material ->
+            val waterproofing = fi.vladi.valvontapoytakirja.WaterproofingSurfaces(report)
+            waterproofing.visible.forEach { material ->
                 val product = listOf(material.manufacturer, ProductDisplay.name(material.productName, language))
                     .filter { it.isNotBlank() }
                     .joinToString(" – ")
                 val localizer = PdfLabels(language)
                 val categoryLabel=if(material.category==fi.vladi.valvontapoytakirja.LOCAL_FOIL_ADHESIVE)fi.vladi.valvontapoytakirja.localFoilLabel(language) else localizer.text(material.category)
-                val label = if (material.surface.isNotBlank()) "$categoryLabel – ${localizer.text(material.surface)}" else categoryLabel
+                val label = when {
+                    waterproofing.isSharedWall(material) -> "$categoryLabel – ${localizer.text("Seinät")} / ${localizer.text("Lattia")}"
+                    material.surface.isNotBlank() -> "$categoryLabel – ${localizer.text(material.surface)}"
+                    else -> categoryLabel
+                }
                 val specs = listOf(
                     material.consumptionPerM2.takeIf { it.isNotBlank() }?.let { "${localizer.text("Menekki")}: $it" },
                     material.dryFilmThicknessMm.takeIf { it.isNotBlank() }?.let { "${localizer.text("Kuivakalvo")}: $it mm" }

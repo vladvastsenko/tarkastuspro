@@ -546,7 +546,7 @@ private fun HomeScreen(
 }
 
 @Composable
-private fun EditorScreen(
+internal fun EditorScreen(
     report: InspectionReport,
     inspectors: List<InspectorProfile>,
     customers: List<CustomerProfile>,
@@ -582,7 +582,9 @@ private fun EditorScreen(
         }
         CountryReportProfile(report.countryProfile)
         // Do not erase manually documented products when a country is changed to Finland.
-        val knownFamily=report.materials.filter{isWaterproofingFamilyCategory(it.category) && it.productName.isNotBlank()}
+        val waterproofing = WaterproofingSurfaces(report)
+        val technicalReport = report.copy(materials = waterproofing.effective)
+        val knownFamily=waterproofing.visible.filter{isWaterproofingFamilyCategory(it.category) && it.productName.isNotBlank()}
         val canUseCatalog=catalogEnabled && knownFamily.map{it.manufacturer}.distinct().size<=1 && knownFamily.all{item->MaterialCatalog.productsFor(item.category,item.manufacturer).any{it.name==item.productName}}
         val finnishCatalog=permitsFinnishProductCatalog(report.countryProfile) && canUseCatalog
         if (inspectors.size > 1) {
@@ -813,7 +815,7 @@ private fun EditorScreen(
         LaunchedEffect(report.id, familyManufacturer, report.materials,finnishCatalog) {
             if (finnishCatalog && familyManufacturer.isNotBlank()) {
                 val normalizedMaterials = report.materials.map { item ->
-                    if (isWaterproofingFamilyCategory(item.category)) {
+                    if (isWaterproofingFamilyCategory(item.category) && item in waterproofing.visible) {
                         val validProduct = MaterialCatalog.productsFor(
                             item.category,
                             familyManufacturer
@@ -830,62 +832,39 @@ private fun EditorScreen(
             }
         }
 
-        val waterproofingMaterial = report.materials.firstOrNull {
-            it.category.trim().equals("vedeneriste", ignoreCase = true)
-        }
-        val waterproofingSpecKey = waterproofingMaterial
-            ?.takeIf { it.productName.isNotBlank() }
-            ?.let { "${it.manufacturer.trim()}|${it.productName.trim()}" }
-            .orEmpty()
-
-        // Apply manufacturer figures when the selected membrane product changes.
-        // User edits remain intact until a different product is selected.
-        LaunchedEffect(report.id, waterproofingSpecKey, report.waterproofingSpecProductKey,finnishCatalog) {
-            if(!finnishCatalog)return@LaunchedEffect
-            if (waterproofingSpecKey.isNotBlank() &&
-                waterproofingSpecKey != report.waterproofingSpecProductKey
-            ) {
-                val selected = waterproofingMaterial
-                val spec = selected?.let {
-                    MaterialCatalog.waterproofingSpec(it.manufacturer, it.productName)
-                }
-                onChange(
-                    report.copy(
-                        wallRequiredWaterproofingConsumptionPerM2 = spec?.wallConsumptionPerM2.orEmpty(),
-                        floorRequiredWaterproofingConsumptionPerM2 = spec?.floorConsumptionPerM2.orEmpty(),
-                        wallRequiredMinimumThicknessMm = spec?.wallDryFilmThicknessMm.orEmpty(),
-                        floorRequiredMinimumThicknessMm = spec?.floorDryFilmThicknessMm.orEmpty(),
-                        waterproofingSpecProductKey = waterproofingSpecKey,
-                        waterproofingSpecSource = spec?.source.orEmpty()
-                    )
-                )
-            } else if (waterproofingSpecKey.isBlank() && report.waterproofingSpecProductKey.isNotBlank()) {
-                onChange(report.copy(waterproofingSpecProductKey = "", waterproofingSpecSource = ""))
+        LaunchedEffect(report.id, report.materials, report.separateFloorWaterproofing,
+            report.waterproofingSpecProductKey, report.waterproofingFloorSpecProductKey, finnishCatalog) {
+            if (finnishCatalog) {
+                val updated = fillFinnishWaterproofingRequirements(report, waterproofing)
+                if (updated != report) onChange(updated)
             }
         }
 
-        if(localWetReviewNeeded(report))Text(localWetReviewNotice(AppLanguage.selected(LocalContext.current)),style=MaterialTheme.typography.bodySmall)
+        if(localWetReviewNeeded(technicalReport))Text(localWetReviewNotice(AppLanguage.selected(LocalContext.current)),style=MaterialTheme.typography.bodySmall)
         if(offersLocalFoilAdhesive(report.countryProfile) && report.materials.none{it.category==LOCAL_FOIL_ADHESIVE}){
             OutlinedButton(onClick={onChange(changeLocalWetMaterials(report,report.materials+MaterialEntry(category=LOCAL_FOIL_ADHESIVE)))},modifier=Modifier.fillMaxWidth()){
                 Text(localFoilLabel(AppLanguage.selected(LocalContext.current)))
             }
         }
         report.materials.forEachIndexed { index, material ->
+            if (material !in waterproofing.visible) return@forEachIndexed
+            val sharedWaterproofing = waterproofing.isSharedWall(material)
             MaterialCard(
                 material = material,
+                sharedWaterproofing = sharedWaterproofing,
                 familyManufacturer = familyManufacturer,
                 isFamilyAnchor = index == familyAnchorIndex,
                 useCatalog=finnishCatalog,
-                localOptions=if(catalogEnabled)localWetOptions(report.countryProfile,report.materials,material) else emptyList(),
+                localOptions=if(catalogEnabled)localWetOptions(report.countryProfile,waterproofing.effective,material) else emptyList(),
                 canSelectCatalog=personalTools.check,
                 localManufacturer={name->localWetProductManufacturer(report.countryProfile,name)},
-                localSource={name->localWetSourceForEntry(report.countryProfile,report.materials,material,name)},
-                localEvidence=localWetMembraneEvidence(report.countryProfile,report.materials,material),
+                localSource={name->localWetSourceForEntry(report.countryProfile,waterproofing.effective,material,name)},
+                localEvidence=localWetMembraneEvidence(report.countryProfile,waterproofing.effective,material),
                 onChange = { changed ->
                     val updatedMaterials = report.materials.toMutableList()
                     updatedMaterials[index] = changed
                     // Manual product edits cannot inherit an unrelated catalog source.
-                    if(changed.localCatalogSource!=material.localCatalogSource && changed.localCatalogSource.isNotBlank() && (changed.manufacturer!=localWetProductManufacturer(report.countryProfile,changed.productName) || changed.productName !in localWetOptions(report.countryProfile,report.materials,material)))
+                    if(changed.localCatalogSource!=material.localCatalogSource && changed.localCatalogSource.isNotBlank() && (changed.manufacturer!=localWetProductManufacturer(report.countryProfile,changed.productName) || changed.productName !in localWetOptions(report.countryProfile,waterproofing.effective,material)))
                         updatedMaterials[index]=changed.copy(localCatalogSource="")
 
                     val selectedFamilyManufacturer = when {
@@ -900,7 +879,7 @@ private fun EditorScreen(
                     ) {
                         updatedMaterials.indices.forEach { familyIndex ->
                             val familyItem = updatedMaterials[familyIndex]
-                            if (isWaterproofingFamilyCategory(familyItem.category)) {
+                            if (isWaterproofingFamilyCategory(familyItem.category) && report.materials[familyIndex] in waterproofing.visible) {
                                 val productBelongsToFamily = MaterialCatalog.productsFor(
                                     familyItem.category,
                                     selectedFamilyManufacturer
@@ -919,6 +898,17 @@ private fun EditorScreen(
                     onChange(changeLocalWetMaterials(report,report.materials.filterNot { it.id == material.id }))
                 }
             )
+            if (material.id == waterproofing.wall?.id && (sharedWaterproofing || waterproofing.needsFloorEntry)) {
+                OutlinedButton(onClick = { onChange(waterproofing.openFloor()) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.ui_floor_different_waterproofing))
+                }
+            } else if (material.surface == "Lattia" && material.id == waterproofing.separateFloor?.id &&
+                waterproofing.canShare && !waterproofing.shared) {
+                TextButton(onClick = {
+                    // Keep the separately entered draft so switching back is reversible.
+                    onChange(waterproofing.useWallForFloor())
+                }) { Text(stringResource(R.string.ui_floor_same_waterproofing)) }
+            }
         }
         OutlinedButton(
             onClick = { onChange(changeLocalWetMaterials(report,report.materials+MaterialEntry(category="Lisää:"))) },
@@ -955,12 +945,12 @@ private fun EditorScreen(
         // Show evidence where the inspector records required values, without filling unverified limits.
         val technicalLanguage=AppLanguage.selected(LocalContext.current)
         var pendingLocalSpec by remember(report.id,report.countryProfile){mutableStateOf<LocalWetReferenceValues?>(null)}
-        report.materials.filter{it.category.equals("Vedeneriste",true)}.forEach{membrane->
-            val evidence=localWetMembraneEvidence(report.countryProfile,report.materials,membrane)
+        technicalReport.materials.filter{it.category.equals("Vedeneriste",true)}.forEach{membrane->
+            val evidence=localWetMembraneEvidence(report.countryProfile,technicalReport.materials,membrane)
             if(evidence.isNotEmpty()){
                 Text(membrane.productName+" · "+localizedMaterialValue(membrane.surface),fontWeight=FontWeight.SemiBold)
                 evidence.filter{it.notes.isNotEmpty()}.forEach{CountryEvidenceCard(it,technicalLanguage)}
-                localWetReferenceValues(report,membrane)?.takeIf{catalogEnabled}?.let{spec->
+                localWetReferenceValues(technicalReport,membrane)?.takeIf{catalogEnabled}?.let{spec->
                     OutlinedButton(onClick={pendingLocalSpec=spec},modifier=Modifier.fillMaxWidth()){
                         Text(moistureLabels(technicalLanguage).getValue("applyReference")+" · "+spec.minimumMm+" mm"+if(spec.consumption.isBlank())"" else " · "+spec.consumption)
                     }
@@ -979,7 +969,7 @@ private fun EditorScreen(
                         CountryEvidenceCard(spec.reference,technicalLanguage)
                     }
                 },
-                confirmButton={TextButton(onClick={pendingLocalSpec=null;if(personalTools.check())onChange(applyLocalWetReferenceValues(report,spec))}){Text(words[7])}},
+                confirmButton={TextButton(onClick={pendingLocalSpec=null;if(personalTools.check())onChange(applyLocalWetReferenceValues(technicalReport,spec).copy(materials=report.materials))}){Text(words[7])}},
                 dismissButton={TextButton(onClick={pendingLocalSpec=null}){Text(words[8])}})
         }
         if (report.waterproofingSpecSource.isNotBlank()) {
@@ -1199,6 +1189,7 @@ internal fun MaterialCard(
     localManufacturer:(String)->String={""},
     localSource:(String)->String={""},
     localEvidence:List<CountryReference> = emptyList(),
+    sharedWaterproofing:Boolean = false,
     onChange: (MaterialEntry) -> Unit,
     onRemove: () -> Unit
 ) {
@@ -1289,7 +1280,8 @@ internal fun MaterialCard(
             if (material.category.equals("vedeneriste", ignoreCase = true) ||
                 material.category.equals("tasoite", ignoreCase = true)
             ) {
-                Text(if (material.surface.isBlank()) stringResource(R.string.ui_surface_unspecified) else localizedMaterialValue(material.surface))
+                Text(if (sharedWaterproofing) localizedMaterialValue("Seinät") + " / " + localizedMaterialValue("Lattia")
+                    else if (material.surface.isBlank()) stringResource(R.string.ui_surface_unspecified) else localizedMaterialValue(material.surface))
             }
             val evidenceLanguage=AppLanguage.selected(LocalContext.current)
             localEvidence.forEach{CountryEvidenceCard(it,evidenceLanguage)}
