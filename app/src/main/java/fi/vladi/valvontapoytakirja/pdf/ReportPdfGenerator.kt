@@ -2,6 +2,7 @@ package fi.vladi.valvontapoytakirja.pdf
 
 import fi.vladi.tarkastuspoytakirja.pdf.PdfPhotoQuality
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -14,6 +15,8 @@ import fi.vladi.valvontapoytakirja.model.InspectionReport
 import fi.vladi.valvontapoytakirja.model.ReportPhoto
 import fi.vladi.valvontapoytakirja.model.SignatureStroke
 import java.io.File
+import java.util.Locale
+import fi.vladi.valvontapoytakirja.R
 
 object ReportPdfGenerator {
     private fun forPdf(context: Context, report: InspectionReport, settings: AppSettings): InspectionReport =
@@ -77,7 +80,10 @@ object ReportPdfGenerator {
         val writer = PdfWriter(document, settings.logoPath, settings.headerText, settings.footerText, totalPages, language, pageOffset, documentTotal, PdfPhotoQuality.selected(context))
 
         try {
-            writer.title("VALVONTAPÖYTÄKIRJA")
+            val localized = context.createConfigurationContext(Configuration(context.resources.configuration).apply {
+                setLocale(Locale.forLanguageTag(language))
+            })
+            writer.title(localized.getString(R.string.report_valvonta))
             report.countryProfile?.let{profile->
                 writer.field(fi.vladi.valvontapoytakirja.countryWords(language)[0],fi.vladi.valvontapoytakirja.countryName(profile.countryCode,language)+" ("+profile.countryCode+")",translateLabel=false)
             }
@@ -323,7 +329,7 @@ object ReportPdfGenerator {
 
         fun title(value: String) {
             ensureSpace(38f)
-            page.canvas.drawText(labels.text(value), margin, y + 17f, titlePaint)
+            page.canvas.drawText(value, margin, y + 17f, titlePaint)
             y += 32f
             page.canvas.drawLine(margin, y, pageWidth - margin, y, Paint().apply {
                 color = Color.rgb(170, 185, 195)

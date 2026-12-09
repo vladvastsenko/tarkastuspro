@@ -29,11 +29,16 @@ class ProSuiteDesignAndroidTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals(25, AppLanguage.supported.size)
         val deleteWarnings = mutableSetOf<String>()
+        val waterproofingTitles = mutableSetOf<String>()
         AppLanguage.supported.forEach { locale ->
             val cfg = Configuration(context.resources.configuration).apply {
                 setLocale(java.util.Locale.forLanguageTag(locale))
             }
             val localized = context.createConfigurationContext(cfg)
+            val waterproofingTitle = localized.getString(R.string.report_valvonta)
+            assertTrue("Waterproofing title not localized in $locale", waterproofingTitles.add(waterproofingTitle))
+            assertEquals(locale, waterproofingTitle, localized.getString(R.string.loc2_pdf_title_valvonta))
+            if (locale == "ru") assertEquals("Контроль гидроизоляции", waterproofingTitle)
             val titles = listOf(
                 localized.getString(R.string.report_valvonta),
                 fireText(locale, "title"),
@@ -47,6 +52,30 @@ class ProSuiteDesignAndroidTest {
             val deleteWarning = localized.getString(fi.vladi.tarkastuspoytakirja.R.string.report_delete_confirmation)
             assertTrue(locale, deleteWarning.isNotBlank())
             assertTrue("Missing independent delete confirmation for $locale", deleteWarnings.add(deleteWarning))
+        }
+    }
+
+    @Test
+    @androidx.test.filters.SdkSuppress(minSdkVersion = 35)
+    fun waterproofingPdfUsesTheDocumentLanguageNotTheInterfaceLanguage() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val english = context.createConfigurationContext(Configuration(context.resources.configuration).apply {
+            setLocale(java.util.Locale.ENGLISH)
+        })
+        val file = fi.vladi.valvontapoytakirja.pdf.ReportPdfGenerator.generate(english,
+            fi.vladi.valvontapoytakirja.model.InspectionReport(pdfLanguage = "ru"),
+            fi.vladi.valvontapoytakirja.model.AppSettings(), preview = true)
+        try {
+            val descriptor = android.os.ParcelFileDescriptor.open(file, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
+            android.graphics.pdf.PdfRenderer(descriptor).use { renderer ->
+                renderer.openPage(0).use { page ->
+                    val text = page.textContents.joinToString(" ") { it.text }
+                    assertTrue(text, text.contains("Контроль гидроизоляции"))
+                    assertFalse(text, text.contains("Waterproofing inspection"))
+                }
+            }
+        } finally {
+            file.delete()
         }
     }
 

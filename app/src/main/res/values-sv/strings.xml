@@ -6,7 +6,7 @@
     <string name="cloud_sync_now">Molnsäkerhetskopiering och synkronisering</string>
     <string name="back">Tillbaka</string>
     <string name="language">Språk</string>
-    <string name="report_valvonta">Övervakningsprotokoll</string>
+    <string name="report_valvonta">Tätskiktskontroll</string>
     <string name="report_tarkastus">Besiktningsprotokoll</string>
     <string name="free">Gratis</string>
     <string name="pro">Pro</string>
@@ -84,7 +84,7 @@
     <string name="loc2_floor_area">Golvarea (m²)</string>
     <string name="loc2_heating">Golvvärme</string>
     <string name="loc2_additional_notes">Ytterligare anmärkningar</string>
-    <string name="loc2_pdf_title_valvonta">ÖVERVAKNINGSPROTOKOLL</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Ta ett foto eller välj flera bilder från galleriet.</string>
     <string name="loc3_waterproof_intro">Kontrollrapporter för tätskikt i våtrum</string>
     <string name="loc3_folder">Mapp: </string>

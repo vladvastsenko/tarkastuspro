@@ -6,7 +6,7 @@
     <string name="cloud_sync_now">Архивиране и синхронизиране в облака</string>
     <string name="back">Назад</string>
     <string name="language">Език</string>
-    <string name="report_valvonta">Протокол за строителен контрол</string>
+    <string name="report_valvonta">Контрол на хидроизолацията</string>
     <string name="report_tarkastus">Протокол за проверка</string>
     <string name="free">Безплатно</string>
     <string name="pro">Pro</string>
@@ -84,7 +84,7 @@
     <string name="loc2_floor_area">Площ на пода (m²)</string>
     <string name="loc2_heating">Подово отопление</string>
     <string name="loc2_additional_notes">Допълнителни бележки</string>
-    <string name="loc2_pdf_title_valvonta">ПРОТОКОЛ ЗА СТРОИТЕЛЕН КОНТРОЛ</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Направете снимка или изберете няколко изображения от галерията.</string>
     <string name="loc3_waterproof_intro">Протоколи за проверка на хидроизолация в мокри помещения</string>
     <string name="loc3_folder">Папка: </string>

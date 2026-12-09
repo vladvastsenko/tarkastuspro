@@ -6,7 +6,7 @@
     <string name="cloud_sync_now">Pilvivarmuuskopio ja synkronointi</string>
     <string name="back">Takaisin</string>
     <string name="language">Kieli</string>
-    <string name="report_valvonta">Valvontapöytäkirja</string>
+    <string name="report_valvonta">Vedeneristyksen valvonta</string>
     <string name="report_tarkastus">Tarkastuspöytäkirja</string>
     <string name="free">Ilmainen</string>
     <string name="pro">Pro</string>
@@ -84,7 +84,7 @@
     <string name="loc2_floor_area">Lattian pinta-ala (m²)</string>
     <string name="loc2_heating">Lattialämmitys</string>
     <string name="loc2_additional_notes">Lisähuomiot</string>
-    <string name="loc2_pdf_title_valvonta">VALVONTAPÖYTÄKIRJA</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Voit ottaa kuvan kameralla tai valita useita kuvia galleriasta.</string>
     <string name="loc3_waterproof_intro">Märkätilojen vedeneristyksen tarkastusraportit</string>
     <string name="loc3_folder">Kansio: </string>

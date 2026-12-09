@@ -6,7 +6,7 @@
     <string name="cloud_sync_now">Zálohování a synchronizace v cloudu</string>
     <string name="back">Zpět</string>
     <string name="language">Jazyk</string>
-    <string name="report_valvonta">Protokol stavebního dozoru</string>
+    <string name="report_valvonta">Kontrola hydroizolace</string>
     <string name="report_tarkastus">Kontrolní protokol</string>
     <string name="free">Zdarma</string>
     <string name="pro">Pro</string>
@@ -84,7 +84,7 @@
     <string name="loc2_floor_area">Plocha podlahy (m²)</string>
     <string name="loc2_heating">Podlahové vytápění</string>
     <string name="loc2_additional_notes">Další poznámky</string>
-    <string name="loc2_pdf_title_valvonta">PROTOKOL STAVEBNÍHO DOZORU</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Pořiďte fotografii nebo vyberte více snímků z galerie.</string>
     <string name="loc3_waterproof_intro">Protokoly kontroly hydroizolace mokrých prostor</string>
     <string name="loc3_folder">Složka: </string>

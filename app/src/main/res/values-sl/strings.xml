@@ -6,7 +6,7 @@
     <string name="cloud_sync_now">Varnostne kopije in sinhronizacija v oblaku</string>
     <string name="back">Nazaj</string>
     <string name="language">Jezik</string>
-    <string name="report_valvonta">Poročilo o nadzoru</string>
+    <string name="report_valvonta">Pregled hidroizolacije</string>
     <string name="report_tarkastus">Poročilo o pregledu</string>
     <string name="free">Brezplačno</string>
     <string name="pro">Pro</string>
@@ -84,7 +84,7 @@
     <string name="loc2_floor_area">Površina tal (m²)</string>
     <string name="loc2_heating">Talno ogrevanje</string>
     <string name="loc2_additional_notes">Dodatne opombe</string>
-    <string name="loc2_pdf_title_valvonta">POROČILO O NADZORU</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Posnemite fotografijo ali izberite več slik iz galerije.</string>
     <string name="loc3_waterproof_intro">Poročila o pregledu hidroizolacije mokrih prostorov</string>
     <string name="loc3_folder">Mapa: </string>
