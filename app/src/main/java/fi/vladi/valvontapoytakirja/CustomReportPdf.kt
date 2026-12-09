@@ -17,10 +17,11 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
 
 internal suspend fun exportCustomPdfConfirmed(context: Context, store: CustomStore, report: CustomDocument,
     filePrefix: String = "custom_", planPins: List<fi.vladi.tarkastuspoytakirja.plans.NumberedPlanPin> = emptyList(),
-    includeSharedIdentity: Boolean = true, moistureCharts: List<Pair<String,MoistureTrend>> = emptyList()): android.net.Uri? {
+    includeSharedIdentity: Boolean = true, moistureCharts: List<Pair<String,MoistureTrend>> = emptyList(),
+    confirm: suspend (File) -> Boolean = { fi.vladi.tarkastuspoytakirja.pdf.confirmPdfOutput(context,it) }): android.net.Uri? {
     val file=generateCustomPdfFile(context,store,report,filePrefix,planPins,includeSharedIdentity,moistureCharts)
     try{
-        if(!fi.vladi.tarkastuspoytakirja.pdf.confirmPdfOutput(context,file))return null
+        if(!confirm(file))return null
         return archiveCustomPdf(context,report,file)
     }finally{file.delete()}
 }

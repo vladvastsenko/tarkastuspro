@@ -73,6 +73,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
     var imports by remember { mutableIntStateOf(0) }
     var planWorking by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var exportProblems by remember { mutableStateOf<List<String>?>(null) }
     var deleteId by remember { mutableStateOf<String?>(null) }
     var deleteSection by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -163,14 +164,15 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
     fun save(export: Boolean, preview: Boolean = false) {
         if (busy || imports > 0 || planWorking || !work.tryBegin()) return
         val value = draft ?: return
-        if (export && (missingFireEvidence(value) || value.template.sections.none(::isFireEntry))) {
-            message = common[22] + "\n" + value.template.sections.filter(::isFireEntry)
+        if (export) {
+            val entries = value.template.sections.filter(::isFireEntry)
+            val problems = if(entries.isEmpty()) listOf(l.getValue("add")) else entries
                 .filter { value.values[fireFieldId(it.id,"result")] == "accepted" }
                 .mapNotNull { section ->
                     val issues = fireEvidenceIssues(value,section.id)
                     if (issues.isEmpty()) null else "#" + fireNumber(value,section.id) + ": " + issues.joinToString(", ") { l.getValue(it) }
-                }.joinToString("\n")
-            return
+                }
+            if(problems.isNotEmpty()){ exportProblems = problems; return }
         }
         busy = true
         pdfBusy = export || preview
@@ -184,23 +186,35 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                     }
                 }else if (export) {
                     val uri = withContext(Dispatchers.IO) {
-                        validateFireReferences(value)
-                        exportCustomPdfConfirmed(context, store, firePdfProjection(value), "palokatkopoytakirja_", firePins(value), includeSharedIdentity = false)
+                        saveFireReportPdf(context,store,value)
                     } ?: return@launch
                     message = common[23]
+                    android.widget.Toast.makeText(context,message,android.widget.Toast.LENGTH_SHORT).show()
+                    // A missing PDF viewer must not make a successful save look like a no-op.
                     runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/pdf")
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-                    }
+                        context.startActivity(Intent.createChooser(firePdfShareIntent(uri),context.getString(R.string.share_report)))
+                    }.onFailure { android.util.Log.w("FireReport","PDF saved; could not open Android share sheet",it) }
                 } else message = common[23]
             } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-            catch (_: Exception) { message = if (export || preview) fi.vladi.tarkastuspoytakirja.pdfProgressText(language).error else common[24] }
+            catch (error: Exception) {
+                android.util.Log.e("FireReport","Could not save fire report or render/archive its PDF",error)
+                message = if (export || preview) fi.vladi.tarkastuspoytakirja.pdfProgressText(language).error else common[24]
+                if(export)android.widget.Toast.makeText(context,message,android.widget.Toast.LENGTH_LONG).show()
+            }
             finally { busy = false; pdfBusy = false }
         }
     }
     BackHandler { if (!pdfBusy) close() }
     if (pdfBusy) fi.vladi.tarkastuspoytakirja.PdfProgressDialog()
     previewFile?.let{file->ProPdfPreviewDialog(file){previewFile=null}}
+    exportProblems?.let { problems ->
+        AlertDialog(
+            onDismissRequest = { exportProblems = null },
+            title = { Text(common[22]) },
+            text = { Text(problems.joinToString("\n"),Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = { TextButton(onClick = { exportProblems = null }) { Text(common[16]) } }
+        )
+    }
     templateName?.let { name ->
         AlertDialog(onDismissRequest = { templateName = null }, title = { Text(common[12]) },
             text = { OutlinedTextField(name,{ templateName = it },label = { Text(common[4]) }) },

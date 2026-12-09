@@ -1,5 +1,6 @@
 package fi.vladi.valvontapoytakirja
 
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
@@ -7,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import fi.vladi.tarkastuspoytakirja.plans.PlanPinStore
 import fi.vladi.tarkastuspoytakirja.plans.ReportPlanPage
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -14,6 +16,38 @@ import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class FireReportAndroidTest {
+    @Test fun fireSaveConfirmsThenArchivesAReadableShareablePdf() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val store = CustomStore(context)
+        val title = "Fire PDF " + UUID.randomUUID()
+        val document = newFireDocument("en").let {
+            it.copy(siteText=title, values=it.values+("project/site" to title))
+        }
+        var preview: java.io.File? = null
+        assertNull(runBlocking { saveFireReportPdf(context,store,document) {
+            assertTrue(it.isFile && it.length() > 0)
+            preview = it
+            false
+        } })
+        assertFalse(requireNotNull(preview).exists())
+        val uri = requireNotNull(runBlocking { saveFireReportPdf(context,store,document) { file ->
+            assertTrue(file.isFile && file.length() > 0)
+            true
+        } })
+        try {
+            PdfRenderer(requireNotNull(context.contentResolver.openFileDescriptor(uri,"r"))).use {
+                assertTrue(it.pageCount > 0)
+            }
+            val share = firePdfShareIntent(uri)
+            assertEquals(Intent.ACTION_SEND,share.action)
+            assertEquals("application/pdf",share.type)
+            assertEquals(uri,share.clipData?.getItemAt(0)?.uri)
+            assertTrue(share.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        } finally {
+            context.contentResolver.delete(uri,null,null)
+        }
+    }
+
     @Test fun exportFireReportWithNumberedPlanAndBeforePhoto() {
         val context=InstrumentationRegistry.getInstrumentation().targetContext
         val store=CustomStore(context)
