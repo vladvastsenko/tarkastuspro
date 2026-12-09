@@ -257,6 +257,12 @@ class ProSuiteDesignAndroidTest {
                 assertBrand()
                 compose.onNodeWithTag("suite-management").assertDoesNotExist()
                 screenshot("settings")
+                compose.onNodeWithText(personalBackupTitle("ru")).performScrollTo().assertHasClickAction().performClick()
+                compose.onNodeWithText(localBackupLabels("ru")[1]).assertIsDisplayed()
+                compose.onNodeWithText(localBackupLabels("ru")[2]).assertIsDisplayed()
+                compose.onNodeWithText("Google Drive").assertDoesNotExist()
+                scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+                compose.onNodeWithText(settings).assertExists()
                 scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
                 home()
                 menu.performClick()

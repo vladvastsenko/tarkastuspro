@@ -324,7 +324,6 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
     var showSharedSettings by rememberSaveable { mutableStateOf(false) }
     var showManagement by rememberSaveable { mutableStateOf(false) }
     var showCloudBackup by rememberSaveable { mutableStateOf(false) }
-    var showPersonalDriveBackup by rememberSaveable { mutableStateOf(false) }
     val hasDrivePremium = premium.active || (allowPreviewBenefits && network.validated && accountTrial.canUseCloud)
     var showUserGuide by rememberSaveable { mutableStateOf(false) }
 
@@ -401,7 +400,7 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
     } else if (showCloudBackup && !BuildConfig.OFFLINE_PREVIEW) {
         Column(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.weight(1f)) {
-                CloudBackupScreen(personalBackups = showPersonalDriveBackup, onBack = { showCloudBackup = false })
+                CloudBackupScreen(onBack = { showCloudBackup = false })
             }
             if ((pdfAdsEnabled)) CloudAdMobBanner()
         }
@@ -415,20 +414,10 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
                 showSharedSettings = true
             },
             onCloudBackup = {
-                if (hasDrivePremium) {
-                    showPersonalDriveBackup = false
-                    showCloudBackup = true
-                } else showPremium = true
+                if (hasDrivePremium) showCloudBackup = true else showPremium = true
             },
             onPremium = { showPremium = true },
-            onLocalBackup = {
-                if (!BuildConfig.OFFLINE_PREVIEW && network.validated && hasDrivePremium &&
-                    com.google.firebase.auth.FirebaseAuth.getInstance().currentUser != null
-                ) {
-                    showPersonalDriveBackup = true
-                    showCloudBackup = true
-                } else showLocalBackup = true
-            },
+            onLocalBackup = { showLocalBackup = true },
             onUserGuide = { showUserGuide = true },
             onBack = { showManagement = false },
             onSignOut = onSignOut,

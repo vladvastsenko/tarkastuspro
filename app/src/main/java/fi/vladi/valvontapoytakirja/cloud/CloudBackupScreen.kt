@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -29,7 +30,8 @@ import androidx.compose.ui.res.stringResource
 import fi.vladi.valvontapoytakirja.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import fi.vladi.valvontapoytakirja.LocalBackupActions
+import fi.vladi.valvontapoytakirja.PremiumAccess
+import com.google.firebase.auth.FirebaseAuth
 import fi.vladi.valvontapoytakirja.personalBackupTitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -58,9 +60,10 @@ private fun foldersOverlap(first: String?, second: String?): Boolean {
 }
 
 @Composable
-fun CloudBackupScreen(personalBackups: Boolean = false, onBack: () -> Unit) {
+fun CloudBackupScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    if (com.google.firebase.auth.FirebaseAuth.getInstance().currentUser == null) {
+    val uid = FirebaseAuth.getInstance().currentUser?.uid
+    if (uid == null) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Google Drive")
             Text(stringResource(R.string.guest_sign_in))
@@ -68,33 +71,30 @@ fun CloudBackupScreen(personalBackups: Boolean = false, onBack: () -> Unit) {
         }
         return
     }
-    val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser!!.uid
+    fun stillHasDriveAccess() = FirebaseAuth.getInstance().currentUser?.uid == uid &&
+        runCatching { PremiumAccess.requireCloud() }.isSuccess
     val preferences = remember(uid) { context.getSharedPreferences("${BACKUP_PREFS}_$uid", Context.MODE_PRIVATE) }
-    var folderUri by remember { mutableStateOf(preferences.getString(DRIVE_TREE_URI, null)) }
-    var privateBackupUri by remember { mutableStateOf(preferences.getString(PRIVATE_BACKUP_TREE_URI, null)) }
-    var backups by remember { mutableStateOf<List<CloudBackupManager.BackupFile>>(emptyList()) }
-    var selectedBackupUri by remember { mutableStateOf<String?>(null) }
+    var folderUri by remember(uid) { mutableStateOf(preferences.getString(DRIVE_TREE_URI, null)) }
+    var privateBackupUri by remember(uid) { mutableStateOf(preferences.getString(PRIVATE_BACKUP_TREE_URI, null)) }
+    var backups by remember(uid) { mutableStateOf<List<CloudBackupManager.BackupFile>>(emptyList()) }
+    var selectedBackupUri by remember(uid) { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var deviceBusy by remember { mutableStateOf(false) }
-    val operationBusy = busy || deviceBusy
     var status by remember { mutableStateOf(context.getString(R.string.cloud_no_backups)) }
     var restoreCompleted by remember { mutableStateOf(false) }
     var showRestoreConfirmation by remember { mutableStateOf(false) }
     var syncStatus by remember(uid, folderUri) { mutableStateOf("") }
     var sharedName by remember(folderUri) { mutableStateOf<String?>(null) }
     var privateName by remember(privateBackupUri) { mutableStateOf<String?>(null) }
-    LaunchedEffect(personalBackups, folderUri, privateBackupUri) {
-        if (personalBackups) {
-            privateName = withContext(Dispatchers.IO) { privateBackupUri?.let { runCatching { androidx.documentfile.provider.DocumentFile.fromTreeUri(context, Uri.parse(it))?.name }.getOrNull() } }
-        } else {
-            sharedName = withContext(Dispatchers.IO) { folderUri?.let { runCatching { androidx.documentfile.provider.DocumentFile.fromTreeUri(context, Uri.parse(it))?.name }.getOrNull() } }
-        }
+    LaunchedEffect(uid, folderUri) {
+        sharedName = withContext(Dispatchers.IO) { folderUri?.let { runCatching { androidx.documentfile.provider.DocumentFile.fromTreeUri(context, Uri.parse(it))?.name }.getOrNull() } }
+    }
+    LaunchedEffect(uid, privateBackupUri) {
+        privateName = withContext(Dispatchers.IO) { privateBackupUri?.let { runCatching { androidx.documentfile.provider.DocumentFile.fromTreeUri(context, Uri.parse(it))?.name }.getOrNull() } }
     }
     val scope = rememberCoroutineScope()
-    androidx.activity.compose.BackHandler { if (!operationBusy) onBack() }
+    androidx.activity.compose.BackHandler { if (!busy) onBack() }
 
-    LaunchedEffect(personalBackups, privateBackupUri, folderUri) {
-        if (!personalBackups) return@LaunchedEffect
+    LaunchedEffect(uid, privateBackupUri, folderUri) {
         val savedUri = privateBackupUri
         if (!savedUri.isNullOrBlank() && !foldersOverlap(savedUri, folderUri)) {
             runCatching { withContext(Dispatchers.IO) { CloudBackupManager.listBackups(context, Uri.parse(savedUri)) } }
@@ -116,7 +116,7 @@ fun CloudBackupScreen(personalBackups: Boolean = false, onBack: () -> Unit) {
     }
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) {
+        if (uri != null && stillHasDriveAccess()) {
             val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
             val granted = runCatching {
                 context.contentResolver.takePersistableUriPermission(uri, flags)
@@ -136,7 +136,7 @@ fun CloudBackupScreen(personalBackups: Boolean = false, onBack: () -> Unit) {
         }
     }
     val privateBackupPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) {
+        if (uri != null && stillHasDriveAccess()) {
             val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             val granted = runCatching {
                 context.contentResolver.takePersistableUriPermission(uri, flags)
@@ -191,6 +191,7 @@ fun CloudBackupScreen(personalBackups: Boolean = false, onBack: () -> Unit) {
         "hr" -> "Otvori zajedničku mapu PDF-a"
         "sl" -> "Odpri skupno mapo PDF"
         "uk" -> "Відкрити спільну папку PDF"
+        "nl" -> "Gedeelde PDF-map openen"
         "is" -> "Opna sameiginlega PDF-möppu"
         else -> "Open shared PDF folder"
     }
@@ -200,92 +201,91 @@ fun CloudBackupScreen(personalBackups: Boolean = false, onBack: () -> Unit) {
     val selectedBackup = backups.firstOrNull { it.uri.toString() == selectedBackupUri }?.takeIf { privateBackupTree != null }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedButton(onClick = onBack, enabled = !operationBusy) { Text(stringResource(R.string.cloud_back)) }
-        if (!personalBackups) {
-            Text("Google Drive", style = MaterialTheme.typography.headlineMedium)
-            Text(wording[0], style = MaterialTheme.typography.titleLarge)
-            if (busy) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { CircularProgressIndicator(); Text(stringResource(R.string.cloud_processing)) }
-            if (syncStatus.isNotBlank()) Text(syncStatus, style = MaterialTheme.typography.bodyMedium)
-            if (selectedTree != null) sharedName?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
-            Text(if (folderUri.isNullOrBlank()) context.getString(R.string.cloud_folder_missing) else if (!hasFolderPermission || foldersOverlap(folderUri, privateBackupUri)) sharedPdfReadError(language) else context.getString(R.string.cloud_folder_selected),
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-            SharedPdfDriveActions(
-                choose = stringResource(R.string.cloud_choose_folder), open = openPdfLabel,
-                folderSelected = selectedTree != null, enabled = !operationBusy,
-                onChoose = { folderPicker.launch(null) }, onOpen = { showPdfBrowser = true },
-            )
-            Text(sharedPdfOnlyHint(language), style = MaterialTheme.typography.bodySmall)
-        } else {
-            Text(personalBackupTitle(language), style = MaterialTheme.typography.headlineMedium)
-            LocalBackupActions(otherOperationBusy = busy, onBusyChanged = { deviceBusy = it })
-            Text("Google Drive", style = MaterialTheme.typography.titleLarge)
-            Text(status, style = MaterialTheme.typography.bodyMedium)
-            if (privateBackupTree != null) privateName?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
-            OutlinedButton(onClick = { privateBackupPicker.launch(null) }, modifier = Modifier.fillMaxWidth(), enabled = !operationBusy) {
-                Text(stringResource(R.string.cloud_choose_private_backup_folder))
-            }
-            Text(stringResource(R.string.cloud_private_backup_hint), style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(
-                onClick = {
-                    val uri = privateBackupTree
-                    if (uri == null) status = context.getString(R.string.cloud_private_backup_invalid) else {
-                        busy = true
-                        scope.launch {
-                            status = try {
-                                val result = withContext(Dispatchers.IO) { CloudBackupManager.backupToFolder(context, uri) }
-                                val refreshed = withContext(Dispatchers.IO) { CloudBackupManager.listBackups(context, uri) }
-                                backups = refreshed
-                                selectedBackupUri = refreshed.firstOrNull()?.uri?.toString()
-                                context.getString(R.string.cloud_backup_saved, result).also { preferences.edit().putString("last_backup_status", it).apply() }
-                            } catch (error: Throwable) { if (error is kotlinx.coroutines.CancellationException) throw error; context.getString(R.string.cloud_backup_error, context.getString(R.string.cloud_unknown_error)) }
-                            finally { busy = false }
-                        }
+        OutlinedButton(onClick = onBack, enabled = !busy) { Text(stringResource(R.string.cloud_back)) }
+        Text("Google Drive", style = MaterialTheme.typography.headlineMedium)
+        Text(wording[0], style = MaterialTheme.typography.titleLarge)
+        if (busy) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { CircularProgressIndicator(); Text(stringResource(R.string.cloud_processing)) }
+        if (syncStatus.isNotBlank()) Text(syncStatus, style = MaterialTheme.typography.bodyMedium)
+        if (selectedTree != null) sharedName?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+        Text(if (folderUri.isNullOrBlank()) context.getString(R.string.cloud_folder_missing) else if (!hasFolderPermission || foldersOverlap(folderUri, privateBackupUri)) sharedPdfReadError(language) else context.getString(R.string.cloud_folder_selected),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+        SharedPdfDriveActions(
+            choose = stringResource(R.string.cloud_choose_folder), open = openPdfLabel,
+            folderSelected = selectedTree != null, enabled = !busy,
+            onChoose = { if (stillHasDriveAccess()) folderPicker.launch(null) },
+            onOpen = { if (stillHasDriveAccess()) showPdfBrowser = true },
+        )
+        Text(sharedPdfOnlyHint(language), style = MaterialTheme.typography.bodySmall)
+        HorizontalDivider()
+        Text(personalBackupTitle(language), style = MaterialTheme.typography.titleLarge)
+        Text(status, style = MaterialTheme.typography.bodyMedium)
+        if (privateBackupTree != null) privateName?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+        OutlinedButton(onClick = { if (stillHasDriveAccess()) privateBackupPicker.launch(null) }, modifier = Modifier.fillMaxWidth(), enabled = !busy) {
+            Text(stringResource(R.string.cloud_choose_private_backup_folder))
+        }
+        Text(stringResource(R.string.cloud_private_backup_hint), style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(
+            onClick = {
+                if (!stillHasDriveAccess()) return@OutlinedButton
+                val uri = privateBackupTree
+                if (uri == null) status = context.getString(R.string.cloud_private_backup_invalid) else {
+                    busy = true
+                    scope.launch {
+                        status = try {
+                            val result = withContext(Dispatchers.IO) { CloudBackupManager.backupToFolder(context, uri) }
+                            val refreshed = withContext(Dispatchers.IO) { CloudBackupManager.listBackups(context, uri) }
+                            backups = refreshed
+                            selectedBackupUri = refreshed.firstOrNull()?.uri?.toString()
+                            context.getString(R.string.cloud_backup_saved, result).also { preferences.edit().putString("last_backup_status", it).apply() }
+                        } catch (error: Throwable) { if (error is kotlinx.coroutines.CancellationException) throw error; context.getString(R.string.cloud_backup_error, context.getString(R.string.cloud_unknown_error)) }
+                        finally { busy = false }
                     }
-                }, modifier = Modifier.fillMaxWidth(), enabled = !operationBusy
-            ) { Text(stringResource(R.string.cloud_backup)) }
+                }
+            }, modifier = Modifier.fillMaxWidth(), enabled = !busy
+        ) { Text(stringResource(R.string.cloud_backup)) }
 
-            Text(stringResource(R.string.cloud_backups), style = MaterialTheme.typography.titleMedium)
-            if (backups.isEmpty()) {
-                Text(stringResource(R.string.cloud_empty))
-            } else {
-                backups.forEachIndexed { index, backup ->
-                    Card(Modifier.fillMaxWidth().clickable { selectedBackupUri = backup.uri.toString() }) {
-                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = selectedBackupUri == backup.uri.toString(), onClick = { selectedBackupUri = backup.uri.toString() })
-                            Column(Modifier.weight(1f)) {
-                                Text(if (index == 0) context.getString(R.string.cloud_latest) else formatBackupDate(context, backup.name), style = MaterialTheme.typography.titleSmall)
-                                if (index == 0) Text(formatBackupDate(context, backup.name), style = MaterialTheme.typography.bodySmall)
-                                Text(stringResource(R.string.cloud_size_label, formatBackupSize(backup.sizeBytes)), style = MaterialTheme.typography.bodySmall)
-                            }
+        Text(stringResource(R.string.cloud_backups), style = MaterialTheme.typography.titleMedium)
+        if (backups.isEmpty()) {
+            Text(stringResource(R.string.cloud_empty))
+        } else {
+            backups.forEachIndexed { index, backup ->
+                Card(Modifier.fillMaxWidth().clickable { selectedBackupUri = backup.uri.toString() }) {
+                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = selectedBackupUri == backup.uri.toString(), onClick = { selectedBackupUri = backup.uri.toString() })
+                        Column(Modifier.weight(1f)) {
+                            Text(if (index == 0) context.getString(R.string.cloud_latest) else formatBackupDate(context, backup.name), style = MaterialTheme.typography.titleSmall)
+                            if (index == 0) Text(formatBackupDate(context, backup.name), style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.cloud_size_label, formatBackupSize(backup.sizeBytes)), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
             }
-            OutlinedButton(onClick = { showRestoreConfirmation = true }, modifier = Modifier.fillMaxWidth(),
-                enabled = !operationBusy && selectedBackup != null) { Text(stringResource(R.string.cloud_restore_selected)) }
-            Text(stringResource(R.string.cloud_restore_hint),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (restoreCompleted) Button(onClick = { (context as? Activity)?.recreate() }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.cloud_reload))
-            }
         }
-        OutlinedButton(onClick = onBack, enabled = !operationBusy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.cloud_back)) }
+        OutlinedButton(onClick = { if (stillHasDriveAccess()) showRestoreConfirmation = true }, modifier = Modifier.fillMaxWidth(),
+            enabled = !busy && selectedBackup != null) { Text(stringResource(R.string.cloud_restore_selected)) }
+        Text(stringResource(R.string.cloud_restore_hint),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (restoreCompleted) Button(onClick = { (context as? Activity)?.recreate() }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.cloud_reload))
+        }
+        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.cloud_back)) }
         Spacer(Modifier.height(8.dp))
     }
 
-    if (!personalBackups && showPdfBrowser && selectedTree != null) {
+    if (showPdfBrowser && selectedTree != null) {
         SharedPdfBrowser(selectedTree, uid, privateBackupTree, onDismiss = { showPdfBrowser = false })
     }
 
 
-    if (personalBackups && showRestoreConfirmation && selectedBackup != null) {
+    if (showRestoreConfirmation && selectedBackup != null) {
         AlertDialog(
             onDismissRequest = { if (!busy) showRestoreConfirmation = false },
             title = { Text(stringResource(R.string.cloud_confirm_title)) },
             text = { Text(stringResource(R.string.cloud_restore_confirm_details, formatBackupDate(context, selectedBackup.name), formatBackupSize(selectedBackup.sizeBytes))) },
             confirmButton = {
-                TextButton(enabled = !operationBusy, onClick = {
+                TextButton(enabled = !busy, onClick = {
                     showRestoreConfirmation = false
+                    if (!stillHasDriveAccess()) return@TextButton
                     busy = true
                     restoreCompleted = false
                     val backupToRestore = selectedBackup
@@ -303,7 +303,7 @@ fun CloudBackupScreen(personalBackups: Boolean = false, onBack: () -> Unit) {
                     }
                 }) { Text(stringResource(R.string.cloud_restore)) }
             },
-            dismissButton = { TextButton(onClick = { showRestoreConfirmation = false }, enabled = !operationBusy) { Text(stringResource(R.string.cloud_cancel)) } }
+            dismissButton = { TextButton(onClick = { showRestoreConfirmation = false }, enabled = !busy) { Text(stringResource(R.string.cloud_cancel)) } }
         )
     }
 }

@@ -44,6 +44,7 @@ internal fun localBackupLabels(language: String): List<String> = when(language) 
     "hr" -> listOf("Lokalna sigurnosna kopija", "Spremi ZIP", "Vrati ZIP", "Zamijeniti trenutačne podatke aplikacije?", "Dovršeno", "Radnja nije uspjela")
     "sl" -> listOf("Lokalna varnostna kopija", "Shrani ZIP", "Obnovi ZIP", "Zamenjati trenutne podatke aplikacije?", "Končano", "Postopek ni uspel")
     "uk" -> listOf("Локальна резервна копія", "Зберегти ZIP", "Відновити ZIP", "Замінити поточні дані застосунку?", "Завершено", "Помилка операції")
+    "nl" -> listOf("Lokale back-up", "ZIP opslaan", "ZIP herstellen", "Huidige appgegevens vervangen?", "Voltooid", "Bewerking mislukt")
     "is" -> listOf("Staðbundið öryggisafrit", "Vista ZIP", "Endurheimta ZIP", "Skipta út núverandi gögnum forritsins?", "Lokið", "Aðgerð mistókst")
     else -> listOf("Local backup", "Save ZIP", "Restore ZIP", "Replace current app data?", "Completed", "Operation failed")
 }
@@ -71,6 +72,7 @@ internal fun personalBackupTitle(language: String): String = when (language) {
     "hr" -> "Osobne sigurnosne kopije"
     "sl" -> "Osebne varnostne kopije"
     "uk" -> "Особисті резервні копії"
+    "nl" -> "Persoonlijke back-ups"
     "is" -> "Persónuleg öryggisafrit"
     else -> "Personal backups"
 }
@@ -84,19 +86,14 @@ internal fun LocalBackupScreen(onBack: () -> Unit) {
     }
 }
 
-private class CreateDeviceBackup : ActivityResultContracts.CreateDocument("application/zip") {
+internal class CreateDeviceBackup : ActivityResultContracts.CreateDocument("application/zip") {
     override fun createIntent(context: android.content.Context, input: String): android.content.Intent =
         super.createIntent(context, input).putExtra(android.content.Intent.EXTRA_LOCAL_ONLY, true)
 }
 
 @Composable
-internal fun LocalBackupActions(
-    onBack: (() -> Unit)? = null,
-    otherOperationBusy: Boolean = false,
-    onBusyChanged: (Boolean) -> Unit = {},
-) {
+private fun LocalBackupActions(onBack: () -> Unit) {
     val context = LocalContext.current
-    val personalTools = LocalProPersonalTools.current
     val work = fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current
     val l = localBackupLabels(AppLanguage.selected(context))
     val scope = rememberCoroutineScope()
@@ -105,12 +102,11 @@ internal fun LocalBackupActions(
     var restore by remember { mutableStateOf<Uri?>(null) }
     fun operate(reload: Boolean = false, action: () -> Unit) {
         busy = true
-        onBusyChanged(true)
         scope.launch {
             try { withContext(Dispatchers.IO) { action() }; status = l[4]; if (reload) (context as? android.app.Activity)?.recreate() }
             catch (e: CancellationException) { throw e }
             catch (e: Exception) { status = l[5] + ": " + (e.message ?: "") }
-            finally { busy = false; onBusyChanged(false) }
+            finally { busy = false }
         }
     }
     val save = rememberLauncherForActivityResult(CreateDeviceBackup()) { uri ->
@@ -119,32 +115,32 @@ internal fun LocalBackupActions(
     }
     val retained = remember { CloudBackupManager.retainedCopies(context) }
     var selectedCopy by rememberSaveable { mutableStateOf("") }
-    val exportCopy = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+    val exportCopy = rememberLauncherForActivityResult(CreateDeviceBackup()) { uri ->
         if (uri != null && selectedCopy.isNotBlank()) {
             val name = selectedCopy
             operate { CloudBackupManager.exportRetainedCopy(context,name,uri) }
         }
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> restore = uri }
-    if (onBack != null) BackHandler { if (!busy) onBack() }
+    BackHandler { if (!busy) onBack() }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (personalTools.visible) Button(
-            onClick = { if (personalTools.check() && work.tryBegin()) save.launch("TarkastusPro_backup_${System.currentTimeMillis()}.zip") },
-            enabled = work.allowed && !busy && !otherOperationBusy, modifier = Modifier.fillMaxWidth()
+        Button(
+            onClick = { if (work.tryBegin()) save.launch("TarkastusPro_backup_${System.currentTimeMillis()}.zip") },
+            enabled = work.allowed && !busy, modifier = Modifier.fillMaxWidth()
         ) { Text(l[1]) }
-        OutlinedButton(onClick = { if (work.tryBegin()) open.launch(arrayOf("application/zip","application/octet-stream")) }, enabled = work.allowed && !busy && !otherOperationBusy, modifier = Modifier.fillMaxWidth()) { Text(l[2]) }
+        OutlinedButton(onClick = { if (work.tryBegin()) open.launch(arrayOf("application/zip","application/octet-stream")) }, enabled = work.allowed && !busy, modifier = Modifier.fillMaxWidth()) { Text(l[2]) }
         retained.forEach { copy ->
             OutlinedButton(onClick = {
                 selectedCopy = copy.name
                 exportCopy.launch("TarkastusPro_${copy.name}.zip")
-            }, enabled = !busy && !otherOperationBusy, modifier = Modifier.fillMaxWidth()) {
+            }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                 Text(l[1] + " · " + recoveryLabels(AppLanguage.selected(context))[0] + " · " +
                     java.text.DateFormat.getDateTimeInstance().format(java.util.Date(copy.lastModified())) + " · " + copy.name.takeLast(8))
             }
         }
         if (busy) CircularProgressIndicator()
         if (status.isNotBlank()) Text(status)
-        if (onBack != null) OutlinedButton(onClick = onBack, enabled = !busy) { Text(stringResource(R.string.back)) }
+        OutlinedButton(onClick = onBack, enabled = !busy) { Text(stringResource(R.string.back)) }
     }
     restore?.let { uri ->
         AlertDialog(onDismissRequest = { restore = null }, text = { Text(l[3]) },

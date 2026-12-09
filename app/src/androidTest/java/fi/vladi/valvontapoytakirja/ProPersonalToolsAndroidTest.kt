@@ -1,5 +1,6 @@
 package fi.vladi.valvontapoytakirja
 
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
@@ -46,7 +47,7 @@ class ProPersonalToolsAndroidTest {
         compose.runOnIdle { assertEquals("Manual material", material.value.productName) }
     }
 
-    @Test fun freeCanRestoreExistingZipButOnlyPremiumCanCreateOne() {
+    @Test fun freeCanSaveAndRestoreDeviceZipWithoutDriveControls() {
         val hasPremium = mutableStateOf(false)
         val labels = localBackupLabels(AppLanguage.selected(compose.activity))
         compose.setContent {
@@ -56,11 +57,16 @@ class ProPersonalToolsAndroidTest {
                 }
             }
         }
-        compose.onNodeWithText(labels[1]).assertDoesNotExist()
-        compose.onNodeWithText(labels[2]).assertIsDisplayed()
-        compose.runOnIdle { hasPremium.value = true }
-        val save = compose.onNodeWithText(labels[1]).assertIsDisplayed()
-        val restore = compose.onNodeWithText(labels[2]).assertIsDisplayed()
+        val save = compose.onNodeWithText(labels[1]).assertIsDisplayed().assertIsEnabled()
+        val restore = compose.onNodeWithText(labels[2]).assertIsDisplayed().assertIsEnabled()
         org.junit.Assert.assertTrue(save.fetchSemanticsNode().boundsInRoot.top < restore.fetchSemanticsNode().boundsInRoot.top)
+        compose.onNodeWithText(compose.activity.getString(R.string.cloud_choose_private_backup_folder)).assertDoesNotExist()
+        compose.runOnIdle { hasPremium.value = true }
+        save.assertIsDisplayed().assertIsEnabled()
+        restore.assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithText(compose.activity.getString(R.string.cloud_choose_private_backup_folder)).assertDoesNotExist()
+        val intent = CreateDeviceBackup().createIntent(compose.activity, "backup.zip")
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, intent.action)
+        org.junit.Assert.assertTrue(intent.getBooleanExtra(Intent.EXTRA_LOCAL_ONLY, false))
     }
 }
