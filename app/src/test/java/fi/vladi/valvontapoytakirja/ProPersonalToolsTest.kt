@@ -5,7 +5,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ProPersonalToolsTest {
-    @Test fun freeZipRejectsGoogleDriveDocumentsButAcceptsDeviceProviders() {
+    @Test fun deviceZipRejectsGoogleDriveDocumentsButAcceptsDeviceProviders() {
         assertTrue(isGoogleDriveBackupAuthority("com.google.android.apps.docs"))
         assertTrue(isGoogleDriveBackupAuthority("com.google.android.apps.docs.storage"))
         assertFalse(isGoogleDriveBackupAuthority("com.android.externalstorage.documents"))

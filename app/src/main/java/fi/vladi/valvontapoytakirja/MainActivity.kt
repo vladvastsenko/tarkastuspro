@@ -417,7 +417,10 @@ private fun UnifiedLauncher(onSignOut: () -> Unit, onGuestPurchase: () -> Unit =
                 if (hasDrivePremium) showCloudBackup = true else showPremium = true
             },
             onPremium = { showPremium = true },
-            onLocalBackup = { showLocalBackup = true },
+            localBackupPremium = personalTools.visible,
+            onLocalBackup = {
+                if (personalTools.check()) showLocalBackup = true else showPremium = true
+            },
             onUserGuide = { showUserGuide = true },
             onBack = { showManagement = false },
             onSignOut = onSignOut,
@@ -512,6 +515,7 @@ private fun ManagementScreen(
     onSettings: () -> Unit,
     onCloudBackup: () -> Unit,
     onPremium: () -> Unit,
+    localBackupPremium: Boolean,
     onLocalBackup: () -> Unit,
     onUserGuide: () -> Unit,
     onBack: () -> Unit,
@@ -572,7 +576,12 @@ private fun ManagementScreen(
                 }
             }
         }
-        SuiteProMenuCard(personalBackupTitle(AppLanguage.selected(context)), SuiteProSymbol.Backup, onLocalBackup)
+        val backupTitle = personalBackupTitle(AppLanguage.selected(context))
+        SuiteProMenuCard(
+            if (localBackupPremium) backupTitle else "$backupTitle · Premium",
+            SuiteProSymbol.Backup,
+            onLocalBackup,
+        )
         SuiteProMenuCard("Premium", SuiteProSymbol.Premium, onPremium)
         if (!guestMode) BiometricSettingsControl()
         else {

@@ -69,7 +69,7 @@ class ProPersonalToolsAndroidTest {
         compose.onNodeWithText(different).performScrollTo().assertIsDisplayed()
     }
 
-    @Test fun freeCanSaveAndRestoreDeviceZipWithoutDriveControls() {
+    @Test fun premiumCanSaveAndRestoreDeviceZipWithoutDriveControls() {
         val hasPremium = mutableStateOf(false)
         val labels = localBackupLabels(AppLanguage.selected(compose.activity))
         compose.setContent {
@@ -79,16 +79,23 @@ class ProPersonalToolsAndroidTest {
                 }
             }
         }
-        val save = compose.onNodeWithText(labels[1]).assertIsDisplayed().assertIsEnabled()
-        val restore = compose.onNodeWithText(labels[2]).assertIsDisplayed().assertIsEnabled()
-        org.junit.Assert.assertTrue(save.fetchSemanticsNode().boundsInRoot.top < restore.fetchSemanticsNode().boundsInRoot.top)
+        val save = compose.onNodeWithText(labels[1]).assertDoesNotExist()
+        val restore = compose.onNodeWithText(labels[2]).assertDoesNotExist()
         compose.onNodeWithText(compose.activity.getString(R.string.cloud_choose_private_backup_folder)).assertDoesNotExist()
         compose.runOnIdle { hasPremium.value = true }
         save.assertIsDisplayed().assertIsEnabled()
         restore.assertIsDisplayed().assertIsEnabled()
         compose.onNodeWithText(compose.activity.getString(R.string.cloud_choose_private_backup_folder)).assertDoesNotExist()
+        org.junit.Assert.assertTrue(save.fetchSemanticsNode().boundsInRoot.top < restore.fetchSemanticsNode().boundsInRoot.top)
+        compose.runOnIdle { hasPremium.value = false }
+        save.assertDoesNotExist()
+        restore.assertDoesNotExist()
+
         val intent = CreateDeviceBackup().createIntent(compose.activity, "backup.zip")
         assertEquals(Intent.ACTION_CREATE_DOCUMENT, intent.action)
         org.junit.Assert.assertTrue(intent.getBooleanExtra(Intent.EXTRA_LOCAL_ONLY, false))
+        val openIntent = OpenDeviceBackup().createIntent(compose.activity, arrayOf("application/zip"))
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT, openIntent.action)
+        org.junit.Assert.assertTrue(openIntent.getBooleanExtra(Intent.EXTRA_LOCAL_ONLY, false))
     }
 }
