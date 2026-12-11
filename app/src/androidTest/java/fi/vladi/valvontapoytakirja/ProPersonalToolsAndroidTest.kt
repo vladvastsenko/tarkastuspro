@@ -79,8 +79,10 @@ class ProPersonalToolsAndroidTest {
                 }
             }
         }
-        val save = compose.onNodeWithText(labels[1]).assertDoesNotExist()
-        val restore = compose.onNodeWithText(labels[2]).assertDoesNotExist()
+        val save = compose.onNodeWithText(labels[1])
+        val restore = compose.onNodeWithText(labels[2])
+        save.assertDoesNotExist()
+        restore.assertDoesNotExist()
         compose.onNodeWithText(compose.activity.getString(R.string.cloud_choose_private_backup_folder)).assertDoesNotExist()
         compose.runOnIdle { hasPremium.value = true }
         save.assertIsDisplayed().assertIsEnabled()
