@@ -23,8 +23,11 @@ android {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 36
-        versionCode = 4
-        versionName = if (preview) "0.1.0-preview" else "0.1.3-sync-test"
+        versionCode = 11
+        versionName = if (preview) "0.1.0-preview" else "0.1.10-suite-test"
+        if (providers.gradleProperty("apkArm64").orNull == "true") {
+            ndk.abiFilters += "arm64-v8a"
+        }
         buildConfigField("boolean", "OFFLINE_PREVIEW", preview.toString())
         buildConfigField("boolean", "PREMIUM_CHECKOUT_ENABLED", (!preview && providers.gradleProperty("premiumCheckout").orNull == "true").toString())
         // Local trial needs no backend. Turn on the verified account flow only with the
