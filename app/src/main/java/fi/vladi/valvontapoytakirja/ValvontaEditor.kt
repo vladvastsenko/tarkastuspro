@@ -208,7 +208,7 @@ internal fun ValvontaApp(
     }
 
     val cameraLauncher = rememberLauncherForActivityResult(
-        contract = ReportPhotoCamera()
+        contract = ActivityResultContracts.TakePicture()
     ) { success ->
         val file = pendingCameraPath?.let(::File)
         val reportId = pendingCameraReportId
@@ -223,7 +223,9 @@ internal fun ValvontaApp(
         }
     }
 
-    val consumeGalleryResult: (List<android.net.Uri>) -> Unit = { uris ->
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickMultipleVisualMedia(12)
+    ) { uris ->
         val reportId = pendingGalleryReportId
         pendingGalleryReportId = null
         if (reportId != null && currentReport?.id == reportId && uris.isNotEmpty()) {
@@ -241,15 +243,6 @@ internal fun ValvontaApp(
             }
         }
     }
-
-    val systemPhotoLimit = remember { reportPhotoPickerLimit() }
-    // This contract requires at least two; a lower platform limit goes directly to DocumentsUI.
-    val galleryLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickMultipleVisualMedia(systemPhotoLimit.coerceAtLeast(2)), consumeGalleryResult
-    )
-    val filesLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenMultipleDocuments(), consumeGalleryResult
-    )
 
     var pendingSettingsLogo by remember { mutableStateOf<((String) -> Unit)?>(null) }
     val settingsLogoLauncher = rememberLauncherForActivityResult(
@@ -417,7 +410,6 @@ internal fun ValvontaApp(
                             pendingCameraPath = file.absolutePath
                             cameraLauncher.launch(repository.cameraUri(file))
                         }.onFailure {
-                            logPhotoLaunchFailure("waterproof-camera", it)
                             pendingCameraPath?.let { File(it).delete() }
                             pendingCameraPath = null
                             pendingCameraReportId = null
@@ -435,13 +427,9 @@ internal fun ValvontaApp(
                             pendingGalleryReportId = null
                             return@launch
                         }
-                        if (!launchReportPhotoPicker(
-                            primary = {
-                                if (systemPhotoLimit < 2) throw IllegalArgumentException("Platform photo limit is below two")
-                                galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                            },
-                            documents = { filesLauncher.launch(arrayOf("image/*")) },
-                        )) {
+                        runCatching {
+                            galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        }.onFailure {
                             pendingGalleryReportId = null
                             showPhotoError()
                         }
