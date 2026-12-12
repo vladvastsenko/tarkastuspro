@@ -22,6 +22,11 @@ object ReportPdfGenerator {
     private fun forPdf(context: Context, report: InspectionReport, settings: AppSettings): InspectionReport =
         withMatchingInspectorSignature(report, settings, fi.vladi.valvontapoytakirja.data.ReportRepository(context).listInspectors())
 
+    private fun title(context: Context, language: String): String =
+        context.createConfigurationContext(Configuration(context.resources.configuration).apply {
+            setLocale(Locale.forLanguageTag(language))
+        }).getString(R.string.report_valvonta)
+
     fun generate(context: Context, report: InspectionReport, settings: AppSettings, preview: Boolean = false): File {
         val selectedLanguage = report.pdfLanguage.ifBlank { fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context) }
         val snapshot = reportSettings(report, settings)
@@ -35,8 +40,8 @@ object ReportPdfGenerator {
         else {
             val exportDirectory = File(context.cacheDir, "exports").apply { mkdirs() }
             val session = java.nio.file.Files.createTempDirectory(exportDirectory.toPath(), "pdf-").toFile()
-            File(session, fi.vladi.tarkastuspoytakirja.pdf.PdfFileNames.site(
-                report.siteName, report.siteId, report.siteAddress, "Valvontapöytäkirja"))
+            File(session, fi.vladi.tarkastuspoytakirja.pdf.PdfFileNames.report(
+                title(context, selectedLanguage), report.siteAddress))
         }
         try {
             AtomicPdfOutput.write(output) { document.writeTo(it) }
@@ -80,13 +85,7 @@ object ReportPdfGenerator {
         val writer = PdfWriter(document, settings.logoPath, settings.headerText, settings.footerText, totalPages, language, pageOffset, documentTotal, PdfPhotoQuality.selected(context))
 
         try {
-            val localized = context.createConfigurationContext(Configuration(context.resources.configuration).apply {
-                setLocale(Locale.forLanguageTag(language))
-            })
-            writer.title(localized.getString(R.string.report_valvonta))
-            report.countryProfile?.let{profile->
-                writer.field(fi.vladi.valvontapoytakirja.countryWords(language)[0],fi.vladi.valvontapoytakirja.countryName(profile.countryCode,language)+" ("+profile.countryCode+")",translateLabel=false)
-            }
+            writer.title(title(context, language))
             if (report.folderPath.isNotBlank()) {
                 writer.field("Kansio / alikansio", report.folderPath)
             }

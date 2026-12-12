@@ -297,10 +297,6 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
                 words.getValue("installer") to proPartyValue(report,"installer")
             ).forEach{(label,value)->field(label,value)}
         }
-        if(specialized)report.countryProfile?.let{profile->
-            val language=report.pdfLanguage.ifBlank{fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context)}
-            field(countryWords(language)[0],countryName(profile.countryCode,language)+" ("+profile.countryCode+")")
-        }
         if (!specialized && report.useSharedSettings && includeSharedIdentity) {
             listOf(report.customerText, report.siteText, report.inspectorText.ifBlank { listOf(settings.inspectorName, settings.inspectorCertificateNumber, settings.inspectorPhone, settings.inspectorEmail).filter { it.isNotBlank() }.joinToString("\n") }).filter { it.isNotBlank() }.forEach { line(it) }
         }
