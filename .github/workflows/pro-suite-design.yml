@@ -48,7 +48,7 @@ jobs:
           target: google_apis
           script: |
             gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=true -PpremiumCheckout=false -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.OfflineWorkFlowAndroidTest,fi.vladi.valvontapoytakirja.PremiumTrialFlowTest,fi.vladi.valvontapoytakirja.SharedPdfDriveAndroidTest,fi.vladi.valvontapoytakirja.ProPersonalToolsAndroidTest,fi.vladi.valvontapoytakirja.GuideReminderFlowTest,fi.vladi.valvontapoytakirja.ProSuiteDesignAndroidTest,fi.vladi.valvontapoytakirja.ProSuiteCardScaleAndroidTest,fi.vladi.valvontapoytakirja.Android16PlanUiTest,fi.vladi.valvontapoytakirja.FireReportAndroidTest
-            gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=false -PpremiumCheckout=false -PproDeveloperTest=true -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.ProPrivatePlayAndroidTest,fi.vladi.valvontapoytakirja.ProPhotoResultAndroidTest
+            gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=false -PpremiumCheckout=false -PproDeveloperTest=true -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.ProPrivatePlayAndroidTest,fi.vladi.valvontapoytakirja.ProPhotoResultAndroidTest,fi.vladi.valvontapoytakirja.ProProductionPhotoLaunchAndroidTest
             mkdir -p suite-pro-screenshots
             for screen in home settings editor shared-drive; do adb pull "/data/local/tmp/suite-pro-$screen.png" "suite-pro-screenshots/$screen.png" || exit 1; done
             adb pull /data/local/tmp/suite-pro-landscape.png suite-pro-screenshots/landscape.png || true
