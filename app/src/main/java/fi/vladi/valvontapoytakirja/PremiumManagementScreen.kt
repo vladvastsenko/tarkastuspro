@@ -46,9 +46,8 @@ private fun labels(language: String): List<String> = when(language) {
     else -> listOf("Subscribe", "Restore subscription", "Payment unavailable", "Checking…")
 }
 @Composable
-internal fun PremiumManagementScreen(controller: PremiumController, onBack: () -> Unit, onSignIn: () -> Unit, registrationCheckout: Boolean = false, trial: PremiumTrial? = null, onGuestPurchase: () -> Unit = {},
-    onGuestTrial: ((Long) -> Unit)? = null, accountTrial: AccountTrialController? = null,
-    mayConnectTrial: Boolean = false, localTrial: PremiumTrial? = null, online: Boolean = true) {
+internal fun PremiumManagementScreen(controller: PremiumController, onBack: () -> Unit,
+    trial: PremiumTrial? = null, online: Boolean = true) {
     val context = LocalContext.current
     val lang = AppLanguage.selected(context)
     val l = labels(lang)
@@ -57,11 +56,10 @@ internal fun PremiumManagementScreen(controller: PremiumController, onBack: () -
         Text("Tarkastus Pro Premium", style = MaterialTheme.typography.headlineMedium)
         Text(when {
             controller.active || controller.offlinePaid -> "Premium"
-            accountTrial?.active == true -> stringResource(R.string.full_trial_active_days, accountTrial.daysRemaining)
             else -> subscriptionLabel(lang, SubscriptionState.FREE)
         })
-        if (accountTrial?.active != true || controller.active) Text(subscriptionLabel(lang, controller.subscriptionState))
-        Text(premiumTerms(lang).first)
+        Text(subscriptionLabel(lang, controller.subscriptionState))
+        Text(premiumTerms(lang))
         Text(stringResource(R.string.work_offline_benefit))
         controller.offer?.pricingPhases?.pricingPhaseList?.lastOrNull()?.formattedPrice?.let { Text(it) }
         if (trial != null) {
@@ -69,11 +67,7 @@ internal fun PremiumManagementScreen(controller: PremiumController, onBack: () -
             when {
                 trial.status.active -> {
                     Text(stringResource(R.string.full_trial_active_days, trial.status.daysRemaining))
-                    if (onGuestTrial != null) OutlinedButton(
-                        onClick = { trial.remainingNow().takeIf { it > 0L }?.let(onGuestTrial) },
-                        enabled = mayConnectTrial,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(stringResource(R.string.full_trial_connect)) }
+
                 }
                 trial.status.started -> Text(stringResource(R.string.trial_expired))
                 else -> {
@@ -83,30 +77,6 @@ internal fun PremiumManagementScreen(controller: PremiumController, onBack: () -
                     if (startFailed) Text(stringResource(R.string.trial_start_failed), color = MaterialTheme.colorScheme.error)
                 }
             }
-            if (BuildConfig.PREMIUM_CHECKOUT_ENABLED) {
-                OutlinedButton(onClick = onGuestPurchase, enabled = online, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.trial_buy))
-                }
-            }
-        }
-        if (BuildConfig.PREMIUM_TRIAL_SERVER_ENABLED && accountTrial?.uid != null &&
-            !controller.active && !controller.offlinePaid) {
-            when {
-                accountTrial.active -> Text(stringResource(R.string.full_trial_description))
-                accountTrial.started -> Text(stringResource(R.string.trial_expired))
-                localTrial?.status?.started != true || localTrial.status.active -> {
-                    Text(stringResource(R.string.full_trial_description))
-                    OutlinedButton(
-                        onClick = {
-                            val remaining = if (localTrial?.status?.started == true) localTrial.remainingNow() else TRIAL_DURATION_MS
-                            if (remaining > 0L) accountTrial.refresh(startForMs = remaining)
-                        },
-                        enabled = mayConnectTrial && !accountTrial.busy,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(stringResource(R.string.trial_start)) }
-                }
-            }
-            if (accountTrial.error) Text(stringResource(R.string.full_trial_connect_error), color = MaterialTheme.colorScheme.error)
         }
         if (BuildConfig.DEBUG && BuildConfig.OFFLINE_PREVIEW) {
             Text("TEST · Free / Premium")
@@ -119,21 +89,14 @@ internal fun PremiumManagementScreen(controller: PremiumController, onBack: () -
             Text("DEVELOPER · TEST")
             OutlinedButton(onClick = { controller.setDeveloperFree(true) }, modifier = Modifier.fillMaxWidth()) { Text("Free" + if (!controller.active) " ✓" else "") }
             OutlinedButton(onClick = { controller.setDeveloperFree(false) }, modifier = Modifier.fillMaxWidth()) { Text("Premium" + if (controller.active) " ✓" else "") }
-        } else if (controller.uid == null && !BuildConfig.OFFLINE_PREVIEW) {
-            Button(onClick = onSignIn, enabled = online) { Text(stringResource(R.string.guest_sign_in)) }
         } else {
             Button(onClick = { (context as? android.app.Activity)?.let(controller::buy) },
-                enabled = online && BuildConfig.PREMIUM_CHECKOUT_ENABLED && controller.ready && controller.offer != null && !controller.active && !controller.busy) { Text(l[0]) }
+                enabled = online && BuildConfig.PREMIUM_CHECKOUT_ENABLED && controller.ready && controller.offer != null && !controller.active && controller.subscriptionState != SubscriptionState.PENDING && !controller.busy) { Text(l[0]) }
             OutlinedButton(onClick = controller::refresh, enabled = online && controller.ready && !controller.busy) { Text(l[1]) }
         }
         if (controller.busy) Text(l[3])
         if (controller.error) Text(l[2], color = MaterialTheme.colorScheme.error)
         if (!BuildConfig.PREMIUM_CHECKOUT_ENABLED || !controller.ready) Text(l[2])
-        if (registrationCheckout && !controller.active) {
-            Button(onClick = onBack, enabled = !controller.busy, modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
-                Text(stringResource(R.string.guest_continue))
-            }
-        } else OutlinedButton(onClick = onBack) { Text(stringResource(R.string.back)) }
+        OutlinedButton(onClick = onBack) { Text(stringResource(R.string.back)) }
     }
 }

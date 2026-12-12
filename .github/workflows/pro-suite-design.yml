@@ -31,6 +31,10 @@ jobs:
           fi
       - name: Compile preview and run all JVM tests
         run: gradle :app:compileDebugKotlin :tarkastus:compileDebugKotlin :app:testDebugUnitTest --no-daemon -PofflinePreview=true -PpremiumCheckout=false -PproductionAds=false
+      - name: Verify configured Play checkout compiles without Firebase
+        run: |
+          key="$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null | openssl pkey -pubout -outform DER | base64 -w0)"
+          gradle :app:compileReleaseKotlin --no-daemon -PofflinePreview=false -PpremiumCheckout=true -PproPlayLicenseKey="$key" -PproductionAds=false
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -44,6 +48,7 @@ jobs:
           target: google_apis
           script: |
             gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=true -PpremiumCheckout=false -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.OfflineWorkFlowAndroidTest,fi.vladi.valvontapoytakirja.PremiumTrialFlowTest,fi.vladi.valvontapoytakirja.SharedPdfDriveAndroidTest,fi.vladi.valvontapoytakirja.ProPersonalToolsAndroidTest,fi.vladi.valvontapoytakirja.GuideReminderFlowTest,fi.vladi.valvontapoytakirja.ProSuiteDesignAndroidTest,fi.vladi.valvontapoytakirja.ProSuiteCardScaleAndroidTest,fi.vladi.valvontapoytakirja.Android16PlanUiTest,fi.vladi.valvontapoytakirja.FireReportAndroidTest
+            gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=false -PpremiumCheckout=false -PproDeveloperTest=true -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.ProPrivatePlayAndroidTest
             mkdir -p suite-pro-screenshots
             for screen in home settings editor shared-drive; do adb pull "/data/local/tmp/suite-pro-$screen.png" "suite-pro-screenshots/$screen.png" || exit 1; done
             adb pull /data/local/tmp/suite-pro-landscape.png suite-pro-screenshots/landscape.png || true

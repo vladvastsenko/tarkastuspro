@@ -4,7 +4,7 @@
     <string name="trial_description">Brez računa, plačila ali samodejnega podaljšanja. Za sinhronizacijo z Google Drive potrebujete plačljivo naročnino in račun.</string>
     <string name="trial_active_days">Preizkus brez oglasov je aktiven (%1$d d)</string>
     <string name="trial_expired">Sedemdnevni preizkus brez oglasov se je končal. Nič vam nismo zaračunali.</string>
-    <string name="trial_end_explanation">Kupite Premium in se registrirajte ali nadaljujte brezplačno z oglasi. Lokalni podatki ostanejo v napravi.</string>
+    <string name="trial_end_explanation">Kupite Premium in se registrirajte ali nadaljujte brezplačno z oglasi.</string>
     <string name="trial_buy">Kupi Premium</string>
     <string name="trial_continue_free">Nadaljujte brezplačno z oglasi</string>
     <string name="trial_start_failed">Preizkusa ni bilo mogoče začeti.</string>

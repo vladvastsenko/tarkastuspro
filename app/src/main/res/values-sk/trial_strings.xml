@@ -4,7 +4,7 @@
     <string name="trial_description">Bez účtu, platby a automatického obnovenia. Synchronizácia s Diskom Google vyžaduje platené predplatné a účet.</string>
     <string name="trial_active_days">Skúšobné obdobie bez reklám je aktívne (%1$d d)</string>
     <string name="trial_expired">Sedemdňové skúšobné obdobie bez reklám sa skončilo. Nebol vám účtovaný žiadny poplatok.</string>
-    <string name="trial_end_explanation">Kúpte si Premium a zaregistrujte sa alebo pokračujte bezplatne s reklamami. Miestne údaje zostanú v zariadení.</string>
+    <string name="trial_end_explanation">Kúpte si Premium a zaregistrujte sa alebo pokračujte bezplatne s reklamami.</string>
     <string name="trial_buy">Kúpiť Premium</string>
     <string name="trial_continue_free">Pokračovať bezplatne s reklamami</string>
     <string name="trial_start_failed">Skúšobné obdobie sa nepodarilo spustiť.</string>

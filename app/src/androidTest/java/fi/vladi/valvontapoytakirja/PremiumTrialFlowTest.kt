@@ -39,7 +39,7 @@ class PremiumTrialFlowTest {
                 compose.onNodeWithText("Personal backups · Premium").performScrollTo().performClick()
                 compose.onNodeWithText("Save ZIP").assertDoesNotExist()
                 compose.onNodeWithText("Restore ZIP").assertDoesNotExist()
-                compose.onNodeWithText("Try all Premium features for 7 days", substring = true).assertExists()
+                compose.onNodeWithText("Try offline work and local Premium tools for 7 days", substring = true).assertExists()
                 compose.onNodeWithText("Start 7 free days").performScrollTo().performClick()
                 compose.onNodeWithText("Premium trial: 7 days left").assertExists()
                 assertTrue(prefs.contains("started"))

@@ -31,7 +31,6 @@ import fi.vladi.valvontapoytakirja.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import fi.vladi.valvontapoytakirja.PremiumAccess
-import com.google.firebase.auth.FirebaseAuth
 import fi.vladi.valvontapoytakirja.personalBackupTitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -62,39 +61,29 @@ private fun foldersOverlap(first: String?, second: String?): Boolean {
 @Composable
 fun CloudBackupScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val uid = FirebaseAuth.getInstance().currentUser?.uid
-    if (uid == null) {
-        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Google Drive")
-            Text(stringResource(R.string.guest_sign_in))
-            Button(onClick = onBack) { Text(stringResource(R.string.back)) }
-        }
-        return
-    }
-    fun stillHasDriveAccess() = FirebaseAuth.getInstance().currentUser?.uid == uid &&
-        runCatching { PremiumAccess.requireCloud() }.isSuccess
-    val preferences = remember(uid) { context.getSharedPreferences("${BACKUP_PREFS}_$uid", Context.MODE_PRIVATE) }
-    var folderUri by remember(uid) { mutableStateOf(preferences.getString(DRIVE_TREE_URI, null)) }
-    var privateBackupUri by remember(uid) { mutableStateOf(preferences.getString(PRIVATE_BACKUP_TREE_URI, null)) }
-    var backups by remember(uid) { mutableStateOf<List<CloudBackupManager.BackupFile>>(emptyList()) }
-    var selectedBackupUri by remember(uid) { mutableStateOf<String?>(null) }
+    fun stillHasDriveAccess() = runCatching { PremiumAccess.requireCloud() }.isSuccess
+    val preferences = remember(context) { context.getSharedPreferences("${BACKUP_PREFS}_device_v2", Context.MODE_PRIVATE) }
+    var folderUri by remember { mutableStateOf(preferences.getString(DRIVE_TREE_URI, null)) }
+    var privateBackupUri by remember { mutableStateOf(preferences.getString(PRIVATE_BACKUP_TREE_URI, null)) }
+    var backups by remember { mutableStateOf<List<CloudBackupManager.BackupFile>>(emptyList()) }
+    var selectedBackupUri by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf(context.getString(R.string.cloud_no_backups)) }
     var restoreCompleted by remember { mutableStateOf(false) }
     var showRestoreConfirmation by remember { mutableStateOf(false) }
-    var syncStatus by remember(uid, folderUri) { mutableStateOf("") }
+    var syncStatus by remember(folderUri) { mutableStateOf("") }
     var sharedName by remember(folderUri) { mutableStateOf<String?>(null) }
     var privateName by remember(privateBackupUri) { mutableStateOf<String?>(null) }
-    LaunchedEffect(uid, folderUri) {
+    LaunchedEffect(folderUri) {
         sharedName = withContext(Dispatchers.IO) { folderUri?.let { runCatching { androidx.documentfile.provider.DocumentFile.fromTreeUri(context, Uri.parse(it))?.name }.getOrNull() } }
     }
-    LaunchedEffect(uid, privateBackupUri) {
+    LaunchedEffect(privateBackupUri) {
         privateName = withContext(Dispatchers.IO) { privateBackupUri?.let { runCatching { androidx.documentfile.provider.DocumentFile.fromTreeUri(context, Uri.parse(it))?.name }.getOrNull() } }
     }
     val scope = rememberCoroutineScope()
     androidx.activity.compose.BackHandler { if (!busy) onBack() }
 
-    LaunchedEffect(uid, privateBackupUri, folderUri) {
+    LaunchedEffect(privateBackupUri, folderUri) {
         val savedUri = privateBackupUri
         if (!savedUri.isNullOrBlank() && !foldersOverlap(savedUri, folderUri)) {
             runCatching { withContext(Dispatchers.IO) { CloudBackupManager.listBackups(context, Uri.parse(savedUri)) } }
@@ -273,7 +262,7 @@ fun CloudBackupScreen(onBack: () -> Unit) {
     }
 
     if (showPdfBrowser && selectedTree != null) {
-        SharedPdfBrowser(selectedTree, uid, privateBackupTree, onDismiss = { showPdfBrowser = false })
+        SharedPdfBrowser(selectedTree, privateBackupTree, onDismiss = { showPdfBrowser = false })
     }
 
 

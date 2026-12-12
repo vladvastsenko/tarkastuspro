@@ -123,21 +123,21 @@ private val suiteLabels = mapOf(
 )
 
 @Composable
-internal fun SharedPdfBrowser(tree: Uri, uid: String, privateTree: Uri?, onDismiss: () -> Unit) {
+internal fun SharedPdfBrowser(tree: Uri, privateTree: Uri?, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val language = AppLanguage.selected(context).substringBefore('-')
     val labels = browserLabels(language)
     val wording = sharedPdfWording(language)
-    val access = remember(context, tree, uid) { SuitePdfAccess(context, tree, uid) }
+    val access = remember(context, tree) { SuitePdfAccess(context, tree) }
     val scope = rememberCoroutineScope()
-    var trail by remember(tree, uid) { mutableStateOf<List<SharedPdfEntry>>(emptyList()) }
-    var entries by remember(tree, uid) { mutableStateOf<List<SharedPdfEntry>>(emptyList()) }
-    var selected by remember(tree, uid) { mutableStateOf<SharedPdfEntry?>(null) }
-    var loading by remember(tree, uid) { mutableStateOf(true) }
-    var busy by remember(tree, uid) { mutableStateOf(false) }
-    var failed by remember(tree, uid) { mutableStateOf(false) }
-    var status by remember(tree, uid) { mutableStateOf<String?>(null) }
-    var refresh by remember(tree, uid) { mutableStateOf(0) }
+    var trail by remember(tree) { mutableStateOf<List<SharedPdfEntry>>(emptyList()) }
+    var entries by remember(tree) { mutableStateOf<List<SharedPdfEntry>>(emptyList()) }
+    var selected by remember(tree) { mutableStateOf<SharedPdfEntry?>(null) }
+    var loading by remember(tree) { mutableStateOf(true) }
+    var busy by remember(tree) { mutableStateOf(false) }
+    var failed by remember(tree) { mutableStateOf(false) }
+    var status by remember(tree) { mutableStateOf<String?>(null) }
+    var refresh by remember(tree) { mutableStateOf(0) }
 
     fun runOperation(operation: suspend () -> String) {
         if (busy) return
@@ -176,7 +176,7 @@ internal fun SharedPdfBrowser(tree: Uri, uid: String, privateTree: Uri?, onDismi
         } catch (_: Exception) { failed = true }
     }
 
-    LaunchedEffect(tree, uid, trail, refresh) {
+    LaunchedEffect(tree, trail, refresh) {
         loading = true
         failed = false
         entries = emptyList()

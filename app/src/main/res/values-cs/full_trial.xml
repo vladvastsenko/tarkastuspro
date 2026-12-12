@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="full_trial_description">Vyzkoušejte všechny funkce Premium na 7 dní bez reklam, platby nebo automatického účtování. Pracujte offline bez účtu. Chcete-li vyzkoušet synchronizaci s Diskem Google a spolupráci online, přihlaste se ověřeným účtem.</string>
+    <string name="full_trial_description">Vyzkoušejte práci offline a místní funkce Premium na 7 dní bez reklam, plateb a automatických poplatků. Google Drive není součástí zkušební doby.</string>
     <string name="full_trial_connect">Připojit Disk Google přes Google</string>
     <string name="full_trial_connect_error">Zkušební účet se nepodařilo ověřit. Zkontrolujte připojení nebo se přihlaste ke stávajícímu účtu.</string>
     <string name="full_trial_finished">Nic vám nebylo účtováno. Můžete si koupit Premium nebo pokračovat zdarma s reklamami. Místní zprávy zůstanou uložené.</string>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="full_trial_description">Isprobajte sve značajke Premiuma 7 dana bez oglasa, plaćanja ili automatske naplate. Radite bez mreže i bez računa. Prijavite se potvrđenim računom da biste isprobali sinkronizaciju s Google diskom i online suradnju.</string>
+    <string name="full_trial_description">Isprobajte rad bez interneta i lokalne funkcije Premium 7 dana bez oglasa, plaćanja i automatske naplate. Google Drive nije uključen.</string>
     <string name="full_trial_connect">Povežite Google disk putem Googlea</string>
     <string name="full_trial_connect_error">Probni račun nije se mogao potvrditi. Provjerite vezu ili se prijavite na svoj postojeći račun.</string>
     <string name="full_trial_finished">Nije vam ništa naplaćeno. Kupite Premium ili nastavite besplatno uz oglase. Lokalni izvještaji ostaju spremljeni.</string>
