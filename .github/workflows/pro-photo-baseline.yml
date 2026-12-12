@@ -10,8 +10,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
-      - run: test "$(git rev-parse HEAD^)" = "66ca8c8e5c04d532e98ad16da5fc19d96cb39f86"
+          fetch-depth: 3
+      - run: test "$(git rev-parse HEAD^^)" = "66ca8c8e5c04d532e98ad16da5fc19d96cb39f86"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
