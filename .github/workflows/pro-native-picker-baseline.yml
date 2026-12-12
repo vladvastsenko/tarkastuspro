@@ -10,10 +10,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 5
       - run: |
-          test "$(git rev-parse HEAD^^)" = "294cefe85c2fa146234291b0b7883f576c89099a"
-          test -z "$(git diff --name-only HEAD^^ HEAD -- app/src/main)"
+          test "$(git rev-parse HEAD^^^^)" = "294cefe85c2fa146234291b0b7883f576c89099a"
+          test -z "$(git diff --name-only HEAD^^^^ HEAD -- app/src/main app/build.gradle.kts)"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -33,7 +33,7 @@ jobs:
           arch: x86_64
           target: google_apis
           script: |
-            gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=false -PpremiumCheckout=false -PproDeveloperTest=true -PproductionAds=false '-Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.ProPhotoResultAndroidTest#blankReportLaunchesTheRealAndroidPickerAndReturnsOnCancel'
+            gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=false -PpremiumCheckout=false -PproDeveloperTest=true -PproductionAds=false '-Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.ProProductionPhotoLaunchAndroidTest'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
