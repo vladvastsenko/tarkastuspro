@@ -6,13 +6,12 @@ import android.net.NetworkCapabilities
 internal fun permitsCloudLease(preview: Boolean, verified: VerifiedSubscription?, uid: String?, wallNow: Long, elapsedNow: Long, deadline: Long): Boolean =
     !preview && elapsedNow < deadline && verified?.permitsPremium(uid, wallNow) == true
 
-// Temporary authenticated test access; never enabled in release or checkout builds.
-internal fun permitsDeveloperTest(debug: Boolean, preview: Boolean, checkout: Boolean, verified: Boolean, email: String?): Boolean =
-    debug && !preview && !checkout && verified && email.equals("vlad.vastsenko@gmail.com", ignoreCase = true)
+internal fun permitsDeveloperTest(debug: Boolean, preview: Boolean, checkout: Boolean, privateBuild: Boolean): Boolean =
+    debug && !preview && !checkout && privateBuild
 
 internal fun isDeveloperTestAccount(): Boolean =
-    BuildConfig.DEBUG && BuildConfig.PRO_DEVELOPER_TEST &&
-        !BuildConfig.OFFLINE_PREVIEW && !BuildConfig.PREMIUM_CHECKOUT_ENABLED
+    permitsDeveloperTest(BuildConfig.DEBUG, BuildConfig.OFFLINE_PREVIEW, BuildConfig.PREMIUM_CHECKOUT_ENABLED,
+        BuildConfig.PRO_DEVELOPER_TEST)
 
 internal fun proValidatedInternet(context: Context): Boolean = runCatching {
     val manager = context.getSystemService(ConnectivityManager::class.java)

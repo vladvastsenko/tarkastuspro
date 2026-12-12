@@ -20,7 +20,7 @@ require(!checkout || runCatching {
         X509EncodedKeySpec(Base64.getDecoder().decode(license))) as RSAPublicKey
     key.modulus.bitLength() >= 2048
 }.getOrDefault(false)) { "Set proPlayLicenseKey to the app-specific public RSA key from Play Console." }
-val productionAds = !preview && providers.gradleProperty("productionAds").orNull == "true"
+val productionAds = !preview && !developerTest && providers.gradleProperty("productionAds").orNull == "true"
 
 val cloudKeystorePath = System.getenv("CLOUD_KEYSTORE_PATH")
 val cloudKeystorePassword = System.getenv("CLOUD_KEYSTORE_PASSWORD")
