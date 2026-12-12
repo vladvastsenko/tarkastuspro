@@ -133,8 +133,12 @@ internal fun ValvontaApp(
     var inspectors by remember { mutableStateOf(repository.listInspectors()) }
     var sites by remember { mutableStateOf(repository.listSites()) }
     var showSettings by remember { mutableStateOf(initialShowSettings) }
-    var currentReport by remember { mutableStateOf<InspectionReport?>(null) }
-    var pendingCameraFile by remember { mutableStateOf<File?>(null) }
+    // Keep only identifiers in Android saved state. The report itself and its images stay on disk.
+    var activeReportId by rememberSaveable { mutableStateOf<String?>(null) }
+    var currentReport by remember { mutableStateOf(reports.firstOrNull { it.id == activeReportId }) }
+    var pendingCameraPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingCameraReportId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingGalleryReportId by rememberSaveable { mutableStateOf<String?>(null) }
     val coroutineScope = rememberCoroutineScope()
     var pendingSaveJob by remember { mutableStateOf<Job?>(null) }
     var pdfBusy by remember { mutableStateOf(false) }
@@ -177,6 +181,7 @@ internal fun ValvontaApp(
         if (!previouslyAccepted && !work.tryBegin()) return
         approvedDraft = true
         val isNewReport = currentReport == null
+        activeReportId = report.id
         currentReport = report
         if (isNewReport) reports = listOf(report) + reports.filterNot { it.id == report.id }
         val previousSave = pendingSaveJob
@@ -198,33 +203,42 @@ internal fun ValvontaApp(
         }
     }
 
+    fun showPhotoError() {
+        android.widget.Toast.makeText(context, customLabels(AppLanguage.selected(context))[24], android.widget.Toast.LENGTH_LONG).show()
+    }
+
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
-        val file = pendingCameraFile
+        val file = pendingCameraPath?.let(::File)
+        val reportId = pendingCameraReportId
+        pendingCameraPath = null
+        pendingCameraReportId = null
         val report = currentReport
-        if (success && file != null && report != null && file.exists() && file.length() > 0) {
+        if (success && file != null && report != null && report.id == reportId && file.length() > 0) {
             saveReport(report.copy(photos = report.photos + ReportPhoto(filePath = file.absolutePath)), previouslyAccepted = true)
-        } else if (file != null) {
-            file.delete()
+        } else {
+            file?.delete()
+            if (success && report?.id == reportId) showPhotoError()
         }
-        pendingCameraFile = null
     }
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(12)
     ) { uris ->
-        val report = currentReport ?: return@rememberLauncherForActivityResult
-        if (uris.isNotEmpty()) {
+        val reportId = pendingGalleryReportId
+        pendingGalleryReportId = null
+        if (reportId != null && currentReport?.id == reportId && uris.isNotEmpty()) {
             pendingGalleryJob = coroutineScope.launch {
                 val imported = withContext(Dispatchers.IO) {
                     uris.mapNotNull { uri ->
-                        repository.importPhoto(report.id, uri)?.let { ReportPhoto(filePath = it.absolutePath) }
+                        repository.importPhoto(reportId, uri)?.let { ReportPhoto(filePath = it.absolutePath) }
                     }
                 }
                 val latest = currentReport
-                if (imported.isNotEmpty() && latest != null && latest.id == report.id) {
-                    saveReport(latest.copy(photos = latest.photos + imported), previouslyAccepted = true)
+                if (latest?.id == reportId) {
+                    if (imported.isNotEmpty()) saveReport(latest.copy(photos = latest.photos + imported), previouslyAccepted = true)
+                    if (imported.size != uris.size) showPhotoError()
                 }
             }
         }
@@ -281,6 +295,7 @@ internal fun ValvontaApp(
                     repository.listReports()
                 }
                 approvedDraft = false
+                activeReportId = null
                 currentReport = null
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
@@ -361,7 +376,7 @@ internal fun ValvontaApp(
                 )
                 saveReport(applySettingsSnapshot(newReport))
             },
-            onOpen = { approvedDraft = false; currentReport = it },
+            onOpen = { approvedDraft = false; activeReportId = it.id; currentReport = it },
             onDelete = { report ->
                 if (work.tryBegin()) {
                     repository.deleteReport(report.id)
@@ -381,14 +396,45 @@ internal fun ValvontaApp(
             pdfBusy = pdfBusy,
             onBack = { if (!pdfBusy) closeReport() },
             onCamera = {
-                if (work.tryBegin()) {
-                    val file = repository.createCameraPhotoFile(active.id)
-                    pendingCameraFile = file
-                    cameraLauncher.launch(repository.cameraUri(file))
+                if (work.tryBegin() && pendingCameraReportId == null && pendingGalleryReportId == null) {
+                    pendingCameraReportId = active.id
+                    coroutineScope.launch {
+                        // A just-created or edited report must be restorable before leaving the activity.
+                        pendingSaveJob?.join()
+                        if (currentReport?.id != active.id) {
+                            pendingCameraReportId = null
+                            return@launch
+                        }
+                        runCatching {
+                            val file = repository.createCameraPhotoFile(active.id)
+                            pendingCameraPath = file.absolutePath
+                            cameraLauncher.launch(repository.cameraUri(file))
+                        }.onFailure {
+                            pendingCameraPath?.let { File(it).delete() }
+                            pendingCameraPath = null
+                            pendingCameraReportId = null
+                            showPhotoError()
+                        }
+                    }
                 }
             },
             onGallery = {
-                if (work.tryBegin()) galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                if (work.tryBegin() && pendingCameraReportId == null && pendingGalleryReportId == null) {
+                    pendingGalleryReportId = active.id
+                    coroutineScope.launch {
+                        pendingSaveJob?.join()
+                        if (currentReport?.id != active.id) {
+                            pendingGalleryReportId = null
+                            return@launch
+                        }
+                        runCatching {
+                            galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        }.onFailure {
+                            pendingGalleryReportId = null
+                            showPhotoError()
+                        }
+                    }
+                }
             },
             onSaveTemplate = { name ->
                 if (work.tryBegin()) {
