@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.MediaStore
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -28,6 +29,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.content.FileProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
+import androidx.test.platform.app.InstrumentationRegistry
 import fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess
 import fi.vladi.tarkastuspoytakirja.ReportWorkAccess
 import fi.vladi.valvontapoytakirja.data.ReportRepository
@@ -47,12 +50,17 @@ class ProPhotoResultAndroidTest {
     private class ExternalResult(private val context: Context) : ActivityResultRegistryOwner {
         var request: Int? = null
         var opened: Intent? = null
+        var failNextLaunchWith: RuntimeException? = null
 
         override val activityResultRegistry = object : ActivityResultRegistry() {
             override fun <I, O> onLaunch(
                 requestCode: Int, contract: ActivityResultContract<I, O>, input: I,
                 options: ActivityOptionsCompat?
             ) {
+                failNextLaunchWith?.let { failure ->
+                    failNextLaunchWith = null
+                    throw failure
+                }
                 request = requestCode
                 opened = contract.createIntent(context, input)
             }
@@ -69,6 +77,8 @@ class ProPhotoResultAndroidTest {
             val launch = checkNotNull(opened)
             assertEquals(MediaStore.ACTION_IMAGE_CAPTURE, launch.action)
             val output = checkNotNull(launch.getParcelableExtra<Uri>(MediaStore.EXTRA_OUTPUT))
+            assertEquals(output, launch.clipData?.getItemAt(0)?.uri)
+            assertTrue(launch.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0)
             image(context, output)
         }
     }
@@ -189,6 +199,79 @@ class ProPhotoResultAndroidTest {
         } finally {
             source.delete()
             staged.forEach { store.image(it).delete() }
+        }
+    }
+
+    @Test fun freshBlankWaterproofReportFallsBackToDocumentsAndKeepsTheResult() {
+        val context = compose.activity
+        val registry = ExternalResult(context)
+        val repository = ReportRepository(context)
+        val originalIds = repository.listReports().map { it.id }.toSet()
+        val pickedImage = File.createTempFile("pro-fallback-", ".jpg", context.cacheDir)
+        try {
+            val pickedUri = uri(context, pickedImage).also { image(context, it) }
+            registry.failNextLaunchWith = IllegalArgumentException("Platform maximum is below the request")
+            compose.setContent {
+                CompositionLocalProvider(LocalActivityResultRegistryOwner provides registry) {
+                    MaterialTheme { ValvontaApp(createImmediately = true) }
+                }
+            }
+            val galleryLabel = context.getString(R.string.ui_gallery)
+            compose.waitUntil(20_000) { compose.onAllNodesWithText(galleryLabel).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText(galleryLabel).performScrollTo().assertIsEnabled().performClick()
+            compose.runOnIdle {
+                val opened = checkNotNull(registry.opened)
+                assertEquals(Intent.ACTION_OPEN_DOCUMENT, opened.action)
+                assertTrue(opened.getStringArrayExtra(Intent.EXTRA_MIME_TYPES).orEmpty().contains("image/*") ||
+                    opened.type == "image/*")
+                registry.finish(picked(context, listOf(pickedUri)))
+            }
+            compose.waitUntil(20_000) { repository.listReports().any { it.id !in originalIds && it.photos.size == 1 } }
+            val fresh = repository.listReports().single { it.id !in originalIds }
+            assertTrue(fresh.siteAddress.isBlank())
+            assertTrue(File(fresh.photos.single().filePath).length() > 0L)
+        } finally {
+            pickedImage.delete()
+            repository.listReports().filterNot { it.id in originalIds }.forEach { repository.deleteReport(it.id) }
+        }
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = 33)
+    fun blankReportLaunchesTheRealAndroidPickerAndReturnsOnCancel() {
+        val context = compose.activity
+        val repository = ReportRepository(context)
+        val originalIds = repository.listReports().map { it.id }.toSet()
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        fun backFromPicker() {
+            automation.executeShellCommand("input keyevent KEYCODE_BACK").close()
+        }
+        try {
+            compose.setContent { MaterialTheme { ValvontaApp(createImmediately = true) } }
+            val galleryLabel = context.getString(R.string.ui_gallery)
+            compose.waitUntil(20_000) { compose.onAllNodesWithText(galleryLabel).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText(galleryLabel).performScrollTo().assertIsEnabled().performClick()
+            val deadline = SystemClock.elapsedRealtime() + 15_000
+            var pickerPackage: String? = null
+            val visited = mutableSetOf<String>()
+            while (pickerPackage == null && SystemClock.elapsedRealtime() < deadline) {
+                val active = automation.rootInActiveWindow?.packageName?.toString()
+                if (active != null) {
+                    visited += active
+                    if (active.contains("providers.media") || active.contains("photopicker") ||
+                        active.endsWith(".documentsui") || active.endsWith(".photos")) pickerPackage = active
+                }
+                if (pickerPackage == null) SystemClock.sleep(150)
+            }
+            assertNotNull("No system gallery or documents window appeared: $visited", pickerPackage)
+            backFromPicker()
+            compose.onNodeWithText(galleryLabel).assertExists()
+            val blank = repository.listReports().single { it.id !in originalIds }
+            assertTrue(blank.siteAddress.isBlank() && blank.photos.isEmpty())
+        } finally {
+            if (automation.rootInActiveWindow?.packageName?.toString()?.let { it != context.packageName } == true)
+                backFromPicker()
+            repository.listReports().filterNot { it.id in originalIds }.forEach { repository.deleteReport(it.id) }
         }
     }
 
