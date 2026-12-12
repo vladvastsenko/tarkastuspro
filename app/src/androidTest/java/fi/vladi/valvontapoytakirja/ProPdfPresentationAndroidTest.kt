@@ -29,16 +29,16 @@ class ProPdfPresentationAndroidTest {
             try {
                 assertEquals("${expectedTitle}_${detail}.pdf", exported.name)
                 val pdf = text(exported)
-                assertTrue(pdf, expectedTitle in pdf)
-                assertTrue(pdf, detail in pdf)
-                assertTrue(pdf, project in pdf)
+                assertTrue(pdf, containsPdfText(pdf, expectedTitle))
+                assertTrue(pdf, containsPdfText(pdf, detail))
+                assertTrue(pdf, containsPdfText(pdf, project))
                 assertNoCountry(pdf, language)
             } finally { exported.delete(); exported.parentFile?.delete() }
 
             val preview = ReportPdfGenerator.generate(context, report, AppSettings(), preview = true)
             try {
                 val pdf = text(preview)
-                assertTrue(pdf, expectedTitle in pdf)
+                assertTrue(pdf, containsPdfText(pdf, expectedTitle))
                 assertNoCountry(pdf, language)
             } finally { preview.delete() }
         }
@@ -76,9 +76,13 @@ class ProPdfPresentationAndroidTest {
     }
 
     private fun assertNoCountry(pdf: String, language: String) {
-        assertFalse(pdf, countryWords(language)[0] in pdf)
-        assertFalse(pdf, "${countryName("FI", language)} (FI)" in pdf)
+        assertFalse(pdf, containsPdfText(pdf, countryWords(language)[0]))
+        assertFalse(pdf, containsPdfText(pdf, "${countryName("FI", language)} (FI)"))
     }
+
+    // PDFium may merge adjacent words or split them into individual text objects.
+    private fun containsPdfText(pdf: String, expected: String): Boolean =
+        expected.filterNot { it.isWhitespace() } in pdf.filterNot { it.isWhitespace() }
 
     private fun text(file: File): String =
         PdfRenderer(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)).use { renderer ->
