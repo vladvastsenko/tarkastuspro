@@ -131,7 +131,7 @@ internal fun CustomPhotos(images: List<String>, store: CustomStore, onImages: (L
     var importing by remember { mutableStateOf(false) }
     var editingPhoto by remember { mutableStateOf<String?>(null) }
     val latestReplace by rememberUpdatedState(onReplace)
-    val consumeGalleryResult: (List<android.net.Uri>) -> Unit = { uris ->
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
         if (uris.isNotEmpty() && !importing) {
             importing = true
             onImport(true)
@@ -146,9 +146,7 @@ internal fun CustomPhotos(images: List<String>, store: CustomStore, onImages: (L
             }
         }
     }
-    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents(), consumeGalleryResult)
-    val documents = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments(), consumeGalleryResult)
-    val camera = rememberLauncherForActivityResult(ReportPhotoCamera()) { ok ->
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val file = pending?.let { File(it) }
         importing = true
         onImport(true)
@@ -169,10 +167,7 @@ internal fun CustomPhotos(images: List<String>, store: CustomStore, onImages: (L
     }
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         OutlinedButton(enabled = work.allowed && !importing, onClick = {
-            if (work.tryBegin() && !launchReportPhotoPicker(
-                primary = { gallery.launch("image/*") },
-                documents = { documents.launch(arrayOf("image/*")) },
-            )) onError()
+            if (work.tryBegin()) runCatching { gallery.launch("image/*") }.onFailure { onError() }
         },modifier=Modifier.weight(1f)) { Text(androidx.compose.ui.res.stringResource(R.string.ui_gallery)) }
         OutlinedButton(enabled = work.allowed && !importing, modifier=Modifier.weight(1f), onClick = {
             if (!work.tryBegin()) return@OutlinedButton
@@ -180,10 +175,7 @@ internal fun CustomPhotos(images: List<String>, store: CustomStore, onImages: (L
                 val file = File.createTempFile("custom_camera_",".jpg",context.cacheDir)
                 pending = file.path
                 camera.launch(FileProvider.getUriForFile(context,context.packageName+".fileprovider",file))
-            }.onFailure {
-                logPhotoLaunchFailure("report-camera", it)
-                pending?.let { File(it).delete() }; pending = null; onError()
-            }
+            }.onFailure { pending?.let { File(it).delete() }; pending = null; onError() }
         }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_camera)) }
     }
     if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
