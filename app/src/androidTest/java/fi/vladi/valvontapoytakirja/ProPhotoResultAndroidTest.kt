@@ -147,7 +147,7 @@ class ProPhotoResultAndroidTest {
         val restore = StateRestorationTester(compose)
         val store = CustomStore(context.applicationContext)
         val source = File.createTempFile("pro-document-", ".jpg", context.cacheDir)
-        val staged = mutableSetOf<String>()
+        val staged = java.util.concurrent.CopyOnWriteArraySet<String>()
         val allowed = mutableStateOf(true)
         try {
             val sourceUri = uri(context, source).also { image(context, it) }
@@ -178,9 +178,14 @@ class ProPhotoResultAndroidTest {
             compose.runOnIdle { registry.capture() }
             restore.emulateSavedInstanceStateRestore()
             compose.runOnIdle { allowed.value = false; registry.finish() }
-            compose.waitUntil(20_000) { cards.fetchSemanticsNodes().size == 2 }
+            // The second card may be below the viewport after restore; verify the committed result.
+            try {
+                compose.waitUntil(20_000) { staged.size == 2 }
+            } catch (failure: androidx.compose.ui.test.ComposeTimeoutException) {
+                throw AssertionError("Camera callback did not commit: names=$staged, visible cards=${cards.fetchSemanticsNodes().size}", failure)
+            }
             compose.onNodeWithText(context.getString(R.string.ui_gallery)).assertIsNotEnabled()
-            assertTrue(staged.size == 2 && staged.all { store.image(it).length() > 0 })
+            assertTrue(staged.all { store.image(it).length() > 0 })
         } finally {
             source.delete()
             staged.forEach { store.image(it).delete() }
