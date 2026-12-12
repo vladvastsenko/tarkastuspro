@@ -1,36 +1,38 @@
 package fi.vladi.valvontapoytakirja
 
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.functions.FirebaseFunctions
 import com.android.billingclient.api.Purchase
-import java.security.MessageDigest
+import org.json.JSONObject
+import java.security.KeyFactory
+import java.security.Signature
+import java.security.spec.X509EncodedKeySpec
+import java.util.Base64
 
-internal fun premiumAccountHash(uid: String): String =
-    MessageDigest.getInstance("SHA-256").digest(uid.toByteArray(Charsets.UTF_8))
-        .joinToString("") { "%02x".format(it.toInt() and 255) }
+internal const val PLAY_LOCAL_ANCHOR = "pro-play-device-v1"
+internal const val PLAY_OFFLINE_WINDOW = 7L * 24L * 60L * 60L * 1000L
 
-internal fun verifyPremiumPurchase(purchase: Purchase, onResult: (VerifiedSubscription?) -> Unit) {
-    if (BuildConfig.OFFLINE_PREVIEW || purchase.purchaseState != Purchase.PurchaseState.PURCHASED ||
-        PREMIUM_PRODUCT !in purchase.products) { onResult(null); return }
-    val auth = FirebaseAuth.getInstance()
-    val uid = auth.currentUser?.uid ?: run { onResult(null); return }
-    FirebaseFunctions.getInstance("europe-west1").getHttpsCallable("verifyPremium")
-        .call(mapOf("purchaseToken" to purchase.purchaseToken))
-        .addOnCompleteListener { task ->
-            val verified = if (task.isSuccessful && auth.currentUser?.uid == uid) {
-                runCatching {
-                    val data = task.result.data as Map<*, *>
-                    require(data["uid"] == uid)
-                    val eligible = data["eligible"] as Boolean
-                    val state = SubscriptionState.valueOf(data["state"] as String)
-                    val expiry = (data["expiresAt"] as Number).toLong()
-                    VerifiedSubscription(
-                        uid, state, if (eligible) minOf(expiry, System.currentTimeMillis() + 300_000) else 0L,
-                        if (eligible) (data["offlineExpiresAt"] as? Number)?.toLong() ?: 0L else 0L,
-                        (data["verifiedAt"] as? Number)?.toLong() ?: 0L
-                    )
-                }.getOrNull()
-            } else null
-            onResult(verified)
-        }
+/** Only a validated-online Play query creates a new lease; its end is not a subscription expiry. */
+internal fun playOfflineReceipt(now: OfflineClock): OfflineReceipt? {
+    if (now.elapsed < 0L || now.wall <= 0L || now.wall > Long.MAX_VALUE - PLAY_OFFLINE_WINDOW) return null
+    return OfflineReceipt(PLAY_LOCAL_ANCHOR, now.wall + PLAY_OFFLINE_WINDOW,
+        now.wall, now.boot, now.elapsed, now.wall)
 }
+
+internal fun verifyPlaySignature(publicKey: String, data: String, signature: String): Boolean = runCatching {
+    val decoder = Base64.getDecoder()
+    val key = KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(decoder.decode(publicKey)))
+    Signature.getInstance("SHA1withRSA").run {
+        initVerify(key)
+        update(data.toByteArray(Charsets.UTF_8))
+        verify(decoder.decode(signature))
+    }
+}.getOrDefault(false)
+
+internal fun verifyProPurchase(purchase: Purchase, packageName: String, key: String): Boolean =
+    purchase.purchaseState == Purchase.PurchaseState.PURCHASED && !purchase.isSuspended &&
+        PREMIUM_PRODUCT in purchase.products && purchase.purchaseToken.isNotBlank() &&
+        verifyPlaySignature(key, purchase.originalJson, purchase.signature) &&
+        runCatching {
+            val payload = JSONObject(purchase.originalJson)
+            payload.getString("packageName") == packageName &&
+                (payload.optString("purchaseToken").ifBlank { payload.optString("token") }) == purchase.purchaseToken
+        }.getOrDefault(false)

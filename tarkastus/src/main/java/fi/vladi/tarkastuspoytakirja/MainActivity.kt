@@ -1,5 +1,9 @@
 package fi.vladi.tarkastuspoytakirja
 
+import fi.vladi.tarkastuspoytakirja.SuiteButton as Button
+import fi.vladi.tarkastuspoytakirja.SuiteOutlinedButton as OutlinedButton
+import fi.vladi.tarkastuspoytakirja.SuiteCard as Card
+
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -38,12 +42,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -113,9 +114,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(colorScheme = TarkastusBlueColors) {
+            SuiteProTheme {
+                SuiteLightSystemBars(window)
                 Surface(modifier = Modifier.fillMaxSize().safeDrawingPadding(), color = MaterialTheme.colorScheme.background) {
-                    TarkastusApp()
+                    SuiteProContent { TarkastusApp() }
                 }
             }
         }
@@ -440,13 +442,13 @@ private fun HomeScreen(
 ) {
     val work = LocalReportWorkAccess.current
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (onManagement != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Tarkastus Pro", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                TextButton(onClick = onManagement) { Text("⚙", style = MaterialTheme.typography.headlineMedium) }
+                SuiteSettingsButton(stringResource(R.string.settings_settings), onManagement)
             }
         } else {
         Text(if(freeformOnly)ReportTypes.title("freeform",AppLanguage.selected(LocalContext.current))else stringResource(R.string.report_title_localized), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
@@ -484,7 +486,7 @@ private fun HomeScreen(
         }
         Text(stringResource(R.string.loc_saved), style = MaterialTheme.typography.titleLarge)
         if (reports.isEmpty()) {
-            Text(stringResource(R.string.ui_no_reports))
+            SuiteStatusCard(stringResource(R.string.ui_no_reports))
         } else {
             reports.forEach { report ->
                 Card(
@@ -500,7 +502,7 @@ private fun HomeScreen(
                             Box(Modifier.weight(1f)) {
                                 Text(stringResource(R.string.loc4_observation_count, report.observations.size), style = MaterialTheme.typography.bodySmall)
                             }
-                            if (work.allowed) DeleteReportIconButton(onClick = { onDelete(report) })
+                            if (work.allowed) ConfirmDeleteReportIconButton(report.id) { onDelete(report) }
                         }
                     }
                 }
@@ -757,7 +759,7 @@ private fun EditorScreen(
                     }
                     TextButton(onClick = {
                         onChange(report.copy(customFields = report.customFields.filterNot { it.id == customField.id }))
-                    }) { Text(stringResource(R.string.ui_remove_field)) }
+                    }) { SuiteDangerText(stringResource(R.string.ui_remove_field)) }
                 }
             }
         }
@@ -794,7 +796,7 @@ private fun EditorScreen(
                         if (index > 0) {
                             Spacer(Modifier.weight(1f))
                             TextButton(onClick = { onDeleteObservation(observation) }) {
-                                Text(stringResource(R.string.ui_delete))
+                                SuiteDangerText(stringResource(R.string.ui_delete))
                             }
                         }
                     }
@@ -1018,7 +1020,7 @@ private fun PhotoCard(
             Field(stringResource(R.string.loc_photo_comment), photo.caption, minLines = 2, onValueChange = onCaptionChange)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ui_edit_photo)) }
-                TextButton(onClick = onDelete) { Text(stringResource(R.string.ui_remove_photo)) }
+                TextButton(onClick = onDelete) { SuiteDangerText(stringResource(R.string.ui_remove_photo)) }
             }
         }
     }
@@ -1341,7 +1343,7 @@ private fun ChecklistEditor(items: List<ChecklistItem>, language: String, onChan
                             }
                         }
                         TextButton(onClick = { onChange(items.filterNot { it.id == item.id }) }) {
-                            Text(stringResource(R.string.ui_delete))
+                            SuiteDangerText(stringResource(R.string.ui_delete))
                         }
                     }
                 }
@@ -1387,7 +1389,7 @@ private fun MeasurementEditor(items: List<MeasurementItem>, language: String, on
                             }
                         }
                         TextButton(onClick = { onChange(items.filterNot { it.id == item.id }) }) {
-                            Text(stringResource(R.string.ui_delete))
+                            SuiteDangerText(stringResource(R.string.ui_delete))
                         }
                     }
                 }

@@ -20,6 +20,17 @@ class ProPdfIdentityTest {
         assertTrue(PdfFileNames.site("😀".repeat(90), "", "é".repeat(120), "").toByteArray().size < 245)
     }
 
+    @Test fun controlTitleAndDetailAreUsedWithoutInventingAProjectIdentifier() {
+        val name = PdfFileNames.report("Valvontapöytäkirja", "Hakaniemenranta 16 D 64")
+        assertEquals("Valvontapöytäkirja_Hakaniemenranta 16 D 64.pdf", name)
+        assertEquals("Контроль гидроизоляции_Katu 16_64.pdf",
+            PdfFileNames.report("Контроль гидроизоляции", "Katu 16/64"))
+        assertEquals("Valvontapöytäkirja.pdf", PdfFileNames.report("Valvontapöytäkirja", " "))
+        assertEquals("Valvontapöytäkirja_Hakaniemenranta 16 D 64 (2).pdf",
+            PdfFileNames.available(name) { it == name })
+        assertTrue(PdfFileNames.report("😀".repeat(90), "é".repeat(120)).toByteArray().size < 245)
+    }
+
     @Test fun valvontaFillsOnlyAnUnsignedMatchingInspector() {
         val unsigned = InspectionReport(settingsSnapshotCreated = true,
             inspectorName = "Inspector", inspectorCertificateNumber = "123")

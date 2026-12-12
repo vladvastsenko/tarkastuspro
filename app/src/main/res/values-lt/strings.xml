@@ -6,7 +6,7 @@
     <string name="cloud_sync_now">Atsarginės kopijos debesyje ir sinchronizavimas</string>
     <string name="back">Atgal</string>
     <string name="language">Kalba</string>
-    <string name="report_valvonta">Priežiūros aktas</string>
+    <string name="report_valvonta">Hidroizoliacijos patikra</string>
     <string name="report_tarkastus">Patikros aktas</string>
     <string name="free">Nemokama</string>
     <string name="pro">Pro</string>
@@ -84,7 +84,7 @@
     <string name="loc2_floor_area">Grindų plotas (m²)</string>
     <string name="loc2_heating">Grindinis šildymas</string>
     <string name="loc2_additional_notes">Papildomos pastabos</string>
-    <string name="loc2_pdf_title_valvonta">PRIEŽIŪROS AKTAS</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Fotografuokite arba pasirinkite kelias nuotraukas iš galerijos.</string>
     <string name="loc3_waterproof_intro">Drėgnų patalpų hidroizoliacijos patikros aktai</string>
     <string name="loc3_folder">Aplankas: </string>

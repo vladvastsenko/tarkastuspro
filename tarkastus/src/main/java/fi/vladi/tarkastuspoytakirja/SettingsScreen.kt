@@ -1,5 +1,9 @@
 package fi.vladi.tarkastuspoytakirja
 
+import fi.vladi.tarkastuspoytakirja.SuiteButton as Button
+import fi.vladi.tarkastuspoytakirja.SuiteOutlinedButton as OutlinedButton
+import fi.vladi.tarkastuspoytakirja.SuiteCard as Card
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,10 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -84,7 +85,7 @@ fun SettingsScreen(
                 Text(if (settings.logoPath.isBlank()) stringResource(R.string.settings_choose_logo) else stringResource(R.string.settings_change_logo))
             }
             if (settings.logoPath.isNotBlank()) {
-                TextButton(onClick = onRemoveLogo) { Text(stringResource(R.string.settings_delete)) }
+                TextButton(onClick = onRemoveLogo) { SuiteDangerText(stringResource(R.string.settings_delete)) }
             }
         }
         SettingField(stringResource(R.string.settings_header), settings.headerText, minLines = 2) {
@@ -200,7 +201,7 @@ fun SettingsScreen(
                     }
                     TextButton(onClick = {
                         editingSite = draft.copy(fieldDefinitions = draft.fieldDefinitions.filterNot { it.id == definition.id })
-                    }) { Text(stringResource(R.string.settings_delete)) }
+                    }) { SuiteDangerText(stringResource(R.string.settings_delete)) }
                 }
             }
             OutlinedButton(

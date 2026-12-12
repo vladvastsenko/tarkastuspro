@@ -15,8 +15,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import fi.vladi.tarkastuspoytakirja.AppLanguage
+import fi.vladi.tarkastuspoytakirja.SuiteOutlinedButton as OutlinedButton
 import fi.vladi.valvontapoytakirja.PremiumAccess
 import fi.vladi.valvontapoytakirja.R
 import kotlinx.coroutines.CancellationException
@@ -121,21 +123,21 @@ private val suiteLabels = mapOf(
 )
 
 @Composable
-internal fun SharedPdfBrowser(tree: Uri, uid: String, privateTree: Uri?, onDismiss: () -> Unit) {
+internal fun SharedPdfBrowser(tree: Uri, privateTree: Uri?, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val language = AppLanguage.selected(context).substringBefore('-')
     val labels = browserLabels(language)
     val wording = sharedPdfWording(language)
-    val access = remember(context, tree, uid) { SuitePdfAccess(context, tree, uid) }
+    val access = remember(context, tree) { SuitePdfAccess(context, tree) }
     val scope = rememberCoroutineScope()
-    var trail by remember(tree, uid) { mutableStateOf<List<SharedPdfEntry>>(emptyList()) }
-    var entries by remember(tree, uid) { mutableStateOf<List<SharedPdfEntry>>(emptyList()) }
-    var selected by remember(tree, uid) { mutableStateOf<SharedPdfEntry?>(null) }
-    var loading by remember(tree, uid) { mutableStateOf(true) }
-    var busy by remember(tree, uid) { mutableStateOf(false) }
-    var failed by remember(tree, uid) { mutableStateOf(false) }
-    var status by remember(tree, uid) { mutableStateOf<String?>(null) }
-    var refresh by remember(tree, uid) { mutableStateOf(0) }
+    var trail by remember(tree) { mutableStateOf<List<SharedPdfEntry>>(emptyList()) }
+    var entries by remember(tree) { mutableStateOf<List<SharedPdfEntry>>(emptyList()) }
+    var selected by remember(tree) { mutableStateOf<SharedPdfEntry?>(null) }
+    var loading by remember(tree) { mutableStateOf(true) }
+    var busy by remember(tree) { mutableStateOf(false) }
+    var failed by remember(tree) { mutableStateOf(false) }
+    var status by remember(tree) { mutableStateOf<String?>(null) }
+    var refresh by remember(tree) { mutableStateOf(0) }
 
     fun runOperation(operation: suspend () -> String) {
         if (busy) return
@@ -174,7 +176,7 @@ internal fun SharedPdfBrowser(tree: Uri, uid: String, privateTree: Uri?, onDismi
         } catch (_: Exception) { failed = true }
     }
 
-    LaunchedEffect(tree, uid, trail, refresh) {
+    LaunchedEffect(tree, trail, refresh) {
         loading = true
         failed = false
         entries = emptyList()
@@ -204,53 +206,97 @@ internal fun SharedPdfBrowser(tree: Uri, uid: String, privateTree: Uri?, onDismi
         else onDismiss()
     }
 
-    AlertDialog(
-        onDismissRequest = { back() },
-        title = { Text(selected?.name ?: trail.lastOrNull()?.name ?: wording[0]) },
-        text = {
-            Column(Modifier.fillMaxWidth().heightIn(min = 100.dp, max = 420.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (trail.size > 1) Text(trail.joinToString(" / ") { it.name }, style = MaterialTheme.typography.bodySmall)
-                if (failed) Text(labels[1], color = MaterialTheme.colorScheme.error)
-                status?.let { Text(it) }
-                if (busy || loading) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CircularProgressIndicator(Modifier.size(24.dp))
-                        Text(stringResource(R.string.cloud_processing))
-                    }
-                }
-                val file = selected
-                if (file != null) {
-                    OutlinedButton(enabled = !busy, onClick = { startFileAction(file, false) }) { Text(wording[1]) }
-                    OutlinedButton(enabled = !busy, onClick = {
-                        try {
-                            access.check()
-                            save.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                                addCategory(Intent.CATEGORY_OPENABLE)
-                                type = "application/pdf"
-                                putExtra(Intent.EXTRA_LOCAL_ONLY, true)
-                                putExtra(Intent.EXTRA_TITLE,
-                                    if (file.name.endsWith(".pdf", true)) file.name else "${file.name}.pdf")
-                            })
-                        } catch (_: Exception) { failed = true }
-                    }) { Text(wording[2]) }
-                    OutlinedButton(enabled = !busy, onClick = { startFileAction(file, true) }) { Text(wording[3]) }
-                } else {
-                    if (!loading && !failed && entries.isEmpty()) Text(sharedPdfOnlyHint(language))
-                    entries.forEach { child ->
-                        OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !busy, onClick = {
-                            status = null
-                            if (child.directory) trail = trail + child else selected = child
-                        }) { Text((if (child.directory) "📁 " else "PDF · ") + child.name) }
-                    }
-                    TextButton(enabled = !busy && !loading, onClick = { refresh++ }) { Text(labels[0]) }
-                }
+    SharedPdfPickerDialog(
+        currentTitle = selected?.name ?: trail.lastOrNull()?.name,
+        busy = busy,
+        onBack = ::back,
+    ) {
+        if (trail.size > 1) Text(trail.joinToString(" / ") { it.name }, style = MaterialTheme.typography.bodySmall)
+        if (failed) Text(labels[1], color = MaterialTheme.colorScheme.error)
+        status?.let { Text(it) }
+        if (busy || loading) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CircularProgressIndicator(Modifier.size(24.dp))
+                Text(stringResource(R.string.cloud_processing))
             }
+        }
+        val file = selected
+        if (file != null) {
+            OutlinedButton(enabled = !busy, onClick = { startFileAction(file, false) }) { Text(wording[1]) }
+            OutlinedButton(enabled = !busy, onClick = {
+                try {
+                    access.check()
+                    save.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "application/pdf"
+                        putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+                        putExtra(Intent.EXTRA_TITLE,
+                            if (file.name.endsWith(".pdf", true)) file.name else "${file.name}.pdf")
+                    })
+                } catch (_: Exception) { failed = true }
+            }) { Text(wording[2]) }
+            OutlinedButton(enabled = !busy, onClick = { startFileAction(file, true) }) { Text(wording[3]) }
+        } else {
+            if (!loading && !failed && entries.isEmpty()) Text(sharedPdfOnlyHint(language))
+            SharedPdfPickerEntries(
+                entries = entries,
+                busy = busy,
+                loading = loading,
+                refreshLabel = labels[0],
+                onEntry = { child ->
+                    status = null
+                    if (child.directory) trail = trail + child else selected = child
+                },
+                onRefresh = { refresh++ },
+            )
+        }
+    }
+}
+
+/** Cloud-style framing shared by the folder list and the selected-file actions. */
+@Composable
+internal fun SharedPdfPickerDialog(
+    currentTitle: String?,
+    busy: Boolean,
+    onBack: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onBack,
+        title = { Text(currentTitle ?: "Tarkastus PDF") },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().heightIn(min = 100.dp, max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                content = content,
+            )
         },
         confirmButton = {
-            TextButton(enabled = !busy, onClick = { back() }) { Text(stringResource(R.string.cloud_back)) }
-        }
+            TextButton(enabled = !busy, onClick = onBack) { Text(stringResource(R.string.cloud_back)) }
+        },
     )
+}
+
+@Composable
+internal fun SharedPdfPickerEntries(
+    entries: List<SharedPdfEntry>,
+    busy: Boolean,
+    loading: Boolean,
+    refreshLabel: String,
+    onEntry: (SharedPdfEntry) -> Unit,
+    onRefresh: () -> Unit,
+) {
+    entries.forEach { child ->
+        OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !busy, onClick = { onEntry(child) }) {
+            Text(
+                text = (if (child.directory) "📁 " else "PDF · ") + child.name,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Start,
+            )
+        }
+    }
+    TextButton(enabled = !busy && !loading, onClick = onRefresh) { Text(refreshLabel) }
 }
 
 internal fun sharedPdfWording(language: String): List<String> =

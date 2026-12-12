@@ -1,5 +1,8 @@
 package fi.vladi.valvontapoytakirja
 
+import fi.vladi.tarkastuspoytakirja.SuiteButton as Button
+import fi.vladi.tarkastuspoytakirja.SuiteOutlinedButton as OutlinedButton
+
 import android.content.Context
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -8,8 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,11 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import com.google.firebase.auth.FirebaseAuth
 
 /**
- * Optional device-local lock over an existing Firebase session.
- * BiometricPrompt does not authenticate to Firebase or store biometric data.
+ * Optional device-local lock over locally stored reports.
+ * BiometricPrompt does not store biometric data.
  */
 internal object BiometricLock {
     private const val PREFS = "tarkastus_biometric"
@@ -34,7 +34,13 @@ internal object BiometricLock {
 
     private fun key(uid: String, suffix: String) = "${uid}_$suffix"
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    fun enabled(context: Context, uid: String) = prefs(context).getBoolean(key(uid, "enabled"), false)
+    fun enabled(context: Context, uid: String): Boolean {
+        val values = prefs(context)
+        val local = key(uid, "enabled")
+        if (values.contains(local)) return values.getBoolean(local, false)
+        // Keep the privacy boundary on an existing device when its former account had enabled it.
+        return values.all.any { (name, value) -> name.endsWith("_enabled") && value == true }
+    }
     fun offered(context: Context, uid: String) = prefs(context).getBoolean(key(uid, "offered"), false)
     fun markOffered(context: Context, uid: String) {
         prefs(context).edit().putBoolean(key(uid, "offered"), true).apply()
@@ -73,15 +79,17 @@ internal object BiometricLock {
 @Composable
 internal fun BiometricSettingsControl() {
     val context = LocalContext.current
-    val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+    val uid = "device-local"
     var enabled by remember(uid) { mutableStateOf(BiometricLock.enabled(context, uid)) }
     var status by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(androidx.compose.ui.res.stringResource(R.string.bio_title))
         Text(androidx.compose.ui.res.stringResource(R.string.bio_description))
         androidx.compose.foundation.layout.Row(modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(if (enabled) context.getString(R.string.bio_enabled) else context.getString(R.string.bio_disabled))
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(if (enabled) context.getString(R.string.bio_enabled) else context.getString(R.string.bio_disabled),
+                modifier = Modifier.weight(1f))
             Switch(checked = enabled, onCheckedChange = { requested ->
                 if (!requested) {
                     BiometricLock.setEnabled(context, uid, false)
@@ -104,9 +112,9 @@ internal fun BiometricSettingsControl() {
 }
 
 @Composable
-internal fun BiometricSessionGate(onSignOut: () -> Unit, onUnlocked: @Composable () -> Unit) {
+internal fun BiometricSessionGate(onUnlocked: @Composable () -> Unit) {
     val context = LocalContext.current
-    val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+    val uid = "device-local"
     var unlocked by remember(uid) { mutableStateOf(!BiometricLock.enabled(context, uid)) }
     var offer by remember(uid) { mutableStateOf(false) }
     var error by remember(uid) { mutableStateOf("") }
@@ -118,7 +126,7 @@ internal fun BiometricSessionGate(onSignOut: () -> Unit, onUnlocked: @Composable
                     error = context.getString(R.string.bio_cancelled)
                 })
             } else {
-                error = context.getString(R.string.bio_sign_in_again)
+                error = context.getString(R.string.bio_unavailable)
             }
         } else if (!BiometricLock.offered(context, uid) && BiometricLock.available(context)) {
             offer = true
@@ -157,9 +165,6 @@ internal fun BiometricSessionGate(onSignOut: () -> Unit, onUnlocked: @Composable
                     error = context.getString(R.string.bio_unavailable)
                 }
             }) { Text(androidx.compose.ui.res.stringResource(R.string.bio_unlock)) }
-            OutlinedButton(onClick = {
-                onSignOut()
-            }) { Text(androidx.compose.ui.res.stringResource(R.string.bio_sign_out)) }
         }
     }
 }

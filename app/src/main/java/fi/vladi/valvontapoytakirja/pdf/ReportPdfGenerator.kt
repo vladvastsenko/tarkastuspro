@@ -2,6 +2,7 @@ package fi.vladi.valvontapoytakirja.pdf
 
 import fi.vladi.tarkastuspoytakirja.pdf.PdfPhotoQuality
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -14,10 +15,17 @@ import fi.vladi.valvontapoytakirja.model.InspectionReport
 import fi.vladi.valvontapoytakirja.model.ReportPhoto
 import fi.vladi.valvontapoytakirja.model.SignatureStroke
 import java.io.File
+import java.util.Locale
+import fi.vladi.valvontapoytakirja.R
 
 object ReportPdfGenerator {
     private fun forPdf(context: Context, report: InspectionReport, settings: AppSettings): InspectionReport =
         withMatchingInspectorSignature(report, settings, fi.vladi.valvontapoytakirja.data.ReportRepository(context).listInspectors())
+
+    private fun title(context: Context, language: String): String =
+        context.createConfigurationContext(Configuration(context.resources.configuration).apply {
+            setLocale(Locale.forLanguageTag(language))
+        }).getString(R.string.report_valvonta)
 
     fun generate(context: Context, report: InspectionReport, settings: AppSettings, preview: Boolean = false): File {
         val selectedLanguage = report.pdfLanguage.ifBlank { fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context) }
@@ -32,8 +40,8 @@ object ReportPdfGenerator {
         else {
             val exportDirectory = File(context.cacheDir, "exports").apply { mkdirs() }
             val session = java.nio.file.Files.createTempDirectory(exportDirectory.toPath(), "pdf-").toFile()
-            File(session, fi.vladi.tarkastuspoytakirja.pdf.PdfFileNames.site(
-                report.siteName, report.siteId, report.siteAddress, "Valvontapöytäkirja"))
+            File(session, fi.vladi.tarkastuspoytakirja.pdf.PdfFileNames.report(
+                title(context, selectedLanguage), report.siteAddress))
         }
         try {
             AtomicPdfOutput.write(output) { document.writeTo(it) }
@@ -77,10 +85,7 @@ object ReportPdfGenerator {
         val writer = PdfWriter(document, settings.logoPath, settings.headerText, settings.footerText, totalPages, language, pageOffset, documentTotal, PdfPhotoQuality.selected(context))
 
         try {
-            writer.title("VALVONTAPÖYTÄKIRJA")
-            report.countryProfile?.let{profile->
-                writer.field(fi.vladi.valvontapoytakirja.countryWords(language)[0],fi.vladi.valvontapoytakirja.countryName(profile.countryCode,language)+" ("+profile.countryCode+")",translateLabel=false)
-            }
+            writer.title(title(context, language))
             if (report.folderPath.isNotBlank()) {
                 writer.field("Kansio / alikansio", report.folderPath)
             }
@@ -113,13 +118,18 @@ object ReportPdfGenerator {
     
             writer.section("KÄYTETYT MATERIAALIT")
             if(fi.vladi.valvontapoytakirja.localWetReviewNeeded(report))writer.field(fi.vladi.valvontapoytakirja.countryWords(language)[3],fi.vladi.valvontapoytakirja.localWetReviewNotice(language),translateLabel=false)
-            report.materials.forEach { material ->
+            val waterproofing = fi.vladi.valvontapoytakirja.WaterproofingSurfaces(report)
+            waterproofing.visible.forEach { material ->
                 val product = listOf(material.manufacturer, ProductDisplay.name(material.productName, language))
                     .filter { it.isNotBlank() }
                     .joinToString(" – ")
                 val localizer = PdfLabels(language)
                 val categoryLabel=if(material.category==fi.vladi.valvontapoytakirja.LOCAL_FOIL_ADHESIVE)fi.vladi.valvontapoytakirja.localFoilLabel(language) else localizer.text(material.category)
-                val label = if (material.surface.isNotBlank()) "$categoryLabel – ${localizer.text(material.surface)}" else categoryLabel
+                val label = when {
+                    waterproofing.isSharedWall(material) -> "$categoryLabel – ${localizer.text("Seinät")} / ${localizer.text("Lattia")}"
+                    material.surface.isNotBlank() -> "$categoryLabel – ${localizer.text(material.surface)}"
+                    else -> categoryLabel
+                }
                 val specs = listOf(
                     material.consumptionPerM2.takeIf { it.isNotBlank() }?.let { "${localizer.text("Menekki")}: $it" },
                     material.dryFilmThicknessMm.takeIf { it.isNotBlank() }?.let { "${localizer.text("Kuivakalvo")}: $it mm" }
@@ -323,7 +333,7 @@ object ReportPdfGenerator {
 
         fun title(value: String) {
             ensureSpace(38f)
-            page.canvas.drawText(labels.text(value), margin, y + 17f, titlePaint)
+            page.canvas.drawText(value, margin, y + 17f, titlePaint)
             y += 32f
             page.canvas.drawLine(margin, y, pageWidth - margin, y, Paint().apply {
                 color = Color.rgb(170, 185, 195)

@@ -5,7 +5,6 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.provider.DocumentsContract
-import com.google.firebase.auth.FirebaseAuth
 import fi.vladi.valvontapoytakirja.PremiumAccess
 import java.io.InputStream
 import java.io.OutputStream
@@ -31,10 +30,9 @@ internal fun isSharedPdfRow(name: String, mime: String?, insideCommon: Boolean =
     return mime.equals(PDF_MIME, true) || name.endsWith(".pdf", true)
 }
 
-internal class SuitePdfAccess(private val context: Context, private val tree: Uri, private val uid: String) {
+internal class SuitePdfAccess(private val context: Context, private val tree: Uri) {
     fun check() {
         PremiumAccess.requireCloud()
-        check(FirebaseAuth.getInstance().currentUser?.uid == uid) { "Shared folder account changed" }
         check(context.contentResolver.persistedUriPermissions.any {
             it.uri == tree && it.isReadPermission
         }) { "Shared folder permission revoked" }

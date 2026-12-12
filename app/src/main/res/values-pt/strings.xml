@@ -6,7 +6,7 @@
     <string name="cloud_sync_now">Cópia de segurança e sincronização na nuvem</string>
     <string name="back">Voltar</string>
     <string name="language">Idioma</string>
-    <string name="report_valvonta">Relatório de fiscalização</string>
+    <string name="report_valvonta">Inspeção da impermeabilização</string>
     <string name="report_tarkastus">Relatório de inspeção</string>
     <string name="free">Gratuito</string>
     <string name="pro">Pro</string>
@@ -84,7 +84,7 @@
     <string name="loc2_floor_area">Área do pavimento (m²)</string>
     <string name="loc2_heating">Piso radiante</string>
     <string name="loc2_additional_notes">Observações adicionais</string>
-    <string name="loc2_pdf_title_valvonta">RELATÓRIO DE FISCALIZAÇÃO</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Tire uma fotografia ou selecione várias imagens da galeria.</string>
     <string name="loc3_waterproof_intro">Relatórios de inspeção da impermeabilização de zonas húmidas</string>
     <string name="loc3_folder">Pasta: </string>

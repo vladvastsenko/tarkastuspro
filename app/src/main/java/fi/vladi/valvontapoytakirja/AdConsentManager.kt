@@ -1,21 +1,57 @@
 package fi.vladi.valvontapoytakirja
 
 import android.app.Activity
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
 import com.google.android.ump.ConsentDebugSettings
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
+
+/** Narrow gateway so lifecycle and error tests never send AdMob requests. */
+internal interface ProUmpClient {
+    val consentStatus: Int
+    val privacyOptionsStatus: ConsentInformation.PrivacyOptionsRequirementStatus
+    fun canRequestAds(): Boolean
+    fun reset()
+    fun refresh(params: ConsentRequestParameters, onUpdated: () -> Unit, onError: (String) -> Unit)
+    fun showRequiredForm(onResult: (String?) -> Unit)
+    fun showPrivacyOptions(onResult: (String?) -> Unit)
+}
+
+private class GoogleProUmpClient(private val activity: Activity) : ProUmpClient {
+    private val info = UserMessagingPlatform.getConsentInformation(activity)
+    override val consentStatus get() = info.consentStatus
+    override val privacyOptionsStatus get() = info.privacyOptionsRequirementStatus
+    override fun canRequestAds() = info.canRequestAds()
+    override fun reset() = info.reset()
+    override fun refresh(params: ConsentRequestParameters, onUpdated: () -> Unit, onError: (String) -> Unit) {
+        info.requestConsentInfoUpdate(activity, params, { onUpdated() }, { onError("${it.errorCode}: ${it.message}") })
+    }
+    override fun showRequiredForm(onResult: (String?) -> Unit) {
+        UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { error ->
+            onResult(error?.let { "${it.errorCode}: ${it.message}" })
+        }
+    }
+    override fun showPrivacyOptions(onResult: (String?) -> Unit) {
+        UserMessagingPlatform.showPrivacyOptionsForm(activity) { error ->
+            onResult(error?.let { "${it.errorCode}: ${it.message}" })
+        }
+    }
+}
 
 /**
  * Refresh consent on each launch. Never load an ad unless UMP says ads may be requested.
  * Configure a GDPR message and privacy options in AdMob Privacy & messaging.
  * Keep production ad unit disabled until consent and store disclosures are reviewed.
  */
-internal class AdConsentManager(private val activity: Activity) {
-    private val info = UserMessagingPlatform.getConsentInformation(activity)
+internal class AdConsentManager(
+    private val activity: ComponentActivity,
+    private val ump: ProUmpClient = GoogleProUmpClient(activity),
+) {
     var canRequestAds by mutableStateOf(false)
         private set
     var privacyOptionsRequired by mutableStateOf(false)
@@ -52,28 +88,29 @@ internal class AdConsentManager(private val activity: Activity) {
             return
         }
         debugEea = true
-        info.reset()
+        ump.reset()
         canRequestAds = false
         request()
     }
 
     fun resetTestConsent() {
-        info.reset()
+        ump.reset()
         canRequestAds = false
         request()
     }
 
-    /** Refresh UMP once per activity launch, independent of subscription or login. */
-    fun requestForLaunch(completed: () -> Unit) {
-        if (automaticComplete) { completed(); return }
-        request {
-            automaticComplete = true
-            completed()
-        }
+    /** Refresh on launch; a transient failure can retry on the next foreground or reconnection. */
+    fun requestForLaunch() {
+        if (automaticComplete) return
+        request { checked -> if (checked) automaticComplete = true }
     }
 
-    fun request(completed: () -> Unit = {}) {
-        if (requestInProgress) return
+    private fun canPresentForm(): Boolean =
+        !activity.isFinishing && !activity.isDestroyed &&
+            activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+
+    private fun request(completed: (Boolean) -> Unit = {}) {
+        if (requestInProgress || !canPresentForm()) return
         requestInProgress = true
         diagnostic = "Requesting consent information…"
         // A previously valid UMP decision can be reused while the refresh completes.
@@ -87,70 +124,71 @@ internal class AdConsentManager(private val activity: Activity) {
             builder.setConsentDebugSettings(debugSettings)
         }
         val params = builder.build()
-        info.requestConsentInfoUpdate(activity, params, {
+        ump.refresh(params, {
             update()
-            if (activity.isFinishing || activity.isDestroyed) {
+            if (!canPresentForm()) {
+                recordDiagnostic("Consent form check deferred until app is in foreground")
                 requestInProgress = false
-                completed()
+                completed(false)
             } else {
                 diagnostic = "Consent information updated; checking form…"
-                UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { formError ->
+                ump.showRequiredForm { error ->
                     update()
-                    recordDiagnostic(if (formError == null) "Consent form check completed" else "Consent form error ${formError.errorCode}: ${formError.message}")
+                    recordDiagnostic(if (error == null) "Consent form check completed" else "Consent form error $error")
                     requestInProgress = false
-                    completed()
+                    completed(error == null)
                 }
             }
         }, { error ->
             update()
-            recordDiagnostic("Consent request error ${error.errorCode}: ${error.message}")
+            recordDiagnostic("Consent request error $error")
             requestInProgress = false
-            completed()
+            completed(false)
         })
     }
 
     private fun update() {
-        canRequestAds = info.canRequestAds()
+        canRequestAds = ump.canRequestAds()
         privacyOptionsRequired =
-            info.privacyOptionsRequirementStatus ==
+            ump.privacyOptionsStatus ==
                 ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
     }
 
     fun statusText(): String {
-        val status=when(info.consentStatus){
+        val status=when(ump.consentStatus){
             ConsentInformation.ConsentStatus.REQUIRED->"REQUIRED"
             ConsentInformation.ConsentStatus.NOT_REQUIRED->"NOT_REQUIRED"
             ConsentInformation.ConsentStatus.OBTAINED->"OBTAINED"
             else->"UNKNOWN"
         }
-        return "UMP: $status; ads allowed: $canRequestAds; privacy options: ${info.privacyOptionsRequirementStatus}; test EEA: $debugEea; result: $diagnostic"
+        return "UMP: $status; ads allowed: $canRequestAds; privacy options: ${ump.privacyOptionsStatus}; test EEA: $debugEea; result: $diagnostic"
     }
 
     /** Explicit user action is available even for Premium or unknown UMP status. */
     fun openPrivacyOptions(onUnavailable: () -> Unit) {
-        if (requestInProgress || activity.isFinishing || activity.isDestroyed) return
+        if (requestInProgress || !canPresentForm()) return
         requestInProgress = true
         canRequestAds = false
         fun finish(unavailable: Boolean) {
             update()
             requestInProgress = false
-            if (unavailable && !activity.isFinishing && !activity.isDestroyed) onUnavailable()
+            if (unavailable && canPresentForm()) onUnavailable()
         }
         fun showIfRequired() {
-            if (activity.isFinishing || activity.isDestroyed) {
+            if (!canPresentForm()) {
                 finish(false)
-            } else if (info.consentStatus == ConsentInformation.ConsentStatus.REQUIRED) {
+            } else if (ump.consentStatus == ConsentInformation.ConsentStatus.REQUIRED) {
                 // A failed or interrupted initial check can be retried from settings.
                 // Ask UMP itself to show the required consent form; do not reset stored choices.
-                UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity){error->
+                ump.showRequiredForm { error ->
                     update()
-                    recordDiagnostic(if(error==null)"Required consent form check completed" else "Consent form error ${error.errorCode}: ${error.message}")
-                    finish(error!=null || info.consentStatus==ConsentInformation.ConsentStatus.REQUIRED)
+                    recordDiagnostic(if (error == null) "Required consent form check completed" else "Consent form error $error")
+                    finish(error != null || ump.consentStatus == ConsentInformation.ConsentStatus.REQUIRED)
                 }
-            } else if (info.privacyOptionsRequirementStatus == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED) {
-                UserMessagingPlatform.showPrivacyOptionsForm(activity) { error ->
+            } else if (ump.privacyOptionsStatus == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED) {
+                ump.showPrivacyOptions { error ->
                     update()
-                    recordDiagnostic(if(error==null)"Privacy options completed" else "Privacy options error ${error.errorCode}: ${error.message}")
+                    recordDiagnostic(if (error == null) "Privacy options completed" else "Privacy options error $error")
                     finish(error != null)
                 }
             } else {
@@ -158,15 +196,14 @@ internal class AdConsentManager(private val activity: Activity) {
                 finish(true)
             }
         }
-        if (info.privacyOptionsRequirementStatus == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED) {
+        if (ump.privacyOptionsStatus == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED) {
             showIfRequired()
         } else {
-            info.requestConsentInfoUpdate(activity, ConsentRequestParameters.Builder().build(),
-                { update();showIfRequired() }, { error->
-                    update()
-                    recordDiagnostic("Consent request error ${error.errorCode}: ${error.message}")
-                    finish(true)
-                })
+            ump.refresh(ConsentRequestParameters.Builder().build(), { update(); showIfRequired() }, { error ->
+                update()
+                recordDiagnostic("Consent request error $error")
+                finish(true)
+            })
         }
     }
 

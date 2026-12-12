@@ -15,7 +15,7 @@ class PremiumTransitionTest {
         mode.reset()
         assertFalse(mode.premium(null))
         assertTrue(mode.premium("owner"))
-        assertFalse(permitsDeveloperTest(true,false,false,true,"other@example.com"))
+        assertFalse(permitsDeveloperTest(true,false,false,false))
     }
 
     @Test fun transitionsAndAccountSwitch() {

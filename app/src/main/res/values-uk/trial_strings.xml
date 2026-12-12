@@ -4,7 +4,7 @@
     <string name="trial_description">Без облікового запису, оплати й автоматичного продовження. Для синхронізації з Google Drive потрібні платна підписка й обліковий запис.</string>
     <string name="trial_active_days">Пробний період без реклами активний (%1$d дн.)</string>
     <string name="trial_expired">7-денний пробний період без реклами завершився. Кошти не списувалися.</string>
-    <string name="trial_end_explanation">Купіть Premium і зареєструйтеся або продовжте безплатно з рекламою. Локальні дані залишаться на пристрої.</string>
+    <string name="trial_end_explanation">Купіть Premium і зареєструйтеся або продовжте безплатно з рекламою.</string>
     <string name="trial_buy">Купити Premium</string>
     <string name="trial_continue_free">Продовжити безплатно з рекламою</string>
     <string name="trial_start_failed">Не вдалося почати пробний період.</string>

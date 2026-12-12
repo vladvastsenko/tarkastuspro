@@ -1,42 +1,37 @@
 package fi.vladi.valvontapoytakirja
-import android.os.SystemClock
-import com.google.firebase.auth.FirebaseAuth
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 
 internal fun permitsCloudLease(preview: Boolean, verified: VerifiedSubscription?, uid: String?, wallNow: Long, elapsedNow: Long, deadline: Long): Boolean =
     !preview && elapsedNow < deadline && verified?.permitsPremium(uid, wallNow) == true
 
-// Temporary authenticated test access; never enabled in release or checkout builds.
-internal fun permitsDeveloperTest(debug: Boolean, preview: Boolean, checkout: Boolean, verified: Boolean, email: String?): Boolean =
-    debug && !preview && !checkout && verified && email.equals("vlad.vastsenko@gmail.com", ignoreCase = true)
+internal fun permitsDeveloperTest(debug: Boolean, preview: Boolean, checkout: Boolean, privateBuild: Boolean): Boolean =
+    debug && !preview && !checkout && privateBuild
 
-internal fun isDeveloperTestAccount(): Boolean {
-    if (!BuildConfig.DEBUG || BuildConfig.OFFLINE_PREVIEW || BuildConfig.PREMIUM_CHECKOUT_ENABLED) return false
-    val user = FirebaseAuth.getInstance().currentUser ?: return false
-    return permitsDeveloperTest(BuildConfig.DEBUG, BuildConfig.OFFLINE_PREVIEW, BuildConfig.PREMIUM_CHECKOUT_ENABLED, user.isEmailVerified, user.email)
-}
+internal fun isDeveloperTestAccount(): Boolean =
+    permitsDeveloperTest(BuildConfig.DEBUG, BuildConfig.OFFLINE_PREVIEW, BuildConfig.PREMIUM_CHECKOUT_ENABLED,
+        BuildConfig.PRO_DEVELOPER_TEST)
+
+internal fun proValidatedInternet(context: Context): Boolean = runCatching {
+    val manager = context.getSystemService(ConnectivityManager::class.java)
+    manager?.getNetworkCapabilities(manager.activeNetwork)
+        ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+}.getOrDefault(false)
 
 internal object PremiumAccess {
-    private data class Lease(val verified: VerifiedSubscription, val deadline: Long)
-    @Volatile private var lease: Lease? = null
+    private data class Binding(val app: Context, val active: () -> Boolean)
+    @Volatile private var binding: Binding? = null
     private val developerMode = DeveloperTestMode()
-    fun resetDeveloperMode() = developerMode.reset()
+    fun bind(app: Context, active: () -> Boolean) { binding = Binding(app.applicationContext, active) }
     fun setDeveloperFree(free: Boolean) {
-        if (isDeveloperTestAccount()) developerMode.select(FirebaseAuth.getInstance().currentUser?.uid, free)
+        if (isDeveloperTestAccount()) developerMode.select("private-test", free)
     }
-    fun developerPremium(): Boolean = isDeveloperTestAccount() &&
-        developerMode.premium(FirebaseAuth.getInstance().currentUser?.uid)
-    fun clear() { lease = null }
-    fun update(verified: VerifiedSubscription?, deadline: Long) {
-        lease = if (verified == null || BuildConfig.OFFLINE_PREVIEW) null else Lease(verified, deadline)
-    }
+    fun developerPremium(): Boolean = isDeveloperTestAccount() && developerMode.premium("private-test")
     fun requireCloud() {
-        check(!BuildConfig.OFFLINE_PREVIEW) { "Premium required" }
-        if (isDeveloperTestAccount()) { check(developerPremium()) { "Premium required" }; return }
-        val account = FirebaseAuth.getInstance().currentUser?.uid
-        if (BuildConfig.PREMIUM_TRIAL_SERVER_ENABLED && TrialCloudAccess.permits(account)) return
-        val current = lease
-        check(current != null && permitsCloudLease(BuildConfig.OFFLINE_PREVIEW, current.verified,
-            account, System.currentTimeMillis(), SystemClock.elapsedRealtime(), current.deadline)) { "Premium required" }
+        val current = binding
+        check(!BuildConfig.OFFLINE_PREVIEW && current != null &&
+            proValidatedInternet(current.app) && current.active()) { "Online Premium required" }
     }
 }
 
