@@ -447,7 +447,7 @@ private fun HomeScreen(
     ) {
         if (onManagement != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Tarkastus Pro", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text("T", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 SuiteSettingsButton(stringResource(R.string.settings_settings), onManagement)
             }
         } else {

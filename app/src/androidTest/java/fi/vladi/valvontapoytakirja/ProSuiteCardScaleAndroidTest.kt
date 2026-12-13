@@ -83,7 +83,7 @@ class ProSuiteCardScaleAndroidTest {
                 }
             }
         }
-        val brand = compose.onNodeWithTag("suite-pro-brand").assertTextEquals("Tarkastus Pro").assertIsDisplayed()
+        val brand = compose.onNodeWithTag("suite-pro-brand").assertTextEquals("T").assertIsDisplayed()
         val layouts = mutableListOf<TextLayoutResult>()
         brand.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getter -> getter(layouts) }
         assertFalse(layouts.single().hasVisualOverflow)

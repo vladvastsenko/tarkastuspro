@@ -230,7 +230,7 @@ fun SuiteProBrandBar(settingsLabel: String? = null, onSettings: (() -> Unit)? = 
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "Tarkastus Pro",
+                text = "T",
                 modifier = Modifier.weight(1f).testTag("suite-pro-brand"),
                 style = if (home) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.labelMedium,
             )

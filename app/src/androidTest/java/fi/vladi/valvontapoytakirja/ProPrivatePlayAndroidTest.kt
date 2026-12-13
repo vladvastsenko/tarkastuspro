@@ -30,9 +30,12 @@ class ProPrivatePlayAndroidTest {
         try {
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.waitUntil(20_000L) { compose.onAllNodesWithTag("suite-management").fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithTag("suite-pro-brand").assertTextEquals("T").assertIsDisplayed()
                 compose.onNodeWithTag("suite-management").performClick()
+                compose.onNodeWithTag("suite-pro-brand").assertTextEquals("T").assertIsDisplayed()
                 compose.onNodeWithText("Sign in / Register").assertDoesNotExist()
                 compose.onNodeWithText("Premium").performScrollTo().performClick()
+                compose.onNodeWithTag("pro-premium-title").assertTextEquals("Premium").assertIsDisplayed()
                 compose.onNodeWithText("DEVELOPER · TEST").assertExists()
                 compose.onNodeWithText("Free").performScrollTo().performClick()
                 compose.onNodeWithText("Free ✓").assertExists()

@@ -230,8 +230,8 @@ class ProSuiteDesignAndroidTest {
                     compose.onAllNodesWithTag("suite-management").fetchSemanticsNodes().isNotEmpty()
                 }
                 fun assertBrand() {
-                    compose.onNodeWithTag("suite-pro-brand").assertTextEquals("Tarkastus Pro").assertIsDisplayed()
-                    compose.onAllNodesWithText("Tarkastus Pro").assertCountEquals(1)
+                    compose.onNodeWithTag("suite-pro-brand").assertTextEquals("T").assertIsDisplayed()
+                    compose.onNodeWithText("Tarkastus Pro").assertDoesNotExist()
                 }
                 home()
                 assertBrand()
@@ -258,7 +258,7 @@ class ProSuiteDesignAndroidTest {
                 compose.onNodeWithTag("suite-management").assertDoesNotExist()
                 screenshot("settings")
                 compose.onNodeWithText(personalBackupTitle("ru") + " · Premium").performScrollTo().assertHasClickAction().performClick()
-                compose.onNodeWithText("Tarkastus Pro Premium").assertIsDisplayed()
+                compose.onNodeWithTag("pro-premium-title").assertTextEquals("Premium").assertIsDisplayed()
                 compose.onNodeWithText(localBackupLabels("ru")[1]).assertDoesNotExist()
                 compose.onNodeWithText(localBackupLabels("ru")[2]).assertDoesNotExist()
                 compose.onNodeWithText("Google Drive").assertDoesNotExist()

@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fi.vladi.tarkastuspoytakirja.AppLanguage
@@ -53,7 +54,7 @@ internal fun PremiumManagementScreen(controller: PremiumController, onBack: () -
     val l = labels(lang)
     var startFailed by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Tarkastus Pro Premium", style = MaterialTheme.typography.headlineMedium)
+        Text("Premium", Modifier.testTag("pro-premium-title"), style = MaterialTheme.typography.headlineMedium)
         Text(when {
             controller.active || controller.offlinePaid -> "Premium"
             else -> subscriptionLabel(lang, SubscriptionState.FREE)
