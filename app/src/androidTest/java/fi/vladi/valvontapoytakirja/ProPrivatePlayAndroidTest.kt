@@ -42,7 +42,8 @@ class ProPrivatePlayAndroidTest {
                 scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
                 compose.onNodeWithText("Google Drive").performScrollTo().performClick()
                 compose.onNodeWithTag("pro-premium-title").assertIsDisplayed()
-                compose.onNodeWithText(personalBackupTitle("en"), substring = true).assertDoesNotExist()
+                compose.onNode(hasText(personalBackupTitle("en"), substring = true) and hasClickAction()).assertDoesNotExist()
+                compose.onNodeWithText("Settings → Google Drive → Personal backups", substring = true).assertExists()
                 compose.onNodeWithText(localBackupLabels("en")[1]).assertDoesNotExist()
                 compose.onNode(hasText("Premium", substring = false) and hasClickAction()).performScrollTo().performClick()
                 compose.onNodeWithText("Premium ✓").assertExists()
