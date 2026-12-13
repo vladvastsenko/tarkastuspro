@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import fi.vladi.valvontapoytakirja.PremiumAccess
 import fi.vladi.valvontapoytakirja.personalBackupTitle
+import fi.vladi.valvontapoytakirja.localBackupLabels
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -59,7 +60,7 @@ private fun foldersOverlap(first: String?, second: String?): Boolean {
 }
 
 @Composable
-fun CloudBackupScreen(onBack: () -> Unit) {
+fun CloudBackupScreen(onBack: () -> Unit, onLocalBackup: (() -> Unit)? = null) {
     val context = LocalContext.current
     fun stillHasDriveAccess() = runCatching { PremiumAccess.requireCloud() }.isSuccess
     val preferences = remember(context) { context.getSharedPreferences("${BACKUP_PREFS}_device_v2", Context.MODE_PRIVATE) }
@@ -207,6 +208,9 @@ fun CloudBackupScreen(onBack: () -> Unit) {
         Text(sharedPdfOnlyHint(language), style = MaterialTheme.typography.bodySmall)
         HorizontalDivider()
         Text(personalBackupTitle(language), style = MaterialTheme.typography.titleLarge)
+        if (onLocalBackup != null) {
+            SuiteProMenuCard(localBackupLabels(language)[0], SuiteProSymbol.Backup, onLocalBackup, enabled = !busy)
+        }
         Text(status, style = MaterialTheme.typography.bodyMedium)
         if (privateBackupTree != null) privateName?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
         OutlinedButton(onClick = { if (stillHasDriveAccess()) privateBackupPicker.launch(null) }, modifier = Modifier.fillMaxWidth(), enabled = !busy) {

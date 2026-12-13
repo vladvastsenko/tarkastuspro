@@ -266,6 +266,8 @@ private fun UnifiedLauncher(consent: AdConsentManager?) {
     var showSharedSettings by rememberSaveable { mutableStateOf(false) }
     var showManagement by rememberSaveable { mutableStateOf(false) }
     var showCloudBackup by rememberSaveable { mutableStateOf(false) }
+    // Keep the chosen Drive view mounted across Android's document pickers.
+    var driveOnlineAtEntry by rememberSaveable { mutableStateOf(false) }
     val hasDrivePremium = !BuildConfig.OFFLINE_PREVIEW && network.validated && premium.driveAllowed
     var showUserGuide by rememberSaveable { mutableStateOf(false) }
 
@@ -302,7 +304,7 @@ private fun UnifiedLauncher(consent: AdConsentManager?) {
     ) {
       Column(Modifier.fillMaxSize()) {
         val atHome = !showLocalBackup && !showPremium && !showUserGuide &&
-            !(showCloudBackup && !BuildConfig.OFFLINE_PREVIEW) && !showSharedSettings &&
+            !showCloudBackup && !showSharedSettings &&
             !showManagement && !showReportCollection && !showFreeReport && !showMoistureReport &&
             !showFireReport && !showValvonta
         if (atHome) {
@@ -325,10 +327,17 @@ private fun UnifiedLauncher(consent: AdConsentManager?) {
             Box(modifier = Modifier.weight(1f)) { UserGuideScreen(onBack = { showUserGuide = false }) }
             if ((pdfAdsEnabled)) CloudAdMobBanner()
         }
-    } else if (showCloudBackup && !BuildConfig.OFFLINE_PREVIEW) {
+    } else if (showCloudBackup) {
+        val openLocalBackup: (() -> Unit)? = if (personalTools.visible) {
+            { if (personalTools.check()) showLocalBackup = true else showPremium = true }
+        } else null
         Column(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.weight(1f)) {
-                CloudBackupScreen(onBack = { showCloudBackup = false })
+                if (driveOnlineAtEntry && !BuildConfig.OFFLINE_PREVIEW) {
+                    CloudBackupScreen(onBack = { showCloudBackup = false }, onLocalBackup = openLocalBackup)
+                } else {
+                    LocalOnlyDriveScreen(onBack = { showCloudBackup = false }, onLocalBackup = openLocalBackup)
+                }
             }
             if ((pdfAdsEnabled)) CloudAdMobBanner()
         }
@@ -342,13 +351,12 @@ private fun UnifiedLauncher(consent: AdConsentManager?) {
                 showSharedSettings = true
             },
             onCloudBackup = {
-                if (hasDrivePremium) showCloudBackup = true else showPremium = true
+                if (hasDrivePremium || personalTools.check()) {
+                    driveOnlineAtEntry = hasDrivePremium
+                    showCloudBackup = true
+                } else showPremium = true
             },
             onPremium = { showPremium = true },
-            localBackupPremium = personalTools.visible,
-            onLocalBackup = {
-                if (personalTools.check()) showLocalBackup = true else showPremium = true
-            },
             onUserGuide = { showUserGuide = true },
             onBack = { showManagement = false },
             consent = consent
@@ -442,8 +450,6 @@ private fun ManagementScreen(
     onSettings: () -> Unit,
     onCloudBackup: () -> Unit,
     onPremium: () -> Unit,
-    localBackupPremium: Boolean,
-    onLocalBackup: () -> Unit,
     onUserGuide: () -> Unit,
     onBack: () -> Unit,
     consent: AdConsentManager?
@@ -491,22 +497,32 @@ private fun ManagementScreen(
                 }
             }
         }
-        val backupTitle = personalBackupTitle(AppLanguage.selected(context))
-        SuiteProMenuCard(
-            if (localBackupPremium) backupTitle else "$backupTitle · Premium",
-            SuiteProSymbol.Backup,
-            onLocalBackup,
-        )
         SuiteProMenuCard("Premium", SuiteProSymbol.Premium, onPremium)
         if (!BuildConfig.OFFLINE_PREVIEW) BiometricSettingsControl()
         SuiteProMenuCard(stringResource(R.string.shared_settings), SuiteProSymbol.Person, onSettings)
         SuiteProMenuCard(stringResource(R.string.user_guide_title), SuiteProSymbol.Guide, onUserGuide)
-        SuiteProMenuCard("Google Drive", SuiteProSymbol.Drive,
-            onClick = onCloudBackup, enabled = !BuildConfig.OFFLINE_PREVIEW)
+        SuiteProMenuCard("Google Drive", SuiteProSymbol.Drive, onClick = onCloudBackup)
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
             Text("← " + stringResource(R.string.back))
         }
         AdPrivacySettingsButton(consent)
+    }
+}
+
+// The local ZIP remains usable with offline Premium or the existing local-only trial.
+@Composable
+private fun LocalOnlyDriveScreen(onBack: () -> Unit, onLocalBackup: (() -> Unit)?) {
+    val language = AppLanguage.selected(LocalContext.current)
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(SuiteProLayout.gutter),
+        verticalArrangement = Arrangement.spacedBy(SuiteProLayout.gap),
+    ) {
+        OutlinedButton(onClick = onBack) { Text(stringResource(R.string.cloud_back)) }
+        Text("Google Drive", style = MaterialTheme.typography.headlineMedium)
+        if (onLocalBackup != null) {
+            Text(personalBackupTitle(language), style = MaterialTheme.typography.titleLarge)
+            SuiteProMenuCard(localBackupLabels(language)[0], SuiteProSymbol.Backup, onLocalBackup)
+        }
     }
 }
 

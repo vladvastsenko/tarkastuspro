@@ -28,7 +28,7 @@ class ProPrivatePlayAndroidTest {
         AppLanguage.save(context, "en")
         guide.edit().putBoolean("dont_show_again", true).commit()
         try {
-            ActivityScenario.launch(MainActivity::class.java).use {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 compose.waitUntil(20_000L) { compose.onAllNodesWithTag("suite-management").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithTag("suite-pro-brand").assertContentDescriptionEquals("Tarkastus Pro").assertIsDisplayed()
                 compose.onNodeWithTag("suite-management").performClick()
@@ -39,9 +39,24 @@ class ProPrivatePlayAndroidTest {
                 compose.onNodeWithText("DEVELOPER · TEST").assertExists()
                 compose.onNodeWithText("Free").performScrollTo().performClick()
                 compose.onNodeWithText("Free ✓").assertExists()
+                scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+                compose.onNodeWithText("Google Drive").performScrollTo().performClick()
+                compose.onNodeWithTag("pro-premium-title").assertIsDisplayed()
+                compose.onNodeWithText(personalBackupTitle("en"), substring = true).assertDoesNotExist()
+                compose.onNodeWithText(localBackupLabels("en")[1]).assertDoesNotExist()
                 compose.onNode(hasText("Premium", substring = false) and hasClickAction()).performScrollTo().performClick()
                 compose.onNodeWithText("Premium ✓").assertExists()
                 compose.onNodeWithText("Subscribe").assertDoesNotExist()
+                scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+                compose.onNodeWithText(personalBackupTitle("en"), substring = true).assertDoesNotExist()
+                val drive = compose.onNodeWithText("Google Drive")
+                drive.performScrollTo().performClick()
+                compose.onNodeWithText(personalBackupTitle("en")).assertExists()
+                compose.onNodeWithText(localBackupLabels("en")[0]).performScrollTo().performClick()
+                compose.onNodeWithText(localBackupLabels("en")[1]).assertIsDisplayed()
+                compose.onNodeWithText(localBackupLabels("en")[2]).assertIsDisplayed()
+                scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+                compose.onNodeWithText("Google Drive").assertExists()
             }
         } finally {
             PremiumAccess.setDeveloperFree(false)
