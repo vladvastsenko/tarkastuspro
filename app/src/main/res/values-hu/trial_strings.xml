@@ -4,7 +4,7 @@
     <string name="trial_description">Nincs szükség fiókra vagy fizetésre, és nincs automatikus megújítás. A Google Drive-szinkronizáláshoz fizetős előfizetés és fiók kell.</string>
     <string name="trial_active_days">A reklámmentes próbaidőszak aktív (%1$d n)</string>
     <string name="trial_expired">A 7 napos reklámmentes próbaidőszak lejárt. Nem számítottunk fel díjat.</string>
-    <string name="trial_end_explanation">Vásárolj Premiumot és regisztrálj, vagy folytasd ingyen, reklámokkal. A helyi adatok az eszközödön maradnak.</string>
+    <string name="trial_end_explanation">Vásárolj Premiumot és regisztrálj, vagy folytasd ingyen, reklámokkal.</string>
     <string name="trial_buy">Premium vásárlása</string>
     <string name="trial_continue_free">Folytatás ingyen, reklámokkal</string>
     <string name="trial_start_failed">A próbaidőszak nem indítható el.</string>

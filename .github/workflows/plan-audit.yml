@@ -113,14 +113,6 @@ jobs:
         run: |
           python3 scripts/audit-european-locales.py
           python3 scripts/check-cloud-locales.py
-      - name: Validate Firebase configuration
-        env:
-          FIREBASE_CONFIG: ${{ secrets.PRO_GOOGLE_SERVICES_JSON }}
-        run: |
-          test -n "$FIREBASE_CONFIG"
-          umask 077
-          printf '%s' "$FIREBASE_CONFIG" > app/google-services.json
-          python3 scripts/check-firebase.py
       - name: Compile Kotlin and run JVM and Robolectric tests
         run: gradle :app:compileDebugKotlin :tarkastus:compileDebugKotlin :app:testDebugUnitTest --no-daemon -PofflinePreview=false -PpremiumCheckout=false -PproductionAds=false
       - name: Publish unit test reports

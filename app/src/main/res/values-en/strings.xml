@@ -6,7 +6,7 @@
     <string name="cloud_sync_now">Cloud backup and synchronization</string>
     <string name="back">Back</string>
     <string name="language">Language</string>
-    <string name="report_valvonta">Supervision report</string>
+    <string name="report_valvonta">Waterproofing inspection</string>
     <string name="report_tarkastus">Inspection report</string>
     <string name="free">Free</string>
     <string name="pro">Pro</string>
@@ -84,7 +84,7 @@
     <string name="loc2_floor_area">Floor area (m²)</string>
     <string name="loc2_heating">Underfloor heating</string>
     <string name="loc2_additional_notes">Additional notes</string>
-    <string name="loc2_pdf_title_valvonta">SUPERVISION REPORT</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Take a photo or select multiple images from the gallery.</string>
     <string name="loc3_waterproof_intro">Wet-room waterproofing inspection reports</string>
     <string name="loc3_folder">Folder: </string>

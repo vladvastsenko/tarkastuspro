@@ -34,13 +34,19 @@ class PremiumTrialFlowTest {
         check(guide.edit().putBoolean("dont_show_again", true).commit())
         try {
             ActivityScenario.launch(MainActivity::class.java).use {
-                compose.waitUntil(15_000) { compose.onAllNodesWithText("⚙").fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithText("⚙").performClick()
-                compose.onNodeWithText("Premium").performScrollTo().performClick()
-                compose.onNodeWithText("Try all Premium features for 7 days", substring = true).assertExists()
+                compose.waitUntil(15_000) { compose.onAllNodesWithTag("suite-management").fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithTag("suite-management").performClick()
+                compose.onNodeWithText("Personal backups · Premium").performScrollTo().performClick()
+                compose.onNodeWithText("Save ZIP").assertDoesNotExist()
+                compose.onNodeWithText("Restore ZIP").assertDoesNotExist()
+                compose.onNodeWithText("Try offline work and local Premium tools for 7 days", substring = true).assertExists()
                 compose.onNodeWithText("Start 7 free days").performScrollTo().performClick()
                 compose.onNodeWithText("Premium trial: 7 days left").assertExists()
                 assertTrue(prefs.contains("started"))
+                it.onActivity { activity -> activity.onBackPressedDispatcher.onBackPressed() }
+                compose.onNodeWithText("Personal backups").performScrollTo().performClick()
+                compose.onNodeWithText("Save ZIP").assertIsEnabled()
+                compose.onNodeWithText("Restore ZIP").assertIsEnabled()
             }
 
             val past = System.currentTimeMillis() - TRIAL_DURATION_MS - 1
@@ -50,10 +56,10 @@ class PremiumTrialFlowTest {
                 compose.onNodeWithText("Buy Premium").assertIsNotEnabled()
                 compose.onNodeWithText("Continue free with ads").performClick()
                 compose.onNodeWithText("Your 7-day trial has ended").assertDoesNotExist()
-                compose.onNodeWithText("⚙").assertExists()
+                compose.onNodeWithTag("suite-management").assertExists()
             }
             ActivityScenario.launch(MainActivity::class.java).use {
-                compose.waitUntil(15_000) { compose.onAllNodesWithText("⚙").fetchSemanticsNodes().isNotEmpty() }
+                compose.waitUntil(15_000) { compose.onAllNodesWithTag("suite-management").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithText("Your 7-day trial has ended").assertDoesNotExist()
                 assertTrue(prefs.getBoolean("dismissed", false))
                 assertTrue(testFile.readText() == "keep local data")

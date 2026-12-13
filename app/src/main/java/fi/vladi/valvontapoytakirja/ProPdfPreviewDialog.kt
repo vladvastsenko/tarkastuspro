@@ -1,5 +1,7 @@
 package fi.vladi.valvontapoytakirja
 
+import fi.vladi.tarkastuspoytakirja.SuiteOutlinedButton as OutlinedButton
+
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer

@@ -15,6 +15,11 @@ object PdfFileNames {
             .joinToString("_").ifBlank { part(fallback).ifBlank { "Report" } } + ".pdf"
     }
 
+    /** Control title and the user-entered site detail, without a project name or ID. */
+    fun report(title: String, siteDetail: String): String =
+        listOf(part(title).ifBlank { "Report" }, part(siteDetail))
+            .filter { it.isNotBlank() }.joinToString("_") + ".pdf"
+
     /** The first export keeps its plain name. Later copies get (2), (3), etc. */
     fun available(name: String, exists: (String) -> Boolean): String =
         generateSequence(1) { it + 1 }.map { revision ->

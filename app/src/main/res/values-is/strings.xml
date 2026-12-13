@@ -6,7 +6,7 @@
     <string name="cloud_sync_now">Öryggisafrit og samstilling í skýi</string>
     <string name="back">Til baka</string>
     <string name="language">Tungumál</string>
-    <string name="report_valvonta">Eftirlitsskýrsla</string>
+    <string name="report_valvonta">Eftirlit með vatnsþéttingu</string>
     <string name="report_tarkastus">Skoðunarskýrsla</string>
     <string name="free">Ókeypis</string>
     <string name="pro">Pro</string>
@@ -84,7 +84,7 @@
     <string name="loc2_floor_area">Flatarmál gólfs (m²)</string>
     <string name="loc2_heating">Gólfhiti</string>
     <string name="loc2_additional_notes">Viðbótarathugasemdir</string>
-    <string name="loc2_pdf_title_valvonta">EFTIRLITSSKÝRSLA</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Taktu ljósmynd eða veldu margar myndir úr myndasafninu.</string>
     <string name="loc3_waterproof_intro">Skoðunarskýrslur um vatnsþéttingu votrýma</string>
     <string name="loc3_folder">Mappa: </string>

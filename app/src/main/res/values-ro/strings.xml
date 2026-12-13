@@ -6,7 +6,7 @@
     <string name="cloud_sync_now">Copii de siguranță și sincronizare în cloud</string>
     <string name="back">Înapoi</string>
     <string name="language">Limbă</string>
-    <string name="report_valvonta">Raport de supraveghere</string>
+    <string name="report_valvonta">Verificarea hidroizolației</string>
     <string name="report_tarkastus">Raport de inspecție</string>
     <string name="free">Gratuit</string>
     <string name="pro">Pro</string>
@@ -84,7 +84,7 @@
     <string name="loc2_floor_area">Suprafața pardoselii (m²)</string>
     <string name="loc2_heating">Încălzire prin pardoseală</string>
     <string name="loc2_additional_notes">Observații suplimentare</string>
-    <string name="loc2_pdf_title_valvonta">RAPORT DE SUPRAVEGHERE</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Faceți o fotografie sau selectați mai multe imagini din galerie.</string>
     <string name="loc3_waterproof_intro">Rapoarte de inspecție a hidroizolației încăperilor umede</string>
     <string name="loc3_folder">Dosar: </string>

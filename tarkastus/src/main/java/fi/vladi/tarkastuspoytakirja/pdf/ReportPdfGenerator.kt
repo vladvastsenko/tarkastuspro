@@ -65,10 +65,6 @@ object ReportPdfGenerator {
         val footerText = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.footerText else report.footerText.ifBlank { settings.footerText }
         val writer = PdfWriter(document, logoPath, headerText, footerText, totalPages, language,pageOffset,localTotal,report.photosPerPdfPage.takeIf{freeform},PdfPhotoQuality.selected(context))
         writer.title(fi.vladi.tarkastuspoytakirja.model.ReportTypes.title(report, language))
-        if(freeform && report.countryCode.isNotBlank()){
-            val country=runCatching{java.util.Locale.Builder().setRegion(report.countryCode).build().getDisplayCountry(java.util.Locale.forLanguageTag(language))}.getOrDefault(report.countryCode)
-            writer.field("","$country (${report.countryCode})")
-        }
         if (report.reportType != "freeform" || report.useSharedSettings) {
         if (report.customerName.isNotBlank()) writer.labeledField("Tilaaja", report.customerName)
         if (report.customerBusinessId.isNotBlank()) writer.labeledField("Y-tunnus", report.customerBusinessId)

@@ -688,7 +688,7 @@ internal fun changeLocalWetMaterials(report:InspectionReport,materials:List<Mate
         signatureStrokes=if(report.settingsSnapshotCreated)report.signatureStrokes else emptyList(),
         signatureImagePath=if(report.settingsSnapshotCreated)report.signatureImagePath else "")
     return if(context(report.materials)==context(materials))revised else revised.copy(
-        waterproofingSpecProductKey="",waterproofingSpecSource="",
+        waterproofingSpecProductKey="",waterproofingFloorSpecProductKey=null,waterproofingSpecSource="",
         wallRequiredWaterproofingConsumptionPerM2="",floorRequiredWaterproofingConsumptionPerM2="",
         wallRequiredMinimumThicknessMm="",floorRequiredMinimumThicknessMm="")
 }

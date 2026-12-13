@@ -1,5 +1,13 @@
 package fi.vladi.valvontapoytakirja
 
+import fi.vladi.tarkastuspoytakirja.SuiteActionFlow
+
+import fi.vladi.tarkastuspoytakirja.SuiteDangerText
+
+import fi.vladi.tarkastuspoytakirja.SuiteButton as Button
+import fi.vladi.tarkastuspoytakirja.SuiteOutlinedButton as OutlinedButton
+import fi.vladi.tarkastuspoytakirja.SuiteCard as Card
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -16,10 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -174,7 +179,7 @@ fun SettingsScreen(
                 }
                 if (shownPersonal.signatureImagePath.isNotBlank()) {
                     TextButton(onClick = { personalDraft = personalDraft?.copy(signatureImagePath = "") }) {
-                        Text(stringResource(R.string.settings_remove_image))
+                        SuiteDangerText(stringResource(R.string.settings_remove_image))
                     }
                 }
             }
@@ -204,7 +209,7 @@ fun SettingsScreen(
                     Text(if (shownPersonal.logoPath.isBlank()) stringResource(R.string.settings_choose_logo) else stringResource(R.string.settings_change_logo))
                 }
                 if (shownPersonal.logoPath.isNotBlank()) {
-                    TextButton(onClick = { personalDraft = personalDraft?.copy(logoPath = "") }) { Text(stringResource(R.string.settings_delete)) }
+                    TextButton(onClick = { personalDraft = personalDraft?.copy(logoPath = "") }) { SuiteDangerText(stringResource(R.string.settings_delete)) }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -281,7 +286,7 @@ fun SettingsScreen(
                 }
                 if (draft.signatureImagePath.isNotBlank()) {
                     TextButton(onClick = { editingInspector = draft.copy(signatureImagePath = "") }) {
-                        Text(stringResource(R.string.settings_remove_image))
+                        SuiteDangerText(stringResource(R.string.settings_remove_image))
                     }
                 }
             }
@@ -294,7 +299,7 @@ fun SettingsScreen(
                     editingInspector = draft.copy(signatureStrokes = settings.signatureStrokes, signatureImagePath = "")
                 }) { Text(stringResource(R.string.inspector_copy_signature)) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SuiteActionFlow {
                 Button(onClick = { onSaveInspector(draft); editingInspector = null }, enabled = draft.name.isNotBlank()) {
                     Text(stringResource(R.string.inspector_save))
                 }
@@ -303,7 +308,7 @@ fun SettingsScreen(
                 }
                 if (inspectors.any { it.id == draft.id }) {
                     TextButton(onClick = { pendingInspectorDeletion = draft }) {
-                        Text(stringResource(R.string.settings_delete_action))
+                        SuiteDangerText(stringResource(R.string.settings_delete_action))
                     }
                 }
             }
@@ -312,14 +317,14 @@ fun SettingsScreen(
         pendingInspectorDeletion?.let { inspector ->
             AlertDialog(
                 onDismissRequest = { pendingInspectorDeletion = null },
-                title = { Text(stringResource(R.string.settings_delete_action)) },
+                title = { SuiteDangerText(stringResource(R.string.settings_delete_action)) },
                 text = { Text(inspectors.firstOrNull { it.id == inspector.id }?.name ?: inspector.name) },
                 confirmButton = {
                     TextButton(onClick = {
                         onDeleteInspector(inspector.id)
                         if (editingInspector?.id == inspector.id) editingInspector = null
                         pendingInspectorDeletion = null
-                    }) { Text(stringResource(R.string.settings_delete_action)) }
+                    }) { SuiteDangerText(stringResource(R.string.settings_delete_action)) }
                 },
                 dismissButton = {
                     TextButton(onClick = { pendingInspectorDeletion = null }) {
@@ -439,7 +444,7 @@ fun SettingsScreen(
                     TextButton(enabled = work.allowed, onClick = {
                         if (!work.tryBegin()) return@TextButton
                         editingSite = draft.copy(fieldDefinitions = draft.fieldDefinitions.filterNot { it.id == definition.id })
-                    }) { Text(stringResource(R.string.settings_delete)) }
+                    }) { SuiteDangerText(stringResource(R.string.settings_delete)) }
                 }
             }
             OutlinedButton(

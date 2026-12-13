@@ -81,7 +81,7 @@
     <string name="cloud_sync_now">Copia de seguridad y sincronización en la nube</string>
     <string name="back">Atrás</string>
     <string name="language">Idioma</string>
-    <string name="report_valvonta">Informe de supervisión</string>
+    <string name="report_valvonta">Control de impermeabilización</string>
     <string name="report_tarkastus">Informe de inspección</string>
     <string name="free">Gratis</string>
     <string name="pro">Pro</string>
@@ -232,7 +232,7 @@
     <string name="loc2_floor_area">Superficie del suelo (m²)</string>
     <string name="loc2_heating">Calefacción por suelo radiante</string>
     <string name="loc2_additional_notes">Notas adicionales</string>
-    <string name="loc2_pdf_title_valvonta">INFORME DE SUPERVISIÓN</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Tome una foto o seleccione varias imágenes de la galería.</string>
     <string name="loc3_waterproof_intro">Informes de inspección de impermeabilización de zonas húmedas</string>
     <string name="loc3_wall_coating">Paredes — impermeabilizante utilizado (kg o l)</string>

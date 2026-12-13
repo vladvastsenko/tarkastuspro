@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_delete_confirmation">Permanently delete this report and its photos?</string>
+</resources>

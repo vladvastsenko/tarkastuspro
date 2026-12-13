@@ -17,10 +17,11 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
 
 internal suspend fun exportCustomPdfConfirmed(context: Context, store: CustomStore, report: CustomDocument,
     filePrefix: String = "custom_", planPins: List<fi.vladi.tarkastuspoytakirja.plans.NumberedPlanPin> = emptyList(),
-    includeSharedIdentity: Boolean = true, moistureCharts: List<Pair<String,MoistureTrend>> = emptyList()): android.net.Uri? {
+    includeSharedIdentity: Boolean = true, moistureCharts: List<Pair<String,MoistureTrend>> = emptyList(),
+    confirm: suspend (File) -> Boolean = { fi.vladi.tarkastuspoytakirja.pdf.confirmPdfOutput(context,it) }): android.net.Uri? {
     val file=generateCustomPdfFile(context,store,report,filePrefix,planPins,includeSharedIdentity,moistureCharts)
     try{
-        if(!fi.vladi.tarkastuspoytakirja.pdf.confirmPdfOutput(context,file))return null
+        if(!confirm(file))return null
         return archiveCustomPdf(context,report,file)
     }finally{file.delete()}
 }
@@ -295,10 +296,6 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
                 proAddressLabel(lang) to proPartyValue(report,"address"),
                 words.getValue("installer") to proPartyValue(report,"installer")
             ).forEach{(label,value)->field(label,value)}
-        }
-        if(specialized)report.countryProfile?.let{profile->
-            val language=report.pdfLanguage.ifBlank{fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context)}
-            field(countryWords(language)[0],countryName(profile.countryCode,language)+" ("+profile.countryCode+")")
         }
         if (!specialized && report.useSharedSettings && includeSharedIdentity) {
             listOf(report.customerText, report.siteText, report.inspectorText.ifBlank { listOf(settings.inspectorName, settings.inspectorCertificateNumber, settings.inspectorPhone, settings.inspectorEmail).filter { it.isNotBlank() }.joinToString("\n") }).filter { it.isNotBlank() }.forEach { line(it) }

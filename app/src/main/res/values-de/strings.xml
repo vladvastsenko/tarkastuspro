@@ -81,7 +81,7 @@
     <string name="cloud_sync_now">Cloud-Sicherung und Synchronisierung</string>
     <string name="back">Zurück</string>
     <string name="language">Sprache</string>
-    <string name="report_valvonta">Überwachungsbericht</string>
+    <string name="report_valvonta">Abdichtungsprüfung</string>
     <string name="report_tarkastus">Prüfbericht</string>
     <string name="free">Kostenlos</string>
     <string name="pro">Pro</string>
@@ -232,7 +232,7 @@
     <string name="loc2_floor_area">Bodenfläche (m²)</string>
     <string name="loc2_heating">Fußbodenheizung</string>
     <string name="loc2_additional_notes">Zusätzliche Hinweise</string>
-    <string name="loc2_pdf_title_valvonta">ÜBERWACHUNGSBERICHT</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Nehmen Sie ein Foto auf oder wählen Sie mehrere Bilder aus der Galerie.</string>
     <string name="loc3_waterproof_intro">Prüfberichte zur Abdichtung von Nassräumen</string>
     <string name="loc3_wall_coating">Wände — verwendete Abdichtung (kg oder l)</string>

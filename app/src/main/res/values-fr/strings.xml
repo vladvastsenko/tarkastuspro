@@ -81,7 +81,7 @@
     <string name="cloud_sync_now">Sauvegarde et synchronisation cloud</string>
     <string name="back">Retour</string>
     <string name="language">Langue</string>
-    <string name="report_valvonta">Rapport de surveillance</string>
+    <string name="report_valvonta">Contrôle de l’étanchéité</string>
     <string name="report_tarkastus">Rapport de contrôle</string>
     <string name="free">Gratuit</string>
     <string name="pro">Pro</string>
@@ -232,7 +232,7 @@
     <string name="loc2_floor_area">Surface du sol (m²)</string>
     <string name="loc2_heating">Chauffage au sol</string>
     <string name="loc2_additional_notes">Notes complémentaires</string>
-    <string name="loc2_pdf_title_valvonta">RAPPORT DE SURVEILLANCE</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Prenez une photo ou sélectionnez plusieurs images dans la galerie.</string>
     <string name="loc3_waterproof_intro">Rapports de contrôle de l’étanchéité des locaux humides</string>
     <string name="loc3_wall_coating">Murs — étanchéité utilisée (kg ou l)</string>

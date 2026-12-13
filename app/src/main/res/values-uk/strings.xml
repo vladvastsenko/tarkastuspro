@@ -6,7 +6,7 @@
     <string name="cloud_sync_now">Резервне копіювання та синхронізація в хмарі</string>
     <string name="back">Назад</string>
     <string name="language">Мова</string>
-    <string name="report_valvonta">Звіт технічного нагляду</string>
+    <string name="report_valvonta">Контроль гідроізоляції</string>
     <string name="report_tarkastus">Звіт про огляд</string>
     <string name="free">Безкоштовно</string>
     <string name="pro">Pro</string>
@@ -84,7 +84,7 @@
     <string name="loc2_floor_area">Площа підлоги (m²)</string>
     <string name="loc2_heating">Підігрів підлоги</string>
     <string name="loc2_additional_notes">Додаткові примітки</string>
-    <string name="loc2_pdf_title_valvonta">ЗВІТ ТЕХНІЧНОГО НАГЛЯДУ</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Зробіть фото або виберіть кілька зображень із галереї.</string>
     <string name="loc3_waterproof_intro">Звіти про контроль гідроізоляції мокрих приміщень</string>
     <string name="loc3_folder">Папка: </string>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="full_trial_description">Izmēģini visas Premium funkcijas 7 dienas bez reklāmām, maksājuma vai automātiskas maksas ieturēšanas. Strādā bezsaistē bez konta. Pieraksties apstiprinātā kontā, lai izmēģinātu sinhronizāciju ar Google disku un sadarbību tiešsaistē.</string>
+    <string name="full_trial_description">Izmēģini darbu bezsaistē un vietējās Premium funkcijas 7 dienas bez reklāmām, maksām vai automātiskiem maksājumiem. Google Drive nav iekļauts.</string>
     <string name="full_trial_connect">Pievienot Google disku ar Google kontu</string>
     <string name="full_trial_connect_error">Neizdevās apstiprināt izmēģinājuma kontu. Pārbaudi savienojumu vai pieraksties esošajā kontā.</string>
     <string name="full_trial_finished">Maksa netika ieturēta. Iegādājies Premium vai turpini bez maksas ar reklāmām. Vietējie pārskati saglabājas.</string>

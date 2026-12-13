@@ -6,7 +6,7 @@
     <string name="cloud_sync_now">Felhőalapú biztonsági mentés és szinkronizálás</string>
     <string name="back">Vissza</string>
     <string name="language">Nyelv</string>
-    <string name="report_valvonta">Műszaki felügyeleti jegyzőkönyv</string>
+    <string name="report_valvonta">Vízszigetelés ellenőrzése</string>
     <string name="report_tarkastus">Ellenőrzési jegyzőkönyv</string>
     <string name="free">Ingyenes</string>
     <string name="pro">Pro</string>
@@ -84,7 +84,7 @@
     <string name="loc2_floor_area">Padlófelület (m²)</string>
     <string name="loc2_heating">Padlófűtés</string>
     <string name="loc2_additional_notes">További megjegyzések</string>
-    <string name="loc2_pdf_title_valvonta">MŰSZAKI FELÜGYELETI JEGYZŐKÖNYV</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Készítsen fényképet, vagy válasszon több képet a galériából.</string>
     <string name="loc3_waterproof_intro">Nedves helyiségek vízszigetelési ellenőrzési jegyzőkönyvei</string>
     <string name="loc3_folder">Mappa: </string>

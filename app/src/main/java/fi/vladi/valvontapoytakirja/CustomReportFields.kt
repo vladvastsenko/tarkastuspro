@@ -152,7 +152,8 @@ internal fun CustomPhotos(images: List<String>, store: CustomStore, onImages: (L
         onImport(true)
         scope.launch {
             try {
-                if (ok && file != null && file.length() > 0) {
+                if (ok) {
+                    check(file != null && file.length() > 0) { "Camera returned no image" }
                     val name = withContext(Dispatchers.IO) {
                         val uri = FileProvider.getUriForFile(context,context.packageName+".fileprovider",file)
                         store.importImage(context,uri)
@@ -165,7 +166,9 @@ internal fun CustomPhotos(images: List<String>, store: CustomStore, onImages: (L
         }
     }
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(enabled = work.allowed && !importing, onClick = { if (work.tryBegin()) gallery.launch("image/*") },modifier=Modifier.weight(1f)) { Text(androidx.compose.ui.res.stringResource(R.string.ui_gallery)) }
+        OutlinedButton(enabled = work.allowed && !importing, onClick = {
+            if (work.tryBegin()) runCatching { gallery.launch("image/*") }.onFailure { onError() }
+        },modifier=Modifier.weight(1f)) { Text(androidx.compose.ui.res.stringResource(R.string.ui_gallery)) }
         OutlinedButton(enabled = work.allowed && !importing, modifier=Modifier.weight(1f), onClick = {
             if (!work.tryBegin()) return@OutlinedButton
             runCatching {

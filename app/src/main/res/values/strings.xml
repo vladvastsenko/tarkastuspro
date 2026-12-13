@@ -84,7 +84,7 @@
     <string name="loc2_floor_area">Lattian pinta-ala (m²)</string>
     <string name="loc2_heating">Lattialämmitys</string>
     <string name="loc2_additional_notes">Lisähuomiot</string>
-    <string name="loc2_pdf_title_valvonta">VALVONTAPÖYTÄKIRJA</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Voit ottaa kuvan kameralla tai valita useita kuvia galleriasta.</string>
     <string name="loc3_waterproof_intro">Märkätilojen vedeneristyksen tarkastusraportit</string>
     <string name="loc3_folder">Kansio: </string>

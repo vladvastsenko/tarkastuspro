@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="full_trial_description">Essayez toutes les fonctions Premium pendant 7 jours sans publicité, paiement ni prélèvement automatique. Travaillez hors ligne sans compte. Connectez-vous avec un compte vérifié pour essayer la synchronisation Google Drive et la collaboration en ligne.</string>
+    <string name="full_trial_description">Essayez le travail hors ligne et les fonctions Premium locales pendant 7 jours, sans publicité, paiement ni prélèvement automatique. Google Drive est exclu de l’essai.</string>
     <string name="full_trial_connect">Connecter Google Drive avec Google</string>
     <string name="full_trial_connect_error">Impossible de vérifier le compte d’essai. Vérifiez la connexion ou connectez-vous à votre compte existant.</string>
     <string name="full_trial_finished">Aucun montant n’a été débité. Vous pouvez acheter Premium ou continuer gratuitement avec des publicités. Vos rapports locaux sont conservés.</string>

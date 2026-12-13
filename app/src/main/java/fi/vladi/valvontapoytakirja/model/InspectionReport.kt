@@ -86,7 +86,9 @@ data class InspectionReport(
     val photos: List<ReportPhoto> = emptyList(),
     val planPages: List<fi.vladi.tarkastuspoytakirja.plans.ReportPlanPage> = emptyList(),
     val countryProfile: fi.vladi.valvontapoytakirja.CountryProfileSnapshot? = null,
-    val photosPerPdfPage: Int = 9
+    val photosPerPdfPage: Int = 9,
+    val separateFloorWaterproofing: Boolean? = null,
+    val waterproofingFloorSpecProductKey: String? = null
 )
 
 @Serializable

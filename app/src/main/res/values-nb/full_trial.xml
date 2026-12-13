@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="full_trial_description">Prøv alle Premium-funksjonene i 7 dager uten reklame, betaling eller automatisk trekk. Jobb uten nett uten konto. Logg på med en bekreftet konto for å prøve Google Drive-synkronisering og samarbeid på nett.</string>
+    <string name="full_trial_description">Prøv frakoblet arbeid og lokale Premium-funksjoner i 7 dager uten annonser, betaling eller automatisk trekk. Google Drive er ikke inkludert.</string>
     <string name="full_trial_connect">Koble til Google Drive med Google</string>
     <string name="full_trial_connect_error">Prøvekontoen kunne ikke bekreftes. Sjekk forbindelsen eller logg på den eksisterende kontoen din.</string>
     <string name="full_trial_finished">Du har ikke blitt belastet. Kjøp Premium eller fortsett gratis med reklame. De lokale rapportene dine er beholdt.</string>

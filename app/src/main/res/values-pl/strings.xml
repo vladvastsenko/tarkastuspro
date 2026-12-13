@@ -81,7 +81,7 @@
     <string name="cloud_sync_now">Kopia zapasowa i synchronizacja w chmurze</string>
     <string name="back">Wstecz</string>
     <string name="language">Język</string>
-    <string name="report_valvonta">Protokół nadzoru</string>
+    <string name="report_valvonta">Kontrola hydroizolacji</string>
     <string name="report_tarkastus">Protokół kontroli</string>
     <string name="free">Bezpłatna</string>
     <string name="pro">Pro</string>
@@ -232,7 +232,7 @@
     <string name="loc2_floor_area">Powierzchnia podłogi (m²)</string>
     <string name="loc2_heating">Ogrzewanie podłogowe</string>
     <string name="loc2_additional_notes">Dodatkowe uwagi</string>
-    <string name="loc2_pdf_title_valvonta">PROTOKÓŁ NADZORU</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Zrób zdjęcie lub wybierz kilka zdjęć z galerii.</string>
     <string name="loc3_waterproof_intro">Protokoły kontroli hydroizolacji pomieszczeń mokrych</string>
     <string name="loc3_wall_coating">Ściany — zużyta hydroizolacja (kg lub l)</string>

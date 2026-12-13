@@ -22,12 +22,12 @@ internal fun offlineClock(context: Context) = OfflineClock(
 
 /** Device-bound cache, never included in the exported ZIP, Drive files or Android backups. */
 internal enum class ReceiptKind(val fileName: String, val keyAlias: String) {
-    PAID("pro-offline-premium-v1", "pro-offline-entitlement-v1"),
+    PAID("pro-play-offline-premium-v2", "pro-play-offline-entitlement-v2"),
     TRIAL("pro-offline-trial-v1", "pro-offline-trial-entitlement-v1")
 }
 internal class OfflinePremiumStore(context: Context, private val kind: ReceiptKind = ReceiptKind.PAID) {
     private val marker = AtomicFile(File(context.noBackupFilesDir, kind.fileName))
-    var receipt: OfflineReceipt? = load()
+    @Volatile var receipt: OfflineReceipt? = load()
         private set
     private var persisted = receipt
 

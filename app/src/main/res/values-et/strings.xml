@@ -6,7 +6,7 @@
     <string name="cloud_sync_now">Pilvevarundus ja sünkroonimine</string>
     <string name="back">Tagasi</string>
     <string name="language">Keel</string>
-    <string name="report_valvonta">Järelevalveakt</string>
+    <string name="report_valvonta">Hüdroisolatsiooni kontroll</string>
     <string name="report_tarkastus">Ülevaatusakt</string>
     <string name="free">Tasuta</string>
     <string name="pro">Pro</string>
@@ -84,7 +84,7 @@
     <string name="loc2_floor_area">Põranda pindala (m²)</string>
     <string name="loc2_heating">Põrandaküte</string>
     <string name="loc2_additional_notes">Lisamärkused</string>
-    <string name="loc2_pdf_title_valvonta">JÄRELEVALVEAKT</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Tee foto või vali galeriist mitu pilti.</string>
     <string name="loc3_waterproof_intro">Märgruumide hüdroisolatsiooni kontrollaktid</string>
     <string name="loc3_folder">Kaust: </string>

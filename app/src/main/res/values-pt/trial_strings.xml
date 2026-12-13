@@ -4,7 +4,7 @@
     <string name="trial_description">Sem conta, pagamento ou renovação automática. O Google Drive requer uma subscrição paga e uma conta.</string>
     <string name="trial_active_days">O período de teste sem anúncios está ativo (%1$d d)</string>
     <string name="trial_expired">O período de teste de 7 dias sem anúncios terminou. Não foi cobrado qualquer valor.</string>
-    <string name="trial_end_explanation">Compre Premium e registe-se, ou continue gratuitamente com anúncios. Os dados locais permanecem no dispositivo.</string>
+    <string name="trial_end_explanation">Compre Premium e registe-se, ou continue gratuitamente com anúncios.</string>
     <string name="trial_buy">Comprar Premium</string>
     <string name="trial_continue_free">Continuar gratuitamente com anúncios</string>
     <string name="trial_start_failed">Não foi possível iniciar o teste.</string>

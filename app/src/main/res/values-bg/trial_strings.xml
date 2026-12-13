@@ -4,7 +4,7 @@
     <string name="trial_description">Без акаунт, плащане или автоматично подновяване. Синхронизирането с Google Drive изисква платен абонамент и акаунт.</string>
     <string name="trial_active_days">Пробният период без реклами е активен (%1$d д.)</string>
     <string name="trial_expired">7-дневният пробен период без реклами приключи. Не е начислена такса.</string>
-    <string name="trial_end_explanation">Купете Premium и се регистрирайте или продължете безплатно с реклами. Локалните данни остават на устройството.</string>
+    <string name="trial_end_explanation">Купете Premium и се регистрирайте или продължете безплатно с реклами.</string>
     <string name="trial_buy">Купете Premium</string>
     <string name="trial_continue_free">Продължете безплатно с реклами</string>
     <string name="trial_start_failed">Пробният период не можа да стартира.</string>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_floor_different_waterproofing">Druga hidroizolacija za pod</string>
+    <string name="ui_floor_same_waterproofing">Ista hidroizolacija kao na zidovima</string>
+</resources>

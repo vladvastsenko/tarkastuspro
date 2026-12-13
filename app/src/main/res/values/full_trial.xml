@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="full_trial_description">Try all Premium features for 7 days, without ads, payment, or automatic charges. Work offline without an account. Sign in with a verified account to try Google Drive sync and collaboration while online.</string>
+    <string name="full_trial_description">Try offline work and local Premium tools for 7 days, without ads, payment or automatic charges. The trial does not include Google Drive.</string>
     <string name="full_trial_connect">Connect Google Drive with Google</string>
     <string name="full_trial_connect_error">Could not verify the trial account. Check your connection or sign in to your existing account.</string>
     <string name="full_trial_finished">Nothing was charged. You can buy Premium or continue free with ads. Your local reports are still here.</string>

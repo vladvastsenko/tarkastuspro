@@ -6,7 +6,7 @@
     <string name="cloud_sync_now">Mākoņa dublēšana un sinhronizācija</string>
     <string name="back">Atpakaļ</string>
     <string name="language">Valoda</string>
-    <string name="report_valvonta">Uzraudzības akts</string>
+    <string name="report_valvonta">Hidroizolācijas pārbaude</string>
     <string name="report_tarkastus">Pārbaudes akts</string>
     <string name="free">Bezmaksas</string>
     <string name="pro">Pro</string>
@@ -84,7 +84,7 @@
     <string name="loc2_floor_area">Grīdas platība (m²)</string>
     <string name="loc2_heating">Apsildāmā grīda</string>
     <string name="loc2_additional_notes">Papildu piezīmes</string>
-    <string name="loc2_pdf_title_valvonta">UZRAUDZĪBAS AKTS</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Fotografējiet vai izvēlieties vairākus attēlus no galerijas.</string>
     <string name="loc3_waterproof_intro">Mitro telpu hidroizolācijas pārbaudes akti</string>
     <string name="loc3_folder">Mape: </string>

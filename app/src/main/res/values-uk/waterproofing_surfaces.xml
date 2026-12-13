@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_floor_different_waterproofing">Інший матеріал для підлоги</string>
+    <string name="ui_floor_same_waterproofing">Той самий матеріал, що й для стін</string>
+</resources>

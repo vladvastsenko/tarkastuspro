@@ -16,7 +16,6 @@ import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
-import com.google.firebase.auth.FirebaseAuth
 import fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter
 
 // Shared by UMP, banners and PDF interstitials. Fail closed while account status is unknown.
@@ -36,10 +35,8 @@ internal fun permitsAdsForAccount(
 
 internal fun adsAccountEligible(premium: PremiumController, checkout: Boolean): Boolean {
     if (BuildConfig.OFFLINE_PREVIEW || checkout) return false
-    val user = FirebaseAuth.getInstance().currentUser
-    return permitsAdsForAccount(false, checkout, premium.active, user == null,
-        premium.uid == user?.uid,
-        if (isDeveloperTestAccount()) !PremiumAccess.developerPremium() else null,
+    return permitsAdsForAccount(false, checkout, premium.active, !BuildConfig.PREMIUM_CHECKOUT_ENABLED && !isDeveloperTestAccount(),
+        true, if (isDeveloperTestAccount()) !PremiumAccess.developerPremium() else null,
         premium.adsStatusKnown, premium.ready, premium.busy, premium.error, premium.subscriptionState)
 }
 

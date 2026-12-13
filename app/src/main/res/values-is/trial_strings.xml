@@ -4,7 +4,7 @@
     <string name="trial_description">Enginn reikningur, greiðsla eða sjálfvirk endurnýjun. Samstilling við Google Drive krefst greiddrar áskriftar og reiknings.</string>
     <string name="trial_active_days">Prufutímabilið án auglýsinga er virkt (%1$d d.)</string>
     <string name="trial_expired">Sjö daga prufutímabilinu án auglýsinga er lokið. Ekkert var gjaldfært.</string>
-    <string name="trial_end_explanation">Kauptu Premium og skráðu þig, eða haltu áfram ókeypis með auglýsingum. Staðbundin gögn verða áfram á tækinu.</string>
+    <string name="trial_end_explanation">Kauptu Premium og skráðu þig, eða haltu áfram ókeypis með auglýsingum.</string>
     <string name="trial_buy">Kaupa Premium</string>
     <string name="trial_continue_free">Halda áfram ókeypis með auglýsingum</string>
     <string name="trial_start_failed">Ekki tókst að hefja prufutímabilið.</string>

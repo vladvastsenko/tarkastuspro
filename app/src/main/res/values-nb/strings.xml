@@ -6,7 +6,7 @@
     <string name="cloud_sync_now">Sikkerhetskopiering i skyen og synkronisering</string>
     <string name="back">Tilbake</string>
     <string name="language">Språk</string>
-    <string name="report_valvonta">Kontrollrapport</string>
+    <string name="report_valvonta">Kontroll av membran</string>
     <string name="report_tarkastus">Befaringsrapport</string>
     <string name="free">Gratis</string>
     <string name="pro">Pro</string>
@@ -84,7 +84,7 @@
     <string name="loc2_floor_area">Gulvareal (m²)</string>
     <string name="loc2_heating">Gulvvarme</string>
     <string name="loc2_additional_notes">Tilleggsmerknader</string>
-    <string name="loc2_pdf_title_valvonta">KONTROLLRAPPORT</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Ta et bilde eller velg flere bilder fra galleriet.</string>
     <string name="loc3_waterproof_intro">Kontrollrapporter for membran i våtrom</string>
     <string name="loc3_folder">Mappe: </string>

@@ -235,7 +235,7 @@ internal fun changeValvontaCountry(report:fi.vladi.valvontapoytakirja.model.Insp
     return report.copy(countryProfile=profile,inspectionResult="",
         signatureStrokes=if(report.settingsSnapshotCreated)report.signatureStrokes else emptyList(),
         signatureImagePath=if(report.settingsSnapshotCreated)report.signatureImagePath else "",
-        waterproofingSpecProductKey="",waterproofingSpecSource="",
+        waterproofingSpecProductKey="",waterproofingFloorSpecProductKey=null,waterproofingSpecSource="",
         wallRequiredWaterproofingConsumptionPerM2="",floorRequiredWaterproofingConsumptionPerM2="",
         wallRequiredMinimumThicknessMm="",floorRequiredMinimumThicknessMm="")
 }

@@ -6,7 +6,7 @@
     <string name="cloud_sync_now">Облачное резервное копирование и синхронизация</string>
     <string name="back">Назад</string>
     <string name="language">Язык</string>
-    <string name="report_valvonta">Протокол контроля</string>
+    <string name="report_valvonta">Контроль гидроизоляции</string>
     <string name="report_tarkastus">Акт осмотра</string>
     <string name="free">Бесплатно</string>
     <string name="pro">Pro</string>
@@ -84,7 +84,7 @@
     <string name="loc2_floor_area">Площадь пола (м²)</string>
     <string name="loc2_heating">Тёплый пол</string>
     <string name="loc2_additional_notes">Дополнительные замечания</string>
-    <string name="loc2_pdf_title_valvonta">ПРОТОКОЛ КОНТРОЛЯ</string>
+    <string name="loc2_pdf_title_valvonta">@string/report_valvonta</string>
     <string name="loc2_pdf_photo_hint">Сделайте фото камерой или выберите несколько из галереи.</string>
     <string name="loc3_waterproof_intro">Протоколы контроля гидроизоляции влажных помещений</string>
     <string name="loc3_folder">Папка: </string>

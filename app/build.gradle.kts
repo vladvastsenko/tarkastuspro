@@ -1,14 +1,26 @@
+import java.security.KeyFactory
+import java.security.interfaces.RSAPublicKey
+import java.security.spec.X509EncodedKeySpec
+import java.util.Base64
+
 plugins {
     id("com.android.application")
-    id("com.google.gms.google-services") apply false
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
 val preview = providers.gradleProperty("offlinePreview").orNull == "true"
-if (!preview) apply(plugin = "com.google.gms.google-services")
-val productionAds = !preview && providers.gradleProperty("productionAds").orNull == "true"
+val checkout = !preview && providers.gradleProperty("premiumCheckout").orNull == "true"
+val developerTest = !preview && providers.gradleProperty("proDeveloperTest").orNull == "true"
+val license = providers.gradleProperty("proPlayLicenseKey").orElse(providers.environmentVariable("PRO_PLAY_LICENSE_KEY")).orElse("").get().filterNot(Char::isWhitespace)
+require(!developerTest || !checkout) { "Private Pro test and Play checkout builds are mutually exclusive." }
+require(!checkout || runCatching {
+    val key = KeyFactory.getInstance("RSA").generatePublic(
+        X509EncodedKeySpec(Base64.getDecoder().decode(license))) as RSAPublicKey
+    key.modulus.bitLength() >= 2048
+}.getOrDefault(false)) { "Set proPlayLicenseKey to the app-specific public RSA key from Play Console." }
+val productionAds = !preview && !developerTest && providers.gradleProperty("productionAds").orNull == "true"
 
 val cloudKeystorePath = System.getenv("CLOUD_KEYSTORE_PATH")
 val cloudKeystorePassword = System.getenv("CLOUD_KEYSTORE_PASSWORD")
@@ -26,12 +38,9 @@ android {
         versionCode = 4
         versionName = if (preview) "0.1.0-preview" else "0.1.3-sync-test"
         buildConfigField("boolean", "OFFLINE_PREVIEW", preview.toString())
-        buildConfigField("boolean", "PREMIUM_CHECKOUT_ENABLED", (!preview && providers.gradleProperty("premiumCheckout").orNull == "true").toString())
-        // Local trial needs no backend. Turn on the verified account flow only with the
-        // new callable contract, or explicitly in release integration tests.
-        val trialBackend = providers.gradleProperty("fullTrialBackend").orNull
-            ?: providers.gradleProperty("premiumCheckout").orNull
-        buildConfigField("boolean", "PREMIUM_TRIAL_SERVER_ENABLED", (!preview && trialBackend == "true").toString())
+        buildConfigField("boolean", "PREMIUM_CHECKOUT_ENABLED", checkout.toString())
+        buildConfigField("String", "PLAY_LICENSE_KEY", if (checkout) "\"$license\"" else "\"\"")
+        buildConfigField("boolean", "PRO_DEVELOPER_TEST", "false")
         manifestPlaceholders["cloudAdMobAppId"] = if (!preview) "ca-app-pub-5274592019802045~8794033040" else "ca-app-pub-3940256099942544~3347511713"
         buildConfigField("String", "CLOUD_BANNER_ID", if (productionAds) "\"ca-app-pub-5274592019802045/8126597447\"" else "\"ca-app-pub-3940256099942544/6300978111\"")
         buildConfigField("String", "PDF_INTERSTITIAL_ID", if (productionAds) "\"ca-app-pub-5274592019802045/5968879955\"" else "\"ca-app-pub-3940256099942544/1033173712\"")
@@ -57,6 +66,8 @@ android {
         }
     }
 
+    buildTypes.getByName("debug").buildConfigField("boolean", "PRO_DEVELOPER_TEST", developerTest.toString())
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -78,18 +89,16 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
     implementation(project(":tarkastus"))
-    implementation(platform("com.google.firebase:firebase-bom:33.12.0"))
-    implementation("com.google.firebase:firebase-auth")
-    implementation("com.google.firebase:firebase-functions")
-    implementation("com.google.firebase:firebase-appcheck-playintegrity")
     implementation("com.android.billingclient:billing:8.1.0")
-    implementation("com.google.android.gms:play-services-auth:21.3.0")
     implementation("com.google.android.gms:play-services-ads:24.7.0")
     implementation("com.google.android.ump:user-messaging-platform:3.2.0")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.documentfile:documentfile:1.0.1")
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.biometric:biometric:1.1.0")
+    // Firebase previously brought in a newer FragmentActivity transitively. The legacy 1.2.5
+    // version rejects ActivityResultRegistry request codes before a photo/camera/Drive UI opens.
+    implementation("androidx.fragment:fragment:1.5.7")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
 

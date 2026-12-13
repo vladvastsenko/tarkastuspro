@@ -26,8 +26,8 @@ internal val pendingGuideAndCatalogLabels=mapOf(
 internal val pendingPortugueseUserGuide="""Inspeção da impermeabilização|Selecione o relatório específico de impermeabilização no menu de novo relatório. Registe os suportes, condições de trabalho, materiais, consumo, espessura da película seca, resultado e fotografias. Consulte as instruções atuais do fabricante.
 Finalidade|O Tarkastus Pro permite criar, guardar e partilhar relatórios de inspeção de obras.
 Primeira utilização e idiomas|Selecione o idioma da interface na primeira utilização. O inglês é o idioma predefinido. Consulte a lista de idiomas disponíveis nas definições. Por predefinição, o PDF utiliza o idioma da aplicação, mas pode alterar o idioma do relatório no formulário. O texto introduzido pelo utilizador não é traduzido automaticamente. O país da obra é independente dos idiomas e determina os perfis de referência e os catálogos aplicáveis.
-Início de sessão|Para trabalhar localmente, pode continuar como convidado, registar-se por e-mail ou iniciar sessão com Google. Siga os pedidos de verificação do endereço de e-mail apresentados pela aplicação. A sincronização na nuvem requer uma conta autenticada e as permissões aplicáveis.
-Palavra-passe e segurança|Use o ícone do olho para mostrar ou ocultar a palavra-passe. Pode recuperar uma palavra-passe esquecida por e-mail. Os dispositivos compatíveis permitem proteção biométrica opcional. A aplicação destina-se a uma pessoa por telefone pessoal. Terminar sessão não elimina relatórios, fotografias ou definições locais.
+Premium · Google Play|O Google Drive requer Internet e uma subscrição Premium paga pelo Google Play. Não é necessária uma conta Tarkastus.
+Bloqueio biométrico|Os dispositivos compatíveis permitem proteção biométrica opcional.
 Ecrã inicial|Selecione o tipo de relatório pretendido. O ícone de engrenagem abre as definições e a sincronização.
 Relatório de selagens corta-fogo|Registe a instalação e medições ou a inspeção e manutenção das selagens. Selecione a obra e os responsáveis, crie uma entrada por selagem, documente o projeto e a respetiva prova, adicione fotografias antes/depois e plantas numeradas. Registe a conclusão do inspetor. O catálogo não comprova a aprovação do sistema. Os modelos não copiam medições efetivas nem aprovações.
 Relatório de humidade|Selecione a finalidade do relatório e o método de medição. Adicione pontos e medições repetidas com a escala, profundidade, aparelho e condições reais. Verifique a fonte e a incerteza antes de avaliar limites de HR. Os gráficos comparam apenas séries comparáveis documentadas. A cor na planta não representa aprovação.
@@ -36,20 +36,20 @@ Clientes e obras|Guarde clientes e obras habituais para os reutilizar. Selecione
 Fotografias|Utilize a opção de tirar fotografia ou de escolher fotografias da galeria. Confirme se correspondem à obra e às observações. Remova fotografias indesejadas do relatório. As fotografias da galeria não são duplicadas na própria galeria.
 PDF e armazenamento|Verifique idioma, dados e fotografias antes de gerar o PDF. O nome do ficheiro inclui o tipo de relatório e a identificação específica, por exemplo valvontapoytakirja_B44.pdf. Os PDFs são guardados no dispositivo, abrem em leitores comuns e podem ser partilhados através do Android. Os PDFs de trabalho sincronizados estão acessíveis aos membros da pasta partilhada.
 Modelos|Os modelos permitem reutilizar dados preparados. Verifique obra, datas, materiais, idioma e resultados antes de criar um novo relatório. Os modelos pessoais não são partilhados automaticamente.
-Pasta partilhada do Google Drive|Um colaborador cria uma pasta no Google Drive e concede acesso de leitura e edição aos colegas. Cada pessoa instala a aplicação, inicia sessão e seleciona a pasta nas definições de sincronização. Não é necessária uma aplicação administrativa separada. A gestão do acesso é feita no Google Drive.
+Pasta partilhada do Google Drive|Um colaborador cria uma pasta no Google Drive e concede acesso de leitura e edição aos colegas. Não é necessária uma aplicação administrativa separada. A gestão do acesso é feita no Google Drive.
 PDF partilhados|Escolha uma pasta partilhada e abra aqui os PDF. Carregue os PDF finais através da aplicação Google Drive.
 Cópias de segurança privadas|Escolha uma pasta privada separada da pasta partilhada da empresa. Crie uma cópia ZIP na secção de cópias de segurança. Para restaurar, selecione um arquivo e confirme. O restauro pode substituir dados locais; crie primeiro uma nova cópia de segurança. Não guarde cópias privadas na pasta partilhada.
-Utilização offline|Crie e edite relatórios locais sem ligação permanente à Internet. O registo, início de sessão, recuperação da palavra-passe e sincronização requerem Internet. Sincronize quando a ligação regressar.
+Utilização offline|O Premium acrescenta o catálogo de materiais, trabalho sem Internet nem anúncios e cópias privadas em Definições → Google Drive.
 Eliminação de relatórios|Utilize a opção de eliminar apenas depois de confirmar que o documento já não é necessário. Eliminar um ficheiro local não implica necessariamente eliminar a cópia na nuvem. Controle o acesso dos colaboradores através do Google Drive.
-Perguntas frequentes|O registo é opcional para trabalho local. Consulte as opções da subscrição na aplicação para as funcionalidades Premium. O idioma do PDF pode ser diferente do idioma da interface. O texto introduzido não é traduzido. Os PDFs abrem sem a aplicação. A assinatura incluída num PDF partilhado é visível aos destinatários. Terminar sessão mantém os dados locais. Ao mudar de telefone, restaure uma cópia privada e selecione novamente a pasta partilhada. Se houver problemas de sincronização, verifique a Internet e as permissões. Revogue o acesso ao Drive de colaboradores que saiam da equipa.
+Perguntas frequentes|Ao mudar de telefone, restaure uma cópia privada e selecione novamente a pasta partilhada. Se houver problemas de sincronização, verifique a Internet e as permissões. Revogue o acesso ao Drive de colaboradores que saiam da equipa.
 Responsabilidade|A aplicação documenta o trabalho, mas não substitui o juízo profissional, as normas de construção nem as instruções dos fabricantes. O utilizador é responsável pela exatidão das informações e conclusões registadas.
 Recomendações|Verifique o idioma e os dados do PDF; bloqueie o telefone; não partilhe palavras-passe; sincronize regularmente e crie cópias de segurança privadas; mantenha as cópias fora da pasta partilhada; guarde os dados necessários antes de desinstalar a aplicação."""
 
 internal val pendingCzechUserGuide="""Kontrola hydroizolace|Zvolte protokol kontroly hydroizolace. Zaznamenejte podklady, podmínky, materiály, spotřebu, tloušťku suché vrstvy, výsledek a fotografie. Ověřte aktuální pokyny výrobce.
 Účel|Tarkastus Pro slouží k vytváření, ukládání a sdílení stavebních kontrolních protokolů.
 První spuštění a jazyky|Vyberte jazyk rozhraní. Výchozí je angličtina. Jazyk PDF lze změnit nezávisle na rozhraní. Vlastní text se nepřekládá. Země stavby určuje referenční profil a katalogy nezávisle na jazyku.
-Přihlášení|Pro místní práci pokračujte jako host nebo se přihlaste e-mailem či přes Google. Postupujte podle výzev k ověření e-mailu. Cloudová synchronizace vyžaduje účet a příslušná oprávnění.
-Heslo a zabezpečení|Ikonou oka zobrazíte heslo. Zapomenuté heslo obnovíte e-mailem. Podporovaná zařízení umožňují biometrickou ochranu. Odhlášení nemaže místní data.
+Premium · Google Play|Google Drive vyžaduje internet a placené předplatné Premium přes Google Play. Účet Tarkastus není potřeba.
+Biometrický zámek|Podporovaná zařízení umožňují biometrickou ochranu.
 Úvodní obrazovka|Vyberte typ protokolu. Ozubené kolo otevře nastavení a synchronizaci.
 Požární ucpávky|Zvolte montáž nebo kontrolu a údržbu. Pro každý prostup zaznamenejte projekt, doklady, skutečné údaje, fotografie před a po a očíslovaný plán. Výsledek určuje kontrolující osoba; katalog nenahrazuje doklad o požární odolnosti. Šablony nepřenášejí měření a schválení.
 Vlhkost|Vyberte účel a metodu. U bodů a opakovaných měření zaznamenejte stupnici, hloubku, přístroj a podmínky. Před porovnáním RH ověřte zdroj a nejistotu. Grafy porovnávají jen srovnatelné série; barva v plánu neznamená schválení.
@@ -58,20 +58,20 @@ Objednatelé a stavby|Uložte pravidelné objednatele a stavby. Při tvorbě pro
 Fotografie|Použijte fotoaparát nebo galerii. Ověřte vztah snímků ke stavbě a zjištěním. Nepotřebné fotografie odeberte z protokolu.
 PDF a ukládání|Před exportem ověřte jazyk, údaje a fotografie. Název souboru obsahuje typ protokolu a upřesnění stavby. PDF lze otevřít a sdílet běžnými prostředky Androidu; synchronizované pracovní PDF vidí členové sdílené složky.
 Šablony|Znovu použijte připravené údaje. Před uložením ověřte stavbu, data, materiály, jazyk a výsledek. Osobní šablony se automaticky nesdílejí.
-Sdílená složka Google Drive|Vlastník vytvoří složku a udělí kolegům právo čtení a úprav. Každý se přihlásí a vybere složku v nastavení synchronizace. Přístup spravujte v Google Drive.
+Sdílená složka Google Drive|Vlastník vytvoří složku a udělí kolegům právo čtení a úprav. Přístup spravujte v Google Drive.
 Sdílené soubory PDF|Vyberte sdílenou složku a otevírejte zde PDF. Hotové soubory PDF nahrávejte v aplikaci Disk Google.
 Soukromé zálohy|Zvolte soukromou složku oddělenou od firemní. Vytvořte ZIP. Obnova může nahradit místní data; nejprve vytvořte čerstvou zálohu.
-Práce offline|Místní protokoly lze vytvářet bez trvalého připojení. Registrace, přihlášení, obnova hesla a synchronizace vyžadují internet.
+Práce offline|Premium přidává katalog materiálů, práci offline a bez reklam a soukromé zálohy v nabídce Nastavení → Google Drive.
 Mazání protokolů|Před smazáním ověřte, že dokument již nepotřebujete. Smazání místního souboru nemusí smazat cloudovou kopii. Přístup kolegů spravujte v Google Drive.
-Časté dotazy|Pro místní práci není účet povinný. Funkce Premium ověřte v aplikaci. PDF lze otevřít bez aplikace; sdílený podpis je viditelný příjemcům. Při výměně telefonu obnovte soukromou zálohu a znovu vyberte sdílenou složku.
+Časté dotazy|Funkce Premium ověřte v aplikaci. PDF lze otevřít bez aplikace; sdílený podpis je viditelný příjemcům. Při výměně telefonu obnovte soukromou zálohu a znovu vyberte sdílenou složku.
 Odpovědnost|Aplikace dokumentuje práci, nenahrazuje odborný úsudek, předpisy ani pokyny výrobců. Za správnost údajů odpovídá uživatel.
 Doporučení|Kontrolujte PDF, zamykejte telefon, nesdílejte hesla, pravidelně zálohujte mimo sdílenou složku a před odinstalací uložte potřebná data."""
 
 internal val pendingRomanianUserGuide="""Inspecția hidroizolației|Alegeți raportul dedicat. Înregistrați suporturile, condițiile, materialele, consumul, grosimea peliculei uscate, rezultatul și fotografiile. Verificați instrucțiunile actuale ale producătorului.
 Scop|Tarkastus Pro creează, stochează și distribuie rapoarte de inspecție în construcții.
 Prima utilizare și limbile|Alegeți limba interfeței; implicit este engleza. Limba PDF poate fi schimbată separat. Textul introdus nu este tradus automat. Țara șantierului determină profilul de referință și cataloagele, independent de limbă.
-Autentificare|Lucrați local ca vizitator sau autentificați-vă prin e-mail ori Google. Urmați solicitările de verificare a adresei. Sincronizarea în cloud necesită cont și permisiuni aplicabile.
-Parolă și securitate|Folosiți pictograma ochiului pentru afișarea parolei. Resetați parola prin e-mail. Dispozitivele compatibile permit protecție biometrică. Deconectarea nu șterge datele locale.
+Premium · Google Play|Google Drive necesită internet și un abonament Premium plătit prin Google Play. Nu este necesar un cont Tarkastus.
+Blocare biometrică|Dispozitivele compatibile permit protecție biometrică.
 Ecran principal|Selectați tipul raportului. Pictograma roată dințată deschide setările și sincronizarea.
 Etanșări antifoc|Alegeți montajul sau inspecția și întreținerea. Documentați fiecare străpungere, proiectul, dovezile, măsurătorile, fotografiile înainte și după și planurile numerotate. Inspectorul stabilește rezultatul; catalogul nu dovedește aprobarea. Șabloanele nu copiază măsurători efective ori aprobări.
 Umiditate|Alegeți scopul și metoda. Adăugați puncte și măsurători repetate cu scara, adâncimea, aparatul și condițiile reale. Verificați sursa și incertitudinea înainte de compararea UR. Graficele compară doar serii comparabile; culoarea în plan nu reprezintă aprobare.
@@ -80,20 +80,20 @@ Clienți și șantiere|Salvați clienții și șantierele obișnuite. Selectați
 Fotografii|Utilizați camera sau galeria. Verificați legătura imaginilor cu șantierul și constatările. Eliminați imaginile nedorite din raport.
 PDF și stocare|Verificați limba, datele și fotografiile înainte de export. Numele fișierului include tipul raportului și identificarea șantierului. PDF-urile pot fi deschise și distribuite prin Android; membrii dosarului partajat au acces la PDF-urile de lucru sincronizate.
 Șabloane|Reutilizați datele pregătite. Verificați șantierul, datele, materialele, limba și rezultatul. Șabloanele personale nu se distribuie automat.
-Dosar partajat Google Drive|Proprietarul creează dosarul și acordă colegilor drept de citire și editare. Fiecare se autentifică și selectează dosarul din setările sincronizării. Gestionați accesul în Google Drive.
+Dosar partajat Google Drive|Proprietarul creează dosarul și acordă colegilor drept de citire și editare. Gestionați accesul în Google Drive.
 PDF-uri partajate|Alege un dosar partajat și deschide aici PDF-urile. Încarcă PDF-urile finalizate din aplicația Google Drive.
 Copii de siguranță private|Alegeți un dosar privat separat. Creați o copie ZIP. Restaurarea poate înlocui datele locale; creați mai întâi o copie nouă.
-Lucru offline|Rapoartele locale pot fi create fără conexiune permanentă. Înregistrarea, autentificarea, resetarea parolei și sincronizarea necesită internet.
+Lucru offline|Premium adaugă catalogul de materiale, lucrul fără internet și reclame și copiile private din Setări → Google Drive.
 Ștergerea rapoartelor|Verificați că documentul nu mai este necesar înainte de ștergere. Ștergerea locală nu elimină neapărat copia din cloud. Gestionați accesul colegilor în Google Drive.
-Întrebări frecvente|Contul este opțional pentru lucrul local. Consultați funcțiile Premium în aplicație. PDF-urile se deschid fără aplicație; semnătura partajată este vizibilă destinatarilor. La schimbarea telefonului restaurați copia privată și selectați din nou dosarul partajat.
+Întrebări frecvente|Consultați funcțiile Premium în aplicație. PDF-urile se deschid fără aplicație; semnătura partajată este vizibilă destinatarilor. La schimbarea telefonului restaurați copia privată și selectați din nou dosarul partajat.
 Responsabilitate|Aplicația documentează lucrările, nu înlocuiește judecata profesională, reglementările sau instrucțiunile producătorilor. Utilizatorul răspunde de corectitudinea datelor.
 Recomandări|Verificați PDF-ul, blocați telefonul, nu partajați parolele, efectuați copii regulate în afara dosarului partajat și salvați datele înainte de dezinstalare."""
 
 internal val pendingHungarianUserGuide="""Vízszigetelési ellenőrzés|Válassza a vízszigetelési jegyzőkönyvet. Rögzítse az aljzatot, körülményeket, anyagokat, fogyást, száraz rétegvastagságot, eredményt és fényképeket. Ellenőrizze a gyártó aktuális utasításait.
 Cél|A Tarkastus Pro építési ellenőrzési jegyzőkönyvek létrehozására, tárolására és megosztására szolgál.
 Első indítás és nyelvek|Válassza ki a felület nyelvét. Az alapértelmezés angol. A PDF nyelve külön módosítható. A beírt szöveg nem fordul le automatikusan. Az építkezés országa a nyelvtől függetlenül határozza meg a referenciaprofilt és katalógusokat.
-Bejelentkezés|Helyi munkához használja a vendég módot, vagy jelentkezzen be e-maillel vagy Google-fiókkal. Kövesse az e-mail megerősítésére vonatkozó kéréseket. A felhőszinkronizáláshoz fiók és megfelelő jogosultság kell.
-Jelszó és biztonság|A szem ikon megjeleníti a jelszót. Elfelejtett jelszó e-mailben állítható vissza. Támogatott eszközökön biometrikus védelem használható. A kijelentkezés nem törli a helyi adatokat.
+Premium · Google Play|A Google Drive-hoz internet és Google Playen fizetett Premium-előfizetés kell. Tarkastus-fiók nem szükséges.
+Biometrikus zárolás|Támogatott eszközökön biometrikus védelem használható.
 Kezdőképernyő|Válassza ki a jegyzőkönyv típusát. A fogaskerék megnyitja a beállításokat és szinkronizálást.
 Tűzgátló lezárások|Válassza a szerelést vagy az ellenőrzést és karbantartást. Minden átvezetéshez rögzítse a tervet, igazolásokat, tényleges adatokat, előtte-utána képeket és számozott rajzokat. Az ellenőr határozza meg az eredményt. A katalógus nem igazolja a rendszer megfelelőségét. A sablon nem másolja a tényleges méréseket és jóváhagyásokat.
 Nedvesség|Válassza ki a célt és módszert. Adja meg a mérési pontokat, ismételt méréseket, skálát, mélységet, műszert és körülményeket. RH-határérték összehasonlítása előtt ellenőrizze a forrást és bizonytalanságot. A grafikon csak összehasonlítható sorozatokat mutat; a terv színe nem jóváhagyás.
@@ -102,20 +102,20 @@ Megrendelők és helyszínek|Mentse el a rendszeres megrendelőket és helyszín
 Fényképek|Használja a kamerát vagy galériát. Ellenőrizze, hogy a képek a helyszínhez és megfigyelésekhez tartoznak. Távolítsa el a felesleges képeket a jegyzőkönyvből.
 PDF és tárolás|Exportálás előtt ellenőrizze a nyelvet, adatokat és képeket. A fájlnév tartalmazza a jegyzőkönyv típusát és a helyszín részletét. A PDF Androidon megnyitható és megosztható; a szinkronizált munkadokumentumok a megosztott mappa tagjai számára láthatók.
 Sablonok|Használja újra az előkészített adatokat. Ellenőrizze a helyszínt, dátumokat, anyagokat, nyelvet és eredményt. A személyes sablonok nem osztódnak meg automatikusan.
-Megosztott Google Drive-mappa|A tulajdonos létrehozza a mappát, olvasási és szerkesztési jogot ad a kollégáknak. Mindenki bejelentkezik és kiválasztja a mappát a szinkronizálási beállításokban. A hozzáférést a Google Drive-ban kezelje.
+Megosztott Google Drive-mappa|A tulajdonos létrehozza a mappát, olvasási és szerkesztési jogot ad a kollégáknak. A hozzáférést a Google Drive-ban kezelje.
 Megosztott PDF-ek|Válasszon megosztott mappát, és nyissa meg itt a PDF-eket. A kész PDF-eket a Google Drive alkalmazásban töltse fel.
 Személyes mentések|Válasszon külön privát mappát. Készítsen ZIP-mentést. A visszaállítás felülírhatja a helyi adatokat; először készítsen friss mentést.
-Offline használat|Helyi jegyzőkönyvek folyamatos internet nélkül készíthetők. Regisztrációhoz, bejelentkezéshez, jelszó-visszaállításhoz és szinkronizáláshoz internet szükséges.
+Offline használat|A Premium anyagkatalógust, offline és reklámmentes munkát, valamint privát mentéseket kínál a Beállítások → Google Drive menüben.
 Törlés|Törlés előtt győződjön meg arról, hogy a dokumentum nem szükséges. A helyi törlés nem feltétlenül törli a felhőmásolatot. A kollégák hozzáférését a Google Drive-ban kezelje.
-Gyakori kérdések|Helyi munkához a regisztráció opcionális. A Premium funkcióit ellenőrizze az alkalmazásban. A PDF alkalmazás nélkül megnyitható, a megosztott aláírás látható. Telefoncsere esetén állítsa vissza a privát mentést és válassza ki újra a megosztott mappát.
+Gyakori kérdések|A Premium funkcióit ellenőrizze az alkalmazásban. A PDF alkalmazás nélkül megnyitható, a megosztott aláírás látható. Telefoncsere esetén állítsa vissza a privát mentést és válassza ki újra a megosztott mappát.
 Felelősség|Az alkalmazás dokumentálja a munkát, nem helyettesíti a szakmai döntést, előírásokat vagy gyártói utasításokat. Az adatok pontosságáért a felhasználó felel.
 Ajánlások|Ellenőrizze a PDF-et, zárolja a telefont, ne ossza meg a jelszavakat, rendszeresen mentsen a közös mappán kívül, és eltávolítás előtt mentse az adatokat."""
 
 internal val pendingSlovakUserGuide="""Kontrola hydroizolácie|Zvoľte protokol kontroly hydroizolácie. Zaznamenajte podklady, podmienky, materiály, spotrebu, hrúbku suchej vrstvy, výsledok a fotografie. Overte aktuálne pokyny výrobcu.
 Účel|Tarkastus Pro slúži na vytváranie, ukladanie a zdieľanie stavebných kontrolných protokolov.
 Prvé spustenie a jazyky|Vyberte jazyk rozhrania. Predvolená je angličtina. Jazyk PDF možno meniť nezávisle. Vlastný text sa neprekladá. Krajina stavby určuje referenčný profil a katalógy nezávisle od jazyka.
-Prihlásenie|Na miestnu prácu pokračujte ako hosť alebo sa prihláste e-mailom či cez Google. Postupujte podľa výziev na overenie e-mailu. Synchronizácia v cloude vyžaduje účet a príslušné oprávnenia.
-Heslo a zabezpečenie|Ikona oka zobrazí heslo. Zabudnuté heslo obnovíte e-mailom. Podporované zariadenia umožňujú biometrickú ochranu. Odhlásenie nemaže miestne údaje.
+Premium · Google Play|Google Drive vyžaduje internet a platené predplatné Premium cez Google Play. Účet Tarkastus nie je potrebný.
+Biometrický zámok|Podporované zariadenia umožňujú biometrickú ochranu.
 Úvodná obrazovka|Vyberte typ protokolu. Ozubené koliesko otvorí nastavenia a synchronizáciu.
 Požiarne upchávky|Vyberte montáž alebo kontrolu a údržbu. Pri každom prestupe zaznamenajte projekt, doklady, skutočné merania, fotografie pred a po a očíslovaný plán. Výsledok určí kontrolujúca osoba. Katalóg nenahrádza dôkaz o požiarnej odolnosti. Šablóny neprenášajú merania a schválenia.
 Vlhkosť|Vyberte účel a metódu. Zaznamenajte body, opakované merania, stupnicu, hĺbku, prístroj a podmienky. Pred porovnaním RH overte zdroj a neistotu. Grafy porovnávajú len porovnateľné série; farba v pláne neznamená schválenie.
@@ -124,20 +124,20 @@ Objednávatelia a stavby|Uložte pravidelných objednávateľov a stavby. Pri vy
 Fotografie|Použite fotoaparát alebo galériu. Overte, že snímky patria k stavbe a zisteniam. Nepotrebné fotografie odstráňte z protokolu.
 PDF a ukladanie|Pred exportom overte jazyk, údaje a fotografie. Názov súboru obsahuje typ protokolu a spresnenie stavby. PDF možno otvoriť a zdieľať v Androide; synchronizované pracovné PDF vidia členovia zdieľaného priečinka.
 Šablóny|Opakovane použite pripravené údaje. Overte stavbu, dátumy, materiály, jazyk a výsledok. Osobné šablóny sa automaticky nezdieľajú.
-Zdieľaný priečinok Google Drive|Vlastník vytvorí priečinok a udelí kolegom právo čítať a upravovať. Každý sa prihlási a vyberie priečinok v nastaveniach synchronizácie. Prístup spravujte v Google Drive.
+Zdieľaný priečinok Google Drive|Vlastník vytvorí priečinok a udelí kolegom právo čítať a upravovať. Prístup spravujte v Google Drive.
 Κοινόχρηστα PDF|Vyberte zdieľaný priečinok a otvárajte tu PDF. Hotové PDF nahrávajte v aplikácii Disk Google.
 Súkromné zálohy|Vyberte samostatný súkromný priečinok. Vytvorte ZIP. Obnovenie môže nahradiť miestne údaje; najprv vytvorte novú zálohu.
-Práca offline|Miestne protokoly možno vytvárať bez trvalého pripojenia. Registrácia, prihlásenie, obnovenie hesla a synchronizácia vyžadujú internet.
+Práca offline|Premium pridáva katalóg materiálov, prácu bez internetu a reklám a súkromné zálohy v časti Nastavenia → Google Drive.
 Odstraňovanie|Pred odstránením overte, že dokument už nepotrebujete. Odstránenie miestneho súboru nemusí odstrániť cloudovú kópiu. Prístup kolegov spravujte v Google Drive.
-Časté otázky|Na miestnu prácu účet nie je povinný. Funkcie Premium overte v aplikácii. PDF možno otvoriť bez aplikácie; zdieľaný podpis je viditeľný príjemcom. Pri výmene telefónu obnovte súkromnú zálohu a znovu vyberte zdieľaný priečinok.
+Časté otázky|Funkcie Premium overte v aplikácii. PDF možno otvoriť bez aplikácie; zdieľaný podpis je viditeľný príjemcom. Pri výmene telefónu obnovte súkromnú zálohu a znovu vyberte zdieľaný priečinok.
 Zodpovednosť|Aplikácia dokumentuje prácu, nenahrádza odborný úsudok, predpisy ani pokyny výrobcov. Za správnosť údajov zodpovedá používateľ.
 Odporúčania|Kontrolujte PDF, zamykajte telefón, nezdieľajte heslá, pravidelne zálohujte mimo zdieľaného priečinka a pred odinštalovaním uložte údaje."""
 
 internal val pendingGreekUserGuide="""Έλεγχος στεγάνωσης|Επιλέξτε την ειδική έκθεση στεγάνωσης. Καταγράψτε υποστρώματα, συνθήκες, υλικά, κατανάλωση, πάχος ξηρής στρώσης, αποτέλεσμα και φωτογραφίες. Ελέγξτε τις ισχύουσες οδηγίες του κατασκευαστή.
 Σκοπός|Το Tarkastus Pro δημιουργεί, αποθηκεύει και κοινοποιεί εκθέσεις επιθεώρησης κατασκευών.
 Πρώτη χρήση και γλώσσες|Επιλέξτε τη γλώσσα διεπαφής. Προεπιλογή είναι τα αγγλικά. Η γλώσσα του PDF αλλάζει ανεξάρτητα. Το κείμενο του χρήστη δεν μεταφράζεται αυτόματα. Η χώρα του έργου καθορίζει τα προφίλ αναφοράς και τους καταλόγους ανεξάρτητα από τη γλώσσα.
-Σύνδεση|Για τοπική εργασία συνεχίστε ως επισκέπτης ή συνδεθείτε με e-mail ή Google. Ακολουθήστε τα αιτήματα επαλήθευσης e-mail. Ο συγχρονισμός στο cloud απαιτεί λογαριασμό και τις αντίστοιχες άδειες.
-Κωδικός και ασφάλεια|Το εικονίδιο ματιού εμφανίζει τον κωδικό. Η επαναφορά γίνεται μέσω e-mail. Οι συμβατές συσκευές υποστηρίζουν βιομετρική προστασία. Η αποσύνδεση δεν διαγράφει τα τοπικά δεδομένα.
+Premium · Google Play|Το Google Drive απαιτεί διαδίκτυο και συνδρομή Premium επί πληρωμή μέσω Google Play. Δεν χρειάζεται λογαριασμός Tarkastus.
+Βιομετρικό κλείδωμα|Οι συμβατές συσκευές υποστηρίζουν βιομετρική προστασία.
 Αρχική οθόνη|Επιλέξτε τον τύπο έκθεσης. Το γρανάζι ανοίγει τις ρυθμίσεις και τον συγχρονισμό.
 Πυροφραγές|Επιλέξτε εγκατάσταση ή επιθεώρηση και συντήρηση. Για κάθε διέλευση καταγράψτε μελέτη, τεκμηρίωση, πραγματικές μετρήσεις, φωτογραφίες πριν και μετά και αριθμημένα σχέδια. Ο επιθεωρητής καθορίζει το αποτέλεσμα. Ο κατάλογος δεν αποδεικνύει έγκριση. Τα πρότυπα δεν αντιγράφουν πραγματικές μετρήσεις ή εγκρίσεις.
 Υγρασία|Επιλέξτε σκοπό και μέθοδο. Προσθέστε σημεία και επαναληπτικές μετρήσεις με κλίμακα, βάθος, όργανο και συνθήκες. Ελέγξτε πηγή και αβεβαιότητα πριν από σύγκριση RH. Τα διαγράμματα συγκρίνουν μόνο συγκρίσιμες σειρές. Το χρώμα στο σχέδιο δεν σημαίνει έγκριση.
@@ -146,20 +146,20 @@ internal val pendingGreekUserGuide="""Έλεγχος στεγάνωσης|Επι
 Φωτογραφίες|Χρησιμοποιήστε την κάμερα ή τη συλλογή. Ελέγξτε ότι οι εικόνες αντιστοιχούν στο έργο και στις παρατηρήσεις. Αφαιρέστε ανεπιθύμητες εικόνες.
 PDF και αποθήκευση|Ελέγξτε γλώσσα, στοιχεία και φωτογραφίες πριν από την εξαγωγή. Το όνομα αρχείου περιλαμβάνει τον τύπο έκθεσης και το στοιχείο έργου. Τα PDF ανοίγουν και κοινοποιούνται μέσω Android. Τα συγχρονισμένα PDF είναι ορατά στα μέλη του κοινού φακέλου.
 Πρότυπα|Χρησιμοποιήστε ξανά τα προετοιμασμένα στοιχεία. Ελέγξτε έργο, ημερομηνίες, υλικά, γλώσσα και αποτέλεσμα. Τα προσωπικά πρότυπα δεν κοινοποιούνται αυτόματα.
-Κοινός φάκελος Google Drive|Ο κάτοχος δημιουργεί φάκελο και δίνει δικαιώματα ανάγνωσης και επεξεργασίας στους συναδέλφους. Κάθε χρήστης συνδέεται και επιλέγει τον φάκελο στις ρυθμίσεις συγχρονισμού. Διαχειριστείτε την πρόσβαση στο Google Drive.
+Κοινός φάκελος Google Drive|Ο κάτοχος δημιουργεί φάκελο και δίνει δικαιώματα ανάγνωσης και επεξεργασίας στους συναδέλφους. Διαχειριστείτε την πρόσβαση στο Google Drive.
 Zdieľané súbory PDF|Επιλέξτε κοινόχρηστο φάκελο και ανοίξτε εδώ τα PDF. Ανεβάστε τα τελικά PDF από την εφαρμογή Google Drive.
 Ιδιωτικά αντίγραφα ασφαλείας|Επιλέξτε ξεχωριστό ιδιωτικό φάκελο. Δημιουργήστε ZIP. Η επαναφορά μπορεί να αντικαταστήσει τα τοπικά δεδομένα· δημιουργήστε πρώτα νέο αντίγραφο.
-Χρήση εκτός σύνδεσης|Οι τοπικές εκθέσεις δημιουργούνται χωρίς συνεχή σύνδεση. Εγγραφή, σύνδεση, επαναφορά κωδικού και συγχρονισμός χρειάζονται διαδίκτυο.
+Χρήση εκτός σύνδεσης|Το Premium προσθέτει κατάλογο υλικών, εργασία εκτός σύνδεσης και χωρίς διαφημίσεις και ιδιωτικά αντίγραφα στις Ρυθμίσεις → Google Drive.
 Διαγραφή εκθέσεων|Βεβαιωθείτε ότι δεν χρειάζεστε το έγγραφο πριν το διαγράψετε. Η τοπική διαγραφή δεν διαγράφει απαραίτητα το αντίγραφο cloud. Διαχειριστείτε την πρόσβαση συναδέλφων στο Google Drive.
-Συχνές ερωτήσεις|Ο λογαριασμός είναι προαιρετικός για τοπική εργασία. Ελέγξτε τις λειτουργίες Premium στην εφαρμογή. Τα PDF ανοίγουν χωρίς την εφαρμογή. Η κοινοποιημένη υπογραφή είναι ορατή στους παραλήπτες. Σε νέο τηλέφωνο επαναφέρετε ιδιωτικό αντίγραφο και επιλέξτε ξανά τον κοινό φάκελο.
+Συχνές ερωτήσεις|Τα PDF ανοίγουν χωρίς την εφαρμογή. Η κοινοποιημένη υπογραφή είναι ορατή στους παραλήπτες. Σε νέο τηλέφωνο επαναφέρετε ιδιωτικό αντίγραφο και επιλέξτε ξανά τον κοινό φάκελο.
 Ευθύνη|Η εφαρμογή τεκμηριώνει την εργασία, αλλά δεν αντικαθιστά την επαγγελματική κρίση, τους κανονισμούς ή τις οδηγίες κατασκευαστών. Ο χρήστης ευθύνεται για την ακρίβεια των δεδομένων.
 Συστάσεις|Ελέγχετε τα PDF, κλειδώνετε το τηλέφωνο, μη μοιράζεστε κωδικούς, δημιουργείτε τακτικά ιδιωτικά αντίγραφα εκτός του κοινού φακέλου και αποθηκεύστε τα δεδομένα πριν την απεγκατάσταση."""
 
 internal val pendingBulgarianUserGuide="""Проверка на хидроизолация|Изберете специализирания протокол. Запишете основите, условията, материалите, разхода, дебелината на сухия слой, резултата и снимките. Проверете актуалните инструкции на производителя.
 Цел|Tarkastus Pro създава, съхранява и споделя протоколи за строителни проверки.
 Първо стартиране и езици|Изберете език на интерфейса. По подразбиране е английски. Езикът на PDF се променя отделно. Въведеният текст не се превежда автоматично. Държавата на обекта определя референтните профили и каталозите независимо от езика.
-Вход|За локална работа продължете като гост или влезте с имейл или Google. Следвайте указанията за потвърждение на имейла. Облачното синхронизиране изисква акаунт и съответните разрешения.
-Парола и сигурност|Иконата с око показва паролата. Забравената парола се възстановява чрез имейл. Поддържаните устройства позволяват биометрична защита. Изходът не изтрива локалните данни.
+Premium · Google Play|Google Drive изисква интернет и платен абонамент Premium през Google Play. Не е необходим акаунт в Tarkastus.
+Биометрично заключване|Поддържаните устройства позволяват биометрична защита.
 Начален екран|Изберете вида на протокола. Зъбното колело отваря настройките и синхронизирането.
 Противопожарни уплътнения|Изберете монтаж или проверка и поддръжка. За всяко преминаване документирайте проекта, доказателствата, действителните измервания, снимки преди и след и номерирани планове. Инспекторът определя резултата. Каталогът не доказва одобрение. Шаблоните не копират действителни измервания или одобрения.
 Влажност|Изберете целта и метода. Добавете точки и повторни измервания със скала, дълбочина, уред и условия. Проверете източника и неопределеността преди сравнение на RH. Графиките сравняват само съпоставими серии. Цветът на плана не означава одобрение.
@@ -168,20 +168,20 @@ internal val pendingBulgarianUserGuide="""Проверка на хидроизо
 Снимки|Използвайте камерата или галерията. Проверете дали снимките съответстват на обекта и констатациите. Премахнете ненужните снимки от протокола.
 PDF и съхранение|Проверете езика, данните и снимките преди експортиране. Името на файла съдържа вида на протокола и уточнение на обекта. PDF файловете се отварят и споделят чрез Android. Синхронизираните работни PDF файлове са достъпни за членовете на споделената папка.
 Шаблони|Използвайте отново подготвените данни. Проверете обекта, датите, материалите, езика и резултата. Личните шаблони не се споделят автоматично.
-Споделена папка Google Drive|Собственикът създава папка и предоставя права за четене и редактиране на колегите. Всеки влиза и избира папката в настройките за синхронизиране. Управлявайте достъпа в Google Drive.
+Споделена папка Google Drive|Собственикът създава папка и предоставя права за четене и редактиране на колегите. Управлявайте достъпа в Google Drive.
 Споделени PDF файлове|Изберете споделена папка и отваряйте PDF файловете тук. Качвайте готовите PDF файлове в приложението Google Drive.
 Лични резервни копия|Изберете отделна лична папка. Създайте ZIP архив. Възстановяването може да замени локалните данни; първо създайте ново копие.
-Работа офлайн|Локалните протоколи се създават без постоянна връзка. Регистрацията, входът, възстановяването на паролата и синхронизирането изискват интернет.
+Работа офлайн|Premium добавя каталог на материалите, работа без интернет и реклами и лични копия в Настройки → Google Drive.
 Изтриване на протоколи|Преди изтриване проверете дали документът вече не е необходим. Локалното изтриване не премахва непременно облачното копие. Управлявайте достъпа на колегите в Google Drive.
-Често задавани въпроси|Акаунтът не е задължителен за локална работа. Проверете функциите Premium в приложението. PDF се отваря без приложението; споделеният подпис е видим за получателите. При смяна на телефона възстановете личното копие и изберете отново споделената папка.
+Често задавани въпроси|Проверете функциите Premium в приложението. PDF се отваря без приложението; споделеният подпис е видим за получателите. При смяна на телефона възстановете личното копие и изберете отново споделената папка.
 Отговорност|Приложението документира работата, но не замества професионалната преценка, нормативите или инструкциите на производителите. Потребителят отговаря за точността на данните.
 Препоръки|Проверявайте PDF, заключвайте телефона, не споделяйте пароли, създавайте редовно лични копия извън споделената папка и запазете данните преди деинсталиране."""
 
 internal val pendingCroatianUserGuide="""Kontrola hidroizolacije|Odaberite namjenski izvještaj. Zabilježite podloge, uvjete, materijale, potrošnju, debljinu suhog sloja, rezultat i fotografije. Provjerite aktualne upute proizvođača.
 Svrha|Tarkastus Pro izrađuje, pohranjuje i dijeli izvještaje o građevinskim pregledima.
 Prvo pokretanje i jezici|Odaberite jezik sučelja. Zadani je engleski. Jezik PDF-a može se mijenjati zasebno. Uneseni tekst ne prevodi se automatski. Država gradilišta određuje referentne profile i kataloge neovisno o jeziku.
-Prijava|Za lokalni rad nastavite kao gost ili se prijavite e-poštom ili Googleom. Slijedite zahtjeve za potvrdu e-pošte. Sinkronizacija u oblaku zahtijeva račun i odgovarajuća dopuštenja.
-Lozinka i sigurnost|Ikona oka prikazuje lozinku. Zaboravljenu lozinku obnovite e-poštom. Podržani uređaji omogućuju biometrijsku zaštitu. Odjava ne briše lokalne podatke.
+Premium · Google Play|Google Drive zahtijeva internet i plaćenu pretplatu Premium putem Google Playa. Račun Tarkastus nije potreban.
+Biometrijsko zaključavanje|Podržani uređaji omogućuju biometrijsku zaštitu.
 Početni zaslon|Odaberite vrstu izvještaja. Zupčanik otvara postavke i sinkronizaciju.
 Protupožarne brtve|Odaberite ugradnju ili pregled i održavanje. Za svaki prodor dokumentirajte projekt, dokaze, stvarna mjerenja, fotografije prije i poslije te numerirane nacrte. Nadzorna osoba utvrđuje rezultat. Katalog nije dokaz odobrenja. Predlošci ne kopiraju stvarna mjerenja ni odobrenja.
 Vlažnost|Odaberite svrhu i metodu. Dodajte točke i ponovljena mjerenja sa skalom, dubinom, uređajem i uvjetima. Prije usporedbe RH provjerite izvor i nesigurnost. Grafovi uspoređuju samo usporedive serije. Boja na nacrtu ne znači odobrenje.
@@ -190,20 +190,20 @@ Naručitelji i gradilišta|Spremite redovite naručitelje i gradilišta. Pri izr
 Fotografije|Koristite kameru ili galeriju. Provjerite odgovaraju li slike gradilištu i zapažanjima. Uklonite nepotrebne fotografije iz izvještaja.
 PDF i pohrana|Provjerite jezik, podatke i fotografije prije izvoza. Naziv datoteke sadrži vrstu izvještaja i oznaku gradilišta. PDF-ove možete otvoriti i dijeliti putem Androida. Sinkronizirani radni PDF-ovi dostupni su članovima zajedničke mape.
 Predlošci|Ponovno upotrijebite pripremljene podatke. Provjerite gradilište, datume, materijale, jezik i rezultat. Osobni predlošci ne dijele se automatski.
-Zajednička mapa Google Drive|Vlasnik izrađuje mapu i dodjeljuje kolegama prava čitanja i uređivanja. Svaki se prijavljuje i odabire mapu u postavkama sinkronizacije. Upravljajte pristupom u Google Driveu.
+Zajednička mapa Google Drive|Vlasnik izrađuje mapu i dodjeljuje kolegama prava čitanja i uređivanja. Upravljajte pristupom u Google Driveu.
 Dijeljeni PDF-ovi|Odaberite dijeljenu mapu i ovdje otvarajte PDF-ove. Dovršene PDF-ove prenesite u aplikaciji Google disk.
 Privatne sigurnosne kopije|Odaberite zasebnu privatnu mapu. Izradite ZIP. Vraćanje može zamijeniti lokalne podatke; prvo izradite novu kopiju.
-Rad izvan mreže|Lokalne izvještaje možete izrađivati bez stalne veze. Registracija, prijava, obnova lozinke i sinkronizacija zahtijevaju internet.
+Rad izvan mreže|Premium dodaje katalog materijala, rad bez interneta i oglasa te privatne kopije u Postavke → Google Drive.
 Brisanje izvještaja|Prije brisanja provjerite da dokument više nije potreban. Lokalno brisanje ne briše nužno kopiju u oblaku. Upravljajte pristupom kolega u Google Driveu.
-Česta pitanja|Račun je neobvezan za lokalni rad. Funkcije Premium provjerite u aplikaciji. PDF se otvara bez aplikacije; dijeljeni potpis vidljiv je primateljima. Pri zamjeni telefona vratite privatnu kopiju i ponovno odaberite zajedničku mapu.
+Česta pitanja|Funkcije Premium provjerite u aplikaciji. PDF se otvara bez aplikacije; dijeljeni potpis vidljiv je primateljima. Pri zamjeni telefona vratite privatnu kopiju i ponovno odaberite zajedničku mapu.
 Odgovornost|Aplikacija dokumentira rad, ali ne zamjenjuje stručnu procjenu, propise ili upute proizvođača. Korisnik odgovara za točnost podataka.
 Preporuke|Provjeravajte PDF, zaključavajte telefon, ne dijelite lozinke, redovito izrađujte privatne kopije izvan zajedničke mape i spremite podatke prije deinstalacije."""
 
 internal val pendingSlovenianUserGuide="""Pregled hidroizolacije|Izberite namensko poročilo. Zabeležite podlage, pogoje, materiale, porabo, debelino suhega sloja, rezultat in fotografije. Preverite veljavna navodila proizvajalca.
 Namen|Tarkastus Pro ustvarja, shranjuje in deli poročila o gradbenih pregledih.
 Prvi zagon in jeziki|Izberite jezik vmesnika. Privzeta je angleščina. Jezik PDF-ja lahko spremenite ločeno. Vneseno besedilo se ne prevaja samodejno. Država gradbišča določa referenčne profile in kataloge neodvisno od jezika.
-Prijava|Za lokalno delo nadaljujte kot gost ali se prijavite z e-pošto ali Googlom. Sledite pozivom za potrditev e-pošte. Sinhronizacija v oblaku zahteva račun in ustrezna dovoljenja.
-Geslo in varnost|Ikona očesa prikaže geslo. Pozabljeno geslo obnovite z e-pošto. Podprte naprave omogočajo biometrično zaščito. Odjava ne izbriše lokalnih podatkov.
+Premium · Google Play|Google Drive zahteva internet in plačljivo naročnino Premium prek Google Play. Račun Tarkastus ni potreben.
+Biometrično zaklepanje|Podprte naprave omogočajo biometrično zaščito.
 Začetni zaslon|Izberite vrsto poročila. Zobnik odpre nastavitve in sinhronizacijo.
 Požarne tesnitve|Izberite vgradnjo ali pregled in vzdrževanje. Za vsak preboj dokumentirajte projekt, dokazila, dejanske meritve, fotografije pred in po ter oštevilčene risbe. Rezultat določi nadzornik. Katalog ni dokaz odobritve. Predloge ne kopirajo dejanskih meritev ali odobritev.
 Vlažnost|Izberite namen in metodo. Dodajte točke in ponovne meritve z lestvico, globino, merilnikom in pogoji. Pred primerjavo RH preverite vir in negotovost. Grafi primerjajo le primerljive serije. Barva na risbi ne pomeni odobritve.
@@ -212,20 +212,20 @@ Naročniki in gradbišča|Shranite redne naročnike in gradbišča. Pri ustvarja
 Fotografije|Uporabite kamero ali galerijo. Preverite, ali slike ustrezajo gradbišču in ugotovitvam. Odstranite nepotrebne fotografije iz poročila.
 PDF in shranjevanje|Pred izvozom preverite jezik, podatke in fotografije. Ime datoteke vsebuje vrsto poročila in oznako gradbišča. PDF-je odprete in delite prek Androida. Sinhronizirani delovni PDF-ji so dostopni članom skupne mape.
 Predloge|Ponovno uporabite pripravljene podatke. Preverite gradbišče, datume, materiale, jezik in rezultat. Osebne predloge se ne delijo samodejno.
-Skupna mapa Google Drive|Lastnik ustvari mapo in sodelavcem dodeli pravice branja in urejanja. Vsak se prijavi in izbere mapo v nastavitvah sinhronizacije. Dostop upravljajte v storitvi Google Drive.
+Skupna mapa Google Drive|Lastnik ustvari mapo in sodelavcem dodeli pravice branja in urejanja. Dostop upravljajte v storitvi Google Drive.
 PDF-ji v skupni rabi|Izberite mapo v skupni rabi in tukaj odpirajte PDF-je. Končne PDF-je naložite v aplikaciji Google Drive.
 Zasebne varnostne kopije|Izberite ločeno zasebno mapo. Ustvarite ZIP. Obnovitev lahko nadomesti lokalne podatke; najprej ustvarite novo kopijo.
-Delo brez povezave|Lokalna poročila lahko ustvarjate brez stalne povezave. Registracija, prijava, obnovitev gesla in sinhronizacija zahtevajo internet.
+Delo brez povezave|Premium doda katalog materialov, delo brez interneta in oglasov ter zasebne kopije v Nastavitve → Google Drive.
 Brisanje poročil|Pred brisanjem preverite, da dokumenta ne potrebujete več. Lokalno brisanje ne izbriše nujno kopije v oblaku. Dostop sodelavcev upravljajte v storitvi Google Drive.
-Pogosta vprašanja|Račun je neobvezen za lokalno delo. Funkcije Premium preverite v aplikaciji. PDF se odpre brez aplikacije; deljeni podpis je viden prejemnikom. Pri menjavi telefona obnovite zasebno kopijo in ponovno izberite skupno mapo.
+Pogosta vprašanja|Funkcije Premium preverite v aplikaciji. PDF se odpre brez aplikacije; deljeni podpis je viden prejemnikom. Pri menjavi telefona obnovite zasebno kopijo in ponovno izberite skupno mapo.
 Odgovornost|Aplikacija dokumentira delo, ne nadomešča pa strokovne presoje, predpisov ali navodil proizvajalcev. Uporabnik odgovarja za točnost podatkov.
 Priporočila|Preverjajte PDF-je, zaklepajte telefon, ne delite gesel, redno ustvarjajte zasebne kopije zunaj skupne mape in pred odstranitvijo aplikacije shranite podatke."""
 
 internal val pendingUkrainianUserGuide="""Контроль гідроізоляції|Виберіть спеціалізований звіт. Запишіть основи, умови, матеріали, витрату, товщину сухого шару, результат і фотографії. Перевірте актуальні інструкції виробника.
 Призначення|Tarkastus Pro створює, зберігає та поширює звіти про будівельні огляди.
 Перший запуск і мови|Виберіть мову інтерфейсу. Типова мова — англійська. Мову PDF можна змінювати окремо. Введений текст автоматично не перекладається. Країна об’єкта визначає довідкові профілі й каталоги незалежно від мови.
-Вхід|Для локальної роботи продовжуйте як гість або увійдіть через електронну пошту чи Google. Виконуйте запити на підтвердження електронної пошти. Хмарна синхронізація потребує облікового запису й відповідних дозволів.
-Пароль і безпека|Значок ока показує пароль. Забутий пароль можна відновити електронною поштою. Сумісні пристрої підтримують біометричний захист. Вихід не видаляє локальні дані.
+Premium · Google Play|Для Google Drive потрібні інтернет і платна підписка Premium через Google Play. Обліковий запис Tarkastus не потрібен.
+Біометричне блокування|Сумісні пристрої підтримують біометричний захист.
 Головний екран|Виберіть тип звіту. Значок шестерні відкриває налаштування й синхронізацію.
 Протипожежні ущільнення|Виберіть монтаж або огляд і технічне обслуговування. Для кожної проходки документуйте проєкт, докази, фактичні вимірювання, фото до і після та нумеровані плани. Результат визначає інспектор. Каталог не підтверджує схвалення системи. Шаблони не копіюють фактичні вимірювання та схвалення.
 Вологість|Виберіть мету й метод. Додайте точки й повторні вимірювання зі шкалою, глибиною, приладом та умовами. Перед порівнянням RH перевірте джерело й невизначеність. Графіки порівнюють лише порівнянні серії. Колір на плані не означає схвалення.
@@ -234,20 +234,20 @@ internal val pendingUkrainianUserGuide="""Контроль гідроізоля�
 Фотографії|Використовуйте камеру або галерею. Перевірте, чи відповідають зображення об’єкту й зауваженням. Видаліть непотрібні фото зі звіту.
 PDF і зберігання|Перед експортом перевірте мову, дані й фотографії. Назва файлу містить тип звіту та уточнення об’єкта. PDF можна відкривати й поширювати через Android. Синхронізовані робочі PDF доступні учасникам спільної папки.
 Шаблони|Повторно використовуйте підготовлені дані. Перевірте об’єкт, дати, матеріали, мову й результат. Особисті шаблони не поширюються автоматично.
-Спільна папка Google Drive|Власник створює папку й надає колегам права читання та редагування. Кожен входить і вибирає папку в налаштуваннях синхронізації. Керуйте доступом у Google Drive.
+Спільна папка Google Drive|Власник створює папку й надає колегам права читання та редагування. Керуйте доступом у Google Drive.
 Спільні PDF|Виберіть спільну папку й відкривайте PDF тут. Завантажуйте готові PDF через застосунок Google Drive.
 Особисті резервні копії|Виберіть окрему приватну папку. Створіть ZIP. Відновлення може замінити локальні дані; спочатку створіть нову копію.
-Робота офлайн|Локальні звіти можна створювати без постійного з’єднання. Реєстрація, вхід, відновлення пароля й синхронізація потребують інтернету.
+Робота офлайн|Premium додає каталог матеріалів, роботу без інтернету й реклами та приватні копії в розділі Налаштування → Google Drive.
 Видалення звітів|Перед видаленням перевірте, чи документ більше не потрібен. Локальне видалення не обов’язково видаляє хмарну копію. Керуйте доступом колег у Google Drive.
-Поширені запитання|Обліковий запис необов’язковий для локальної роботи. Перевіряйте функції Premium у застосунку. PDF відкривається без застосунку; підпис у спільному PDF видимий отримувачам. Змінюючи телефон, відновіть приватну копію й знову виберіть спільну папку.
+Поширені запитання|Перевіряйте функції Premium у застосунку. PDF відкривається без застосунку; підпис у спільному PDF видимий отримувачам. Змінюючи телефон, відновіть приватну копію й знову виберіть спільну папку.
 Відповідальність|Застосунок документує роботу, але не замінює професійного судження, норм чи інструкцій виробників. За точність даних відповідає користувач.
 Рекомендації|Перевіряйте PDF, блокуйте телефон, не діліться паролями, регулярно створюйте приватні копії поза спільною папкою та збережіть дані перед видаленням застосунку."""
 
 internal val pendingIcelandicUserGuide="""Skoðun vatnsþéttingar|Veldu sérstaka vatnsþéttingarskýrslu. Skráðu undirlag, aðstæður, efni, efnismagn, þykkt þurrar himnu, niðurstöðu og ljósmyndir. Athugaðu gildandi leiðbeiningar framleiðanda.
 Tilgangur|Tarkastus Pro býr til, geymir og deilir skoðunarskýrslum vegna byggingarframkvæmda.
 Fyrsta ræsing og tungumál|Veldu tungumál viðmóts. Enska er sjálfgefin. Tungumáli PDF-skjals má breyta sjálfstætt. Innsláttur þýðist ekki sjálfkrafa. Land verkstaðar ræður viðmiðunarsniðum og vörulistum óháð tungumáli.
-Innskráning|Haltu áfram sem gestur við staðbundna vinnu eða skráðu þig inn með netfangi eða Google. Fylgdu beiðnum um staðfestingu netfangs. Skýjasamstilling krefst reiknings og viðeigandi heimilda.
-Lykilorð og öryggi|Augntáknið sýnir lykilorðið. Gleymt lykilorð má endurstilla með tölvupósti. Studd tæki bjóða lífkennissannvottun. Útskráning eyðir ekki staðbundnum gögnum.
+Premium · Google Play|Google Drive krefst netsambands og greiddrar Premium-áskriftar í Google Play. Tarkastus-reikningur er óþarfur.
+Líffræðileg læsing|Studd tæki bjóða lífkennissannvottun.
 Heimaskjár|Veldu tegund skýrslu. Tannhjólið opnar stillingar og samstillingu.
 Brunaþéttingar|Veldu uppsetningu eða skoðun og viðhald. Skráðu hönnun, sönnunargögn, raunmælingar, ljósmyndir fyrir og eftir og númeraðar teikningar fyrir hvert gegnumtak. Eftirlitsmaður ákveður niðurstöðu. Vörulisti sannar ekki samþykki kerfis. Sniðmát afrita ekki raunmælingar eða samþykki.
 Raki|Veldu tilgang og mæliaðferð. Bættu við mælipunktum og endurteknum mælingum með kvarða, dýpt, tæki og aðstæðum. Athugaðu heimild og óvissu fyrir samanburð RH. Gröf bera aðeins saman samanburðarhæfar raðir. Litur á teikningu táknar ekki samþykki.
@@ -256,12 +256,12 @@ Verkkaupar og verkstaðir|Vistaðu reglulega verkkaupa og verkstaði. Veldu verk
 Ljósmyndir|Notaðu myndavél eða myndasafn. Gakktu úr skugga um að myndir eigi við verkstað og athuganir. Fjarlægðu óþarfa myndir úr skýrslunni.
 PDF og geymsla|Athugaðu tungumál, gögn og myndir fyrir útflutning. Skráarheitið inniheldur tegund skýrslu og auðkenni verkstaðar. PDF má opna og deila í Android. Samstillt vinnuskjöl eru aðgengileg meðlimum sameiginlegu möppunnar.
 Sniðmát|Endurnýttu undirbúin gögn. Athugaðu verkstað, dagsetningar, efni, tungumál og niðurstöðu. Persónulegum sniðmátum er ekki deilt sjálfkrafa.
-Sameiginleg Google Drive-mappa|Eigandi býr til möppu og veitir samstarfsfólki les- og ritheimildir. Hver skráir sig inn og velur möppuna í samstillingarstillingum. Stjórnaðu aðgangi í Google Drive.
+Sameiginleg Google Drive-mappa|Eigandi býr til möppu og veitir samstarfsfólki les- og ritheimildir. Stjórnaðu aðgangi í Google Drive.
 Sameiginleg PDF-skjöl|Veldu samnýtta möppu og opnaðu PDF-skjöl hér. Hladdu fullbúnum PDF-skjölum upp í Google Drive appinu.
 Persónuleg öryggisafrit|Veldu sérstaka einkamöppu. Búðu til ZIP-afrit. Endurheimt getur komið í stað staðbundinna gagna; búðu fyrst til nýtt afrit.
-Notkun án nets|Staðbundnar skýrslur má búa til án stöðugrar nettengingar. Nýskráning, innskráning, endurstilling lykilorðs og samstilling þurfa internet.
+Notkun án nets|Premium bætir við efnisskrá, vinnu án nets og auglýsinga og einkafritum í Stillingar → Google Drive.
 Eyðing skýrslna|Gakktu úr skugga um að skjalið sé ekki lengur nauðsynlegt áður en þú eyðir því. Staðbundin eyðing eyðir ekki endilega skýjaafritinu. Stjórnaðu aðgangi samstarfsfólks í Google Drive.
-Algengar spurningar|Reikningur er valfrjáls við staðbundna vinnu. Athugaðu Premium-eiginleika í forritinu. PDF opnast án forritsins og deild undirskrift er sýnileg viðtakendum. Við símaskipti skaltu endurheimta einkaafrit og velja sameiginlegu möppuna aftur.
+Algengar spurningar|Athugaðu Premium-eiginleika í forritinu. PDF opnast án forritsins og deild undirskrift er sýnileg viðtakendum. Við símaskipti skaltu endurheimta einkaafrit og velja sameiginlegu möppuna aftur.
 Ábyrgð|Forritið skráir vinnu en kemur ekki í stað faglegrar dómgreindar, byggingarreglna eða leiðbeininga framleiðenda. Notandi ber ábyrgð á réttmæti gagna.
 Ráðleggingar|Athugaðu PDF-skjöl, læstu símanum, deildu ekki lykilorðum, búðu reglulega til einkaafrit utan sameiginlegu möppunnar og vistaðu gögn fyrir fjarlægingu forritsins."""
 
