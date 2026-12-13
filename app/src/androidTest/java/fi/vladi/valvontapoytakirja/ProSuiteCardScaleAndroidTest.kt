@@ -83,10 +83,8 @@ class ProSuiteCardScaleAndroidTest {
                 }
             }
         }
-        val brand = compose.onNodeWithTag("suite-pro-brand").assertTextEquals("T").assertIsDisplayed()
-        val layouts = mutableListOf<TextLayoutResult>()
-        brand.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getter -> getter(layouts) }
-        assertFalse(layouts.single().hasVisualOverflow)
+        compose.onNodeWithTag("suite-pro-brand").assertContentDescriptionEquals("Tarkastus Pro").assertIsDisplayed()
+            .assertWidthIsEqualTo(32.dp).assertHeightIsEqualTo(32.dp)
         compose.onNodeWithTag("suite-management").assertHeightIsAtLeast(48.dp)
             .assertWidthIsAtLeast(48.dp).assertHasClickAction().performClick()
         compose.runOnIdle { assertTrue(opened) }

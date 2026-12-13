@@ -3,6 +3,7 @@ package fi.vladi.tarkastuspoytakirja
 import android.view.Window
 import androidx.core.view.WindowCompat
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.BorderStroke
@@ -21,6 +22,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -213,6 +216,16 @@ fun SuiteSettingsButton(label: String, onClick: () -> Unit) = IconButton(
     onClick = onClick,
 ) { SuiteProIcon(SuiteProSymbol.Settings) }
 
+/** The original color launcher artwork, independent of the platform launcher mask. */
+@Composable
+fun SuiteProBrandMark() {
+    Image(
+        painter = painterResource(R.drawable.suite_pro_header_icon),
+        contentDescription = stringResource(R.string.suite_pro_brand_name),
+        modifier = Modifier.size(32.dp).testTag("suite-pro-brand"),
+    )
+}
+
 /** A light, recognisable app header; on subpages the local title and actions stay in their own toolbar. */
 @Composable
 fun SuiteProBrandBar(settingsLabel: String? = null, onSettings: (() -> Unit)? = null) {
@@ -229,11 +242,8 @@ fun SuiteProBrandBar(settingsLabel: String? = null, onSettings: (() -> Unit)? = 
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = "T",
-                modifier = Modifier.weight(1f).testTag("suite-pro-brand"),
-                style = if (home) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.labelMedium,
-            )
+            SuiteProBrandMark()
+            Spacer(Modifier.weight(1f))
             if (settingsLabel != null && onSettings != null) SuiteSettingsButton(settingsLabel, onSettings)
         }
     }

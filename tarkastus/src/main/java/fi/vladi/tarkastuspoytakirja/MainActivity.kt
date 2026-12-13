@@ -447,7 +447,8 @@ private fun HomeScreen(
     ) {
         if (onManagement != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("T", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                SuiteProBrandMark()
+                Spacer(Modifier.weight(1f))
                 SuiteSettingsButton(stringResource(R.string.settings_settings), onManagement)
             }
         } else {

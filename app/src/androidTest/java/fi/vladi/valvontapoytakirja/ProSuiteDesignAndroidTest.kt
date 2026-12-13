@@ -230,7 +230,7 @@ class ProSuiteDesignAndroidTest {
                     compose.onAllNodesWithTag("suite-management").fetchSemanticsNodes().isNotEmpty()
                 }
                 fun assertBrand() {
-                    compose.onNodeWithTag("suite-pro-brand").assertTextEquals("T").assertIsDisplayed()
+                    compose.onNodeWithTag("suite-pro-brand").assertContentDescriptionEquals("Tarkastus Pro").assertIsDisplayed()
                     compose.onNodeWithText("Tarkastus Pro").assertDoesNotExist()
                 }
                 home()
