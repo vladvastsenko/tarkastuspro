@@ -22,7 +22,6 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,10 +30,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -66,7 +64,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -177,47 +174,32 @@ private fun FirstLaunchLanguageScreen(onContinue: (String) -> Unit) {
     val languages = AppLanguage.options
     var selected by remember { mutableStateOf("en") }
     var expanded by remember { mutableStateOf(false) }
-    androidx.compose.foundation.layout.BoxWithConstraints(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        val pictureWidth = minOf(maxWidth, maxHeight * (2f / 3f))
-        val pictureHeight = pictureWidth * 1.5f
-        Box(modifier = Modifier.width(pictureWidth).height(pictureHeight)) {
-            Image(
-                painter = androidx.compose.ui.res.painterResource(R.drawable.tarkastuscloud),
-                contentDescription = "Tarkastus Pro — Inspect. Document. Share.",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize()
-            )
-            Column(
-                modifier = Modifier.align(Alignment.BottomCenter)
-                    .width(pictureWidth * 0.78f)
-                    .padding(bottom = pictureHeight * 0.035f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Box {
-                    androidx.compose.material3.OutlinedButton(
-                        onClick = { expanded = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = androidx.compose.ui.graphics.Color.White
-                        )
-                    ) {
-                        Text(AppLanguage.flaggedLabel(selected) + " ▾")
-                    }
-                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                        languages.forEach { (code, label) ->
-                            DropdownMenuItem(text = { Text(AppLanguage.flaggedLabel(code)) }, onClick = {
-                                selected = code
-                                expanded = false
-                            })
-                        }
+    ProLaunchArtworkLayout {
+        Column(
+            modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { expanded = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = androidx.compose.ui.graphics.Color.White
+                    )
+                ) {
+                    Text(AppLanguage.flaggedLabel(selected) + " ▾")
+                }
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    languages.forEach { (code, label) ->
+                        DropdownMenuItem(text = { Text(AppLanguage.flaggedLabel(code)) }, onClick = {
+                            selected = code
+                            expanded = false
+                        })
                     }
                 }
-                androidx.compose.material3.Button(onClick = { onContinue(selected) }, modifier = Modifier.fillMaxWidth()) {
-                    Text((guideReminderTranslations[selected] ?: pendingGuideAndCatalogLabels[selected]?.reminder ?: guideReminderTranslations.getValue("en")).proceed)
-                }
+            }
+            androidx.compose.material3.Button(onClick = { onContinue(selected) }, modifier = Modifier.fillMaxWidth()) {
+                Text((guideReminderTranslations[selected] ?: pendingGuideAndCatalogLabels[selected]?.reminder ?: guideReminderTranslations.getValue("en")).proceed)
             }
         }
     }

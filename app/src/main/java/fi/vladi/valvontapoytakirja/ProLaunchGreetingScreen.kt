@@ -5,11 +5,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -65,37 +64,35 @@ internal fun ProLaunchGreetingScreen(activity: Activity) {
     }
 
     val greeting = ProLaunchGreeting.message(language, hour, name)
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    ProLaunchArtworkLayout { ProGreetingText(greeting) }
+}
+
+/** Keep artwork and controls in separate regions so both stay readable on foldables. */
+@Composable
+internal fun ProLaunchArtworkLayout(footer: @Composable () -> Unit) {
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0xFFFFDFB9), Color(0xFFFFEBDC)))
+        ).safeDrawingPadding()
+    ) {
         if (maxWidth > maxHeight) {
             Row(
-                Modifier.fillMaxSize().background(Color(0xFFF7EBE2)).safeDrawingPadding(),
+                Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ProGreetingArtwork(Modifier.weight(1f).fillMaxHeight())
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    ProGreetingText(greeting)
+                Box(Modifier.weight(1f).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                    footer()
                 }
             }
         } else {
-            // The product slogan ends near 76% of the existing 1024×1536 artwork.
-            // Keep the text in the lower blank area of the artwork, even when it letterboxes.
-            val artworkWidth = minOf(maxWidth, maxHeight * (2f / 3f))
-            val artworkHeight = artworkWidth * 1.5f
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(listOf(Color(0xFF0479BA), Color(0xFFF7EBE2)))
-                ),
-                contentAlignment = Alignment.Center
+            Column(
+                Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(Modifier.width(artworkWidth).height(artworkHeight)) {
-                    ProGreetingArtwork(Modifier.fillMaxSize())
-                    Box(
-                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(artworkHeight * 0.22f)
-                            .safeDrawingPadding(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        ProGreetingText(greeting)
-                    }
+                ProGreetingArtwork(Modifier.weight(1f).fillMaxWidth())
+                Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+                    footer()
                 }
             }
         }
@@ -105,7 +102,7 @@ internal fun ProLaunchGreetingScreen(activity: Activity) {
 @Composable
 private fun ProGreetingArtwork(modifier: Modifier) {
     Image(
-        painter = painterResource(R.drawable.tarkastuscloud),
+        painter = painterResource(R.drawable.pro_welcome_artwork),
         contentDescription = null,
         contentScale = ContentScale.Fit,
         modifier = modifier
