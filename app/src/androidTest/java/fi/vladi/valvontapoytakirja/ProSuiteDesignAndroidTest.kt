@@ -219,6 +219,26 @@ class ProSuiteDesignAndroidTest {
                     }
                 }
             }
+            if (name in setOf("home", "settings", "editor")) {
+                val pixels = instrumentation.uiAutomation.executeShellCommand("cat $path")
+                val image = requireNotNull(ParcelFileDescriptor.AutoCloseInputStream(pixels).use { BitmapFactory.decodeStream(it) })
+                try {
+                    var warm = 0
+                    var white = 0
+                    for (y in image.height / 8 until image.height * 7 / 8 step 8) {
+                        for (x in image.width / 32 until image.width * 31 / 32 step 8) {
+                            when (image.getPixel(x, y)) {
+                                0xFFFFF6EC.toInt() -> warm++
+                                android.graphics.Color.WHITE -> white++
+                            }
+                        }
+                    }
+                    assertTrue("The $name page must display the warm Pro canvas", warm >= 20)
+                    if (name == "home") assertTrue("Home cards must remain white", white >= 20)
+                } finally {
+                    image.recycle()
+                }
+            }
         }
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->

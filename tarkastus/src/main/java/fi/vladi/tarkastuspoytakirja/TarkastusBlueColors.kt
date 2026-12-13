@@ -45,7 +45,7 @@ internal val SuiteProColors = lightColorScheme(
     secondaryContainer = Color(0xFFE3EAF3), onSecondaryContainer = Color(0xFF1C302C),
     tertiary = Color(0xFF23655D), onTertiary = Color.White,
     tertiaryContainer = Color(0xFFD2E9DE), onTertiaryContainer = Color(0xFF1C302C),
-    background = Color(0xFFF1F4F8), onBackground = Color(0xFF1C302C),
+    background = Color(0xFFFFF6EC), onBackground = Color(0xFF1C302C),
     surface = Color.White, onSurface = Color(0xFF1C302C),
     surfaceVariant = Color(0xFFF1F4F8), onSurfaceVariant = Color(0xFF465954),
     outline = Color(0xFF62736E), outlineVariant = Color(0xFFD9E1EA),
