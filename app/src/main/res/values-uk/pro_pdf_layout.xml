@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pro_pdf_layout_title">Оформлення PDF</string>
+    <string name="pro_pdf_layout_show">Показувати в PDF</string>
+    <string name="pro_pdf_layout_left">Ліворуч</string>
+    <string name="pro_pdf_layout_right">Праворуч</string>
+    <string name="pro_pdf_layout_top">Угорі</string>
+    <string name="pro_pdf_layout_bottom">Унизу</string>
+    <string name="pro_pdf_layout_first">На першій сторінці</string>
+    <string name="pro_pdf_layout_last">На останній сторінці</string>
+    <string name="pro_pdf_layout_all">На всіх сторінках</string>
+    <string name="pro_pdf_layout_inherit">Використовувати типові налаштування</string>
+    <string name="pro_pdf_layout_original">Початкове оформлення</string>
+    <string name="pro_pdf_layout_save">Зберегти</string>
+</resources>

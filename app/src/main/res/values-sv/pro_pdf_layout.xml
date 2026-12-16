@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pro_pdf_layout_title">PDF-layout</string>
+    <string name="pro_pdf_layout_show">Visa i PDF</string>
+    <string name="pro_pdf_layout_left">Vänster</string>
+    <string name="pro_pdf_layout_right">Höger</string>
+    <string name="pro_pdf_layout_top">Överst</string>
+    <string name="pro_pdf_layout_bottom">Nederst</string>
+    <string name="pro_pdf_layout_first">Första sidan</string>
+    <string name="pro_pdf_layout_last">Sista sidan</string>
+    <string name="pro_pdf_layout_all">Alla sidor</string>
+    <string name="pro_pdf_layout_inherit">Använd standardinställningar</string>
+    <string name="pro_pdf_layout_original">Ursprunglig layout</string>
+    <string name="pro_pdf_layout_save">Spara</string>
+</resources>

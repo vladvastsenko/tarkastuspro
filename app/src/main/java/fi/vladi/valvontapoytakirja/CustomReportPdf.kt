@@ -1,5 +1,10 @@
 package fi.vladi.valvontapoytakirja
 
+import fi.vladi.valvontapoytakirja.model.PdfDetail
+import fi.vladi.valvontapoytakirja.model.resolvePdfLayout
+import fi.vladi.valvontapoytakirja.pdf.PdfDetailsRenderer
+import fi.vladi.valvontapoytakirja.pdf.PdfLabels
+
 import android.content.Context
 import fi.vladi.tarkastuspoytakirja.pdf.PdfPhotoQuality
 import android.graphics.*
@@ -42,7 +47,7 @@ internal fun generateCustomPdfFile(context:Context,store:CustomStore,report:Cust
     val settings=fi.vladi.valvontapoytakirja.data.ReportRepository(context).loadSettings()
     // Match Valvonta's first-page logo, last-page footer and page X/Y.
     val specialized=isFireDocument(report) || isMoistureReport(report)
-    val total=if(specialized)PdfDocument().let{counting->
+    val total=if(specialized || (report.useSharedSettings && resolvePdfLayout(settings.pdfLayout, report.pdfLayout) != null))PdfDocument().let{counting->
         try{renderCustomReportPages(context,store,report,counting,settings,planPins,includeSharedIdentity,moistureCharts)}
         finally{counting.close()}
     }else null
@@ -66,6 +71,39 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
     planPins: List<fi.vladi.tarkastuspoytakirja.plans.NumberedPlanPin> = emptyList(),
     includeSharedIdentity: Boolean = true, moistureCharts: List<Pair<String,MoistureTrend>> = emptyList(),
     pageOffset: Int = 0, documentTotal: Int? = null, localReportTotal: Int? = null): Int {
+    val lang = report.pdfLanguage.ifBlank { fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context) }
+    val layout = resolvePdfLayout(settings.pdfLayout, report.pdfLayout).takeIf { report.useSharedSettings }
+    fun legacy(field: PdfDetail) = field !in layout?.fields.orEmpty()
+    val legacyLogo = report.useSharedSettings && legacy(PdfDetail.LOGO) && settings.logoPath.isNotBlank()
+    val legacyHeader = report.useSharedSettings && legacy(PdfDetail.HEADER) && settings.headerText.isNotBlank()
+    val legacyFooter = report.useSharedSettings && legacy(PdfDetail.FOOTER) && settings.footerText.isNotBlank()
+    val identity by lazy {
+        val inspectors = fi.vladi.valvontapoytakirja.data.ReportRepository(context).listInspectors()
+        proReportInspector(report, settings, inspectors)
+    }
+    val inspectorFields by lazy {
+        mapOf(PdfDetail.INSPECTOR to identity.details.lineSequence().firstOrNull().orEmpty(),
+            PdfDetail.CERTIFICATE to identity.certificate, PdfDetail.PHONE to identity.phone,
+            PdfDetail.EMAIL to identity.email)
+    }
+    fun legacyInspector() = if (inspectorFields.keys.all(::legacy)) identity.details
+        else inspectorFields.filterKeys(::legacy).values.filter(String::isNotBlank).joinToString("\n")
+    val placement = layout?.let {
+        val captions = PdfLabels(lang)
+        fun detail(label: String, value: String) = if (value.isBlank()) "" else "${captions.text(label)}: $value"
+        val incomplete = isMoistureReport(report) && report.template.sections.any { section -> section.id == "incomplete-moisture" }
+        val legacy = report.attachments["project/signature"].orEmpty().firstOrNull()?.let { name -> store.image(name).absolutePath }
+        PdfDetailsRenderer(it, mapOf(
+            PdfDetail.INSPECTOR to detail("Nimi", inspectorFields.getValue(PdfDetail.INSPECTOR)),
+            PdfDetail.CERTIFICATE to detail("Sertifikaattinumero", identity.certificate),
+            PdfDetail.PHONE to detail("Puhelin", identity.phone),
+            PdfDetail.EMAIL to detail("Sähköposti", identity.email),
+            PdfDetail.HEADER to settings.headerText, PdfDetail.FOOTER to settings.footerText
+        ), settings.logoPath, if (incomplete) "" else legacy ?: identity.imagePath,
+            if (incomplete || legacy != null) emptyList() else identity.strokes,
+            (isFireDocument(report) || isMoistureReport(report)) && legacyLogo,
+            (isFireDocument(report) || isMoistureReport(report)) && legacyHeader)
+    }
     val photoQuality = PdfPhotoQuality.selected(context)
     val scaledPagePhotos = mutableListOf<Bitmap>()
     val fireReport = isFireDocument(report)
@@ -77,16 +115,18 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
     val sectionColor=if(specialized)Color.rgb(35,75,95) else Color.BLACK
     var pageNumber = 0
     var y = 44f
+    fun bottom() = placement?.bottom(pageNumber) ?: 790f
+    fun top() = placement?.top(pageNumber) ?: if (specialized) 42f else 44f
     fun startPage():PdfDocument.Page{
         val next=pdf.startPage(PdfDocument.PageInfo.Builder(595,842,pageOffset + ++pageNumber).create())
-        y=if(specialized)42f else 44f
-        if(specialized && report.useSharedSettings && settings.headerText.isNotBlank()){
+        y=top()
+        if(specialized && legacyHeader){
             val header=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=Color.DKGRAY;textSize=8.5f}
-            val right=pageNumber==1 && settings.logoPath.isNotBlank()
+            val right=pageNumber==1 && legacyLogo
             val text=settings.headerText.replace("\n"," ")
             val shown=text.take(header.breakText(text,true,if(right)255f else 511f,null))
             next.canvas.drawText(shown,if(right)553f-header.measureText(shown) else 42f,27f,header)
-            y=48f
+            y=maxOf(y,48f)
         }
         return next
     }
@@ -97,7 +137,7 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
         if(specialized){
             page.canvas.drawLine(42f,808f,553f,808f,Paint().apply{color=Color.LTGRAY;strokeWidth=0.6f})
         }
-        if(report.useSharedSettings && footer.isNotBlank() && (!specialized || pageNumber==localReportTotal)){
+        if(legacyFooter && (!specialized || pageNumber==localReportTotal)){
             val max=if(specialized)440f else 490f
             var rest=footer
             repeat(if(specialized)2 else 1){index->
@@ -111,13 +151,15 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
         }
         val number=(pageOffset+pageNumber).toString()+(documentTotal?.let{"/$it"}?:"")
         page.canvas.drawText(number,553f-footerPaint.measureText(number),if(specialized)824f else 815f,footerPaint)
-        try { pdf.finishPage(page) } finally {
+        try {
+            placement?.draw(page.canvas, pageNumber, localReportTotal, scaledPagePhotos)
+        } finally { try { pdf.finishPage(page) } finally {
             scaledPagePhotos.forEach(Bitmap::recycle)
             scaledPagePhotos.clear()
-        }
+        } }
     }
     fun newPage() { finish(); page=startPage() }
-    fun space(height: Float) { if (y + height > 790.01f) newPage() }
+    fun space(height: Float) { if (y + height > bottom() + .01f) newPage() }
     var afterDedicatedPhotos = false
     fun resumeText() { if (afterDedicatedPhotos) { newPage(); afterDedicatedPhotos = false } }
     fun line(text: String, bold: Boolean = false) {
@@ -199,8 +241,8 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
                 val total = cells.maxOf { it.size }
                 var offset = 0
                 while (offset < total) {
-                    if (y+24 > 790f) { space(24f); heading() }
-                    val count = minOf(total-offset,((790f-y-10f)/14f).toInt().coerceAtLeast(1))
+                    if (y+24 > bottom()) { space(24f); heading() }
+                    val count = minOf(total-offset,((bottom()-y-10f)/14f).toInt().coerceAtLeast(1))
                     drawRow(cells,offset,count); offset += count
                 }
             }
@@ -218,7 +260,7 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
         val gap = 6f
         val margin = 24f
         val width = (595f-2*margin-gap*(cols-1))/cols
-        val legacyHeight = (716f-gap*(rows-1))/rows
+        fun legacyHeight() = ((if (placement == null) 716f else bottom() - top() - 42f) - gap*(rows-1))/rows
         val title = f.label.ifBlank { labels[25+f.kind.ordinal] }
         val hasCaptions=names.any{proPhotoCaption(report,f.id,it).isNotBlank()}
         fun drawRow(row:List<String>, height:Float) {
@@ -243,21 +285,21 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
         }
         resumeText()
         if(dedicated){
-            if(y>44f)newPage()
+            if(y>maxOf(44f,top()))newPage()
             names.chunked(cols*rows).forEachIndexed{index,batch->
                 if(index>0)newPage()
                 line(title,true)
-                val height=(790f-y-gap*(rows-1))/rows
+                val height=(bottom()-y-gap*(rows-1))/rows
                 check(height>0f){"Photo heading exceeds page"}
                 batch.chunked(cols).forEach{drawRow(it,height)}
             }
             afterDedicatedPhotos=true
         }else{
-            if(y+20f+legacyHeight>790.01f)newPage()
+            if(y+20f+legacyHeight()>bottom()+.01f)newPage()
             line(title,true)
             for((index,row) in names.chunked(cols).withIndex()){
-                if(y+legacyHeight>790.01f){newPage();line(title,true)}
-                drawRow(row,legacyHeight)
+                if(y+legacyHeight()>bottom()+.01f){newPage();line(title,true)}
+                drawRow(row,legacyHeight())
             }
         }
         if(hasCaptions){
@@ -269,7 +311,7 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
         }
     }
     try {
-        if (report.useSharedSettings && settings.logoPath.isNotBlank()) {
+        if (legacyLogo) {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(settings.logoPath,bounds)
             var sample = 1
@@ -284,7 +326,7 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
                 } finally { bitmap.recycle() }
             }
         }
-        if (!specialized && report.useSharedSettings && settings.headerText.isNotBlank()) line(settings.headerText)
+        if (!specialized && legacyHeader) line(settings.headerText)
         title(report.template.title)
         if(fireReport || moistureReport){
             val lang=report.pdfLanguage.ifBlank{fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context)}
@@ -298,7 +340,7 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
             ).forEach{(label,value)->field(label,value)}
         }
         if (!specialized && report.useSharedSettings && includeSharedIdentity) {
-            listOf(report.customerText, report.siteText, report.inspectorText.ifBlank { listOf(settings.inspectorName, settings.inspectorCertificateNumber, settings.inspectorPhone, settings.inspectorEmail).filter { it.isNotBlank() }.joinToString("\n") }).filter { it.isNotBlank() }.forEach { line(it) }
+            listOf(report.customerText, report.siteText, if (layout != null) legacyInspector() else report.inspectorText.ifBlank { listOf(settings.inspectorName, settings.inspectorCertificateNumber, settings.inspectorPhone, settings.inspectorEmail).filter { it.isNotBlank() }.joinToString("\n") }).filter { it.isNotBlank() }.forEach { line(it) }
         }
         for (s in report.template.sections) {
             val fields = s.fields.filter { f ->
@@ -334,9 +376,7 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
                 }
             }
         }
-        if (!specialized && report.useSharedSettings && includeSharedIdentity) {
-            val inspectors = fi.vladi.valvontapoytakirja.data.ReportRepository(context).listInspectors()
-            val identity = proReportInspector(report, settings, inspectors)
+        if (legacy(PdfDetail.SIGNATURE) && !specialized && report.useSharedSettings && includeSharedIdentity) {
             val signaturePath = identity.imagePath
             val strokes = identity.strokes
             if (signaturePath.isNotBlank()) {
@@ -367,19 +407,17 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
         // One inspector and one signature, using the existing report signature if present.
         // Never attach the current person's signature to a historical report of another inspector.
         if(specialized){
-            val lang=report.pdfLanguage.ifBlank{fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context)}
-            val inspectors=fi.vladi.valvontapoytakirja.data.ReportRepository(context).listInspectors()
-            val identity=proReportInspector(report,settings,inspectors)
+            val details = if (layout == null) identity.details else legacyInspector()
             val legacyName=report.attachments["project/signature"].orEmpty().firstOrNull()
             val legacyPath=legacyName?.let{store.image(it).absolutePath}
             val incomplete=moistureReport && report.template.sections.any{it.id=="incomplete-moisture"}
-            val signaturePath=if(incomplete)"" else legacyPath?:identity.imagePath
-            val strokes=if(incomplete || legacyPath!=null)emptyList()else identity.strokes
+            val signaturePath=if(incomplete || !legacy(PdfDetail.SIGNATURE))"" else legacyPath?:identity.imagePath
+            val strokes=if(incomplete || legacyPath!=null || !legacy(PdfDetail.SIGNATURE))emptyList()else identity.strokes
             val date=report.values["project/date"].orEmpty()
-            if(identity.details.isNotBlank() || date.isNotBlank() || signaturePath.isNotBlank() || strokes.isNotEmpty()){
+            if(details.isNotBlank() || date.isNotBlank() || signaturePath.isNotBlank() || strokes.isNotEmpty()){
                 val captions=fi.vladi.valvontapoytakirja.pdf.PdfLabels(lang)
                 section(captions.text("TARKASTAJA"))
-                field(captions.text("Nimi"),identity.details)
+                field(captions.text("Nimi"),details)
                 field(captions.text("Tarkastuspäivä"),date)
                 val image=signaturePath.takeIf{it.isNotBlank()}?.let{fi.vladi.valvontapoytakirja.pdf.SignatureImage.prepare(it)}
                 if(image!=null){
@@ -456,7 +494,7 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
                 line(planLabels.error)
             }
             else try {
-                val scale = minOf(510f / bitmap.width, (745f - y).coerceAtLeast(100f) / bitmap.height)
+                val scale = minOf(510f / bitmap.width, ((placement?.bottom(pageNumber)?.minus(45f) ?: 745f) - y).coerceAtLeast(100f) / bitmap.height)
                 val width = bitmap.width * scale
                 val height = bitmap.height * scale
                 val left = (595f - width) / 2f

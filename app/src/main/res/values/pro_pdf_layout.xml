@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pro_pdf_layout_title">PDF-asettelu</string>
+    <string name="pro_pdf_layout_show">Näytä PDF:ssä</string>
+    <string name="pro_pdf_layout_left">Vasemmalla</string>
+    <string name="pro_pdf_layout_right">Oikealla</string>
+    <string name="pro_pdf_layout_top">Ylhäällä</string>
+    <string name="pro_pdf_layout_bottom">Alhaalla</string>
+    <string name="pro_pdf_layout_first">Ensimmäisellä sivulla</string>
+    <string name="pro_pdf_layout_last">Viimeisellä sivulla</string>
+    <string name="pro_pdf_layout_all">Kaikilla sivuilla</string>
+    <string name="pro_pdf_layout_inherit">Käytä oletusasetuksia</string>
+    <string name="pro_pdf_layout_original">Alkuperäinen asettelu</string>
+    <string name="pro_pdf_layout_save">Tallenna</string>
+</resources>

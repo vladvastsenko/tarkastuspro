@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pro_pdf_layout_title">Rozvržení PDF</string>
+    <string name="pro_pdf_layout_show">Zobrazit v PDF</string>
+    <string name="pro_pdf_layout_left">Vlevo</string>
+    <string name="pro_pdf_layout_right">Vpravo</string>
+    <string name="pro_pdf_layout_top">Nahoře</string>
+    <string name="pro_pdf_layout_bottom">Dole</string>
+    <string name="pro_pdf_layout_first">První stránka</string>
+    <string name="pro_pdf_layout_last">Poslední stránka</string>
+    <string name="pro_pdf_layout_all">Všechny stránky</string>
+    <string name="pro_pdf_layout_inherit">Použít výchozí nastavení</string>
+    <string name="pro_pdf_layout_original">Původní rozvržení</string>
+    <string name="pro_pdf_layout_save">Uložit</string>
+</resources>

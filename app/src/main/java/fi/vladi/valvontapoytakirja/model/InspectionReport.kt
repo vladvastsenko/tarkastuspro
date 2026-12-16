@@ -88,7 +88,8 @@ data class InspectionReport(
     val countryProfile: fi.vladi.valvontapoytakirja.CountryProfileSnapshot? = null,
     val photosPerPdfPage: Int = 9,
     val separateFloorWaterproofing: Boolean? = null,
-    val waterproofingFloorSpecProductKey: String? = null
+    val waterproofingFloorSpecProductKey: String? = null,
+    val pdfLayout: PdfLayout? = null
 )
 
 @Serializable
@@ -155,7 +156,8 @@ data class AppSettings(
     val inspectorEmail: String = "",
     val signatureStrokes: List<SignatureStroke> = emptyList(),
     val signatureImagePath: String = "",
-    val defaultCountryCode: String = ""
+    val defaultCountryCode: String = "",
+    val pdfLayout: PdfLayout? = null
 )
 
 /** Shared inspector identity. Never overwrite the report's own inspector snapshot. */

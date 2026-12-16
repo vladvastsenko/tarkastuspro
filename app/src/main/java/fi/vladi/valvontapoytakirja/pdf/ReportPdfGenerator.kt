@@ -13,6 +13,8 @@ import android.graphics.pdf.PdfDocument
 import fi.vladi.valvontapoytakirja.model.AppSettings
 import fi.vladi.valvontapoytakirja.model.InspectionReport
 import fi.vladi.valvontapoytakirja.model.ReportPhoto
+import fi.vladi.valvontapoytakirja.model.PdfDetail
+import fi.vladi.valvontapoytakirja.model.resolvePdfLayout
 import fi.vladi.valvontapoytakirja.model.SignatureStroke
 import java.io.File
 import java.util.Locale
@@ -82,7 +84,37 @@ object ReportPdfGenerator {
         documentTotal: Int? = null
     ): Pair<PdfDocument, Int> {
         val report = forPdf(context, sourceReport, fi.vladi.valvontapoytakirja.data.ReportRepository(context).loadSettings())
-        val writer = PdfWriter(document, settings.logoPath, settings.headerText, settings.footerText, totalPages, language, pageOffset, documentTotal, PdfPhotoQuality.selected(context))
+        // New reports carry the chosen inspector's own snapshot. Legacy reports
+        // without a snapshot continue to use the original settings fallback.
+        val inspectorName = if (report.settingsSnapshotCreated) report.inspectorName else report.inspectorName.ifBlank { settings.inspectorName }
+        val inspectorCertificate = if (report.settingsSnapshotCreated) report.inspectorCertificateNumber else report.inspectorCertificateNumber.ifBlank { settings.inspectorCertificateNumber }
+        val inspectorPhone = if (report.settingsSnapshotCreated) report.inspectorPhone else report.inspectorPhone.ifBlank { settings.inspectorPhone }
+        val inspectorEmail = if (report.settingsSnapshotCreated) report.inspectorEmail else report.inspectorEmail.ifBlank { settings.inspectorEmail }
+        val inspectorStrokes = if (report.settingsSnapshotCreated) report.signatureStrokes else report.signatureStrokes.ifEmpty { settings.signatureStrokes }
+        val inspectorImage = if (report.settingsSnapshotCreated) report.signatureImagePath else report.signatureImagePath.ifBlank { settings.signatureImagePath }
+        val layout = resolvePdfLayout(settings.pdfLayout, report.pdfLayout)
+        fun legacy(field: PdfDetail) = field !in layout?.fields.orEmpty()
+        val legacyLogo = settings.logoPath.takeIf { legacy(PdfDetail.LOGO) }.orEmpty()
+        val legacyHeader = settings.headerText.takeIf { legacy(PdfDetail.HEADER) }.orEmpty()
+        val legacyFooter = settings.footerText.takeIf { legacy(PdfDetail.FOOTER) }.orEmpty()
+        val pdfLabels = PdfLabels(language)
+        fun detail(label: String, value: String) = if (value.isBlank()) "" else "${pdfLabels.text(label)}: $value"
+        val placement = layout?.let {
+            // A name in a legacy report must never inherit someone else's current signature.
+            val safeFallback = report.inspectorName.isBlank() ||
+                fi.vladi.tarkastuspoytakirja.pdf.sameInspector(report.inspectorName, report.inspectorCertificateNumber,
+                    settings.inspectorName, settings.inspectorCertificateNumber)
+            PdfDetailsRenderer(it, mapOf(
+                PdfDetail.INSPECTOR to detail("Nimi", inspectorName),
+                PdfDetail.CERTIFICATE to detail("Sertifikaattinumero", inspectorCertificate),
+                PdfDetail.PHONE to detail("Puhelin", inspectorPhone),
+                PdfDetail.EMAIL to detail("Sähköposti", inspectorEmail),
+                PdfDetail.HEADER to settings.headerText, PdfDetail.FOOTER to settings.footerText
+            ), settings.logoPath, report.signatureImagePath.ifBlank { if (safeFallback) inspectorImage else "" },
+                report.signatureStrokes.ifEmpty { if (safeFallback) inspectorStrokes else emptyList() }, legacyLogo.isNotBlank(), legacyHeader.isNotBlank())
+        }
+        val writer = PdfWriter(document, legacyLogo, legacyHeader, legacyFooter,
+            totalPages, language, pageOffset, documentTotal, PdfPhotoQuality.selected(context), placement)
 
         try {
             writer.title(title(context, language))
@@ -169,27 +201,21 @@ object ReportPdfGenerator {
             writer.field("Tulos", PdfLabels(language).text(report.inspectionResult))
             writer.field("Lisähuomiot", report.additionalNotes)
     
-            // New reports carry the chosen inspector's own snapshot. Legacy reports
-            // without a snapshot continue to use the original settings fallback.
-            val inspectorName = if (report.settingsSnapshotCreated) report.inspectorName else report.inspectorName.ifBlank { settings.inspectorName }
-            val inspectorCertificate = if (report.settingsSnapshotCreated) report.inspectorCertificateNumber else report.inspectorCertificateNumber.ifBlank { settings.inspectorCertificateNumber }
-            val inspectorPhone = if (report.settingsSnapshotCreated) report.inspectorPhone else report.inspectorPhone.ifBlank { settings.inspectorPhone }
-            val inspectorEmail = if (report.settingsSnapshotCreated) report.inspectorEmail else report.inspectorEmail.ifBlank { settings.inspectorEmail }
-            val inspectorStrokes = if (report.settingsSnapshotCreated) report.signatureStrokes else report.signatureStrokes.ifEmpty { settings.signatureStrokes }
-            val inspectorImage = if (report.settingsSnapshotCreated) report.signatureImagePath else report.signatureImagePath.ifBlank { settings.signatureImagePath }
-            val hasInspectorDetails = inspectorName.isNotBlank() ||
-                inspectorCertificate.isNotBlank() || inspectorPhone.isNotBlank() ||
-                inspectorEmail.isNotBlank() || report.inspectionDate.isNotBlank() ||
-                inspectorStrokes.isNotEmpty() || inspectorImage.isNotBlank()
+            val hasInspectorDetails = report.inspectionDate.isNotBlank() ||
+                (legacy(PdfDetail.INSPECTOR) && inspectorName.isNotBlank()) ||
+                (legacy(PdfDetail.CERTIFICATE) && inspectorCertificate.isNotBlank()) ||
+                (legacy(PdfDetail.PHONE) && inspectorPhone.isNotBlank()) ||
+                (legacy(PdfDetail.EMAIL) && inspectorEmail.isNotBlank()) ||
+                (legacy(PdfDetail.SIGNATURE) && (inspectorStrokes.isNotEmpty() || inspectorImage.isNotBlank()))
             if (hasInspectorDetails) {
                 writer.spacer(28f)
                 writer.section("TARKASTAJA")
-                if (inspectorName.isNotBlank()) writer.field("Nimi", inspectorName)
-                if (inspectorCertificate.isNotBlank()) writer.field("Sertifikaattinumero", inspectorCertificate)
-                if (inspectorPhone.isNotBlank()) writer.field("Puhelin", inspectorPhone)
-                if (inspectorEmail.isNotBlank()) writer.field("Sähköposti", inspectorEmail)
+                if (legacy(PdfDetail.INSPECTOR) && inspectorName.isNotBlank()) writer.field("Nimi", inspectorName)
+                if (legacy(PdfDetail.CERTIFICATE) && inspectorCertificate.isNotBlank()) writer.field("Sertifikaattinumero", inspectorCertificate)
+                if (legacy(PdfDetail.PHONE) && inspectorPhone.isNotBlank()) writer.field("Puhelin", inspectorPhone)
+                if (legacy(PdfDetail.EMAIL) && inspectorEmail.isNotBlank()) writer.field("Sähköposti", inspectorEmail)
                 if (report.inspectionDate.isNotBlank()) writer.field("Tarkastuspäivä", report.inspectionDate)
-                writer.signature(inspectorStrokes, inspectorImage)
+                if (legacy(PdfDetail.SIGNATURE)) writer.signature(inspectorStrokes, inspectorImage)
             }
     
             if (report.photos.isNotEmpty()) {
@@ -218,7 +244,8 @@ object ReportPdfGenerator {
         language: String,
         private val pageOffset: Int = 0,
         private val documentTotal: Int? = null,
-        private val photoQuality: PdfPhotoQuality
+        private val photoQuality: PdfPhotoQuality,
+        private val placement: PdfDetailsRenderer?
     ) {
         private val labels = PdfLabels(language)
         val pageCount: Int get() = pageNumber
@@ -255,7 +282,7 @@ object ReportPdfGenerator {
             pageNumber++
             val info = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageOffset + pageNumber).create()
             val newPage = document.startPage(info)
-            y = 42f
+            y = placement?.top(pageNumber) ?: 42f
             if (headerText.isNotBlank()) {
                 val headerPaint = Paint(bodyPaint).apply { textSize = 8.5f; color = Color.DKGRAY }
                 val headerWidth = if (logoPath.isNotBlank() && pageNumber == 1) pageWidth / 2f - margin else pageWidth - margin * 2
@@ -264,7 +291,7 @@ object ReportPdfGenerator {
                     val x = if (logoPath.isNotBlank() && pageNumber == 1) pageWidth - margin - headerPaint.measureText(line) else margin
                     newPage.canvas.drawText(line, x, 27f, headerPaint)
                 }
-                y = 48f
+                y = maxOf(y, 48f)
             }
             return newPage
         }
@@ -316,10 +343,12 @@ object ReportPdfGenerator {
                 pageHeight - 18f,
                 footerPaint
             )
-            try { document.finishPage(page) } finally {
+            try {
+                placement?.draw(page.canvas, pageNumber, totalPages, scaledPagePhotos)
+            } finally { try { document.finishPage(page) } finally {
                 scaledPagePhotos.forEach(Bitmap::recycle)
                 scaledPagePhotos.clear()
-            }
+            } }
         }
 
         private fun nextPage() {
@@ -328,7 +357,7 @@ object ReportPdfGenerator {
         }
 
         private fun ensureSpace(height: Float) {
-            if (y + height > pageHeight - 45f) nextPage()
+            if (y + height > (placement?.bottom(pageNumber) ?: (pageHeight - 45f))) nextPage()
         }
 
         fun title(value: String) {
@@ -457,8 +486,8 @@ object ReportPdfGenerator {
             val photoMargin = fi.vladi.tarkastuspoytakirja.model.PdfPhotoLayout.PHOTO_MARGIN
             photos.chunked(layout.capacity).forEach { pagePhotos ->
                 nextPage()
-                val topStart = if (headerText.isNotBlank()) 36f else 24f
-                val bottom = pageHeight - 42f
+                val topStart = maxOf(placement?.top(pageNumber) ?: 0f, if (headerText.isNotBlank()) 36f else 24f)
+                val bottom = placement?.bottom(pageNumber) ?: (pageHeight - 42f)
                 val cellWidth = (pageWidth - photoMargin * 2 - gap * (layout.columns - 1)) / layout.columns
                 val cellHeight = (bottom - topStart - gap * (layout.rows - 1)) / layout.rows
                 pagePhotos.forEachIndexed { index, photo ->
@@ -531,7 +560,7 @@ object ReportPdfGenerator {
                 return
             }
             val scale = minOf((pageWidth - 2 * margin) / bitmap.width,
-                (pageHeight - 80f - y).coerceAtLeast(100f) / bitmap.height)
+                ((placement?.bottom(pageNumber)?.minus(30f) ?: (pageHeight - 80f)) - y).coerceAtLeast(100f) / bitmap.height)
             val width = bitmap.width * scale
             val height = bitmap.height * scale
             val left = (pageWidth - width) / 2f

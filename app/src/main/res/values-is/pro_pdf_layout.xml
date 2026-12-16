@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pro_pdf_layout_title">PDF-uppsetning</string>
+    <string name="pro_pdf_layout_show">Sýna í PDF</string>
+    <string name="pro_pdf_layout_left">Til vinstri</string>
+    <string name="pro_pdf_layout_right">Til hægri</string>
+    <string name="pro_pdf_layout_top">Efst</string>
+    <string name="pro_pdf_layout_bottom">Neðst</string>
+    <string name="pro_pdf_layout_first">Fyrsta síða</string>
+    <string name="pro_pdf_layout_last">Síðasta síða</string>
+    <string name="pro_pdf_layout_all">Allar síður</string>
+    <string name="pro_pdf_layout_inherit">Nota sjálfgefnar stillingar</string>
+    <string name="pro_pdf_layout_original">Upprunaleg uppsetning</string>
+    <string name="pro_pdf_layout_save">Vista</string>
+</resources>

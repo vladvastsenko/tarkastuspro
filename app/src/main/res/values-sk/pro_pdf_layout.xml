@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pro_pdf_layout_title">Rozloženie PDF</string>
+    <string name="pro_pdf_layout_show">Zobraziť v PDF</string>
+    <string name="pro_pdf_layout_left">Vľavo</string>
+    <string name="pro_pdf_layout_right">Vpravo</string>
+    <string name="pro_pdf_layout_top">Hore</string>
+    <string name="pro_pdf_layout_bottom">Dole</string>
+    <string name="pro_pdf_layout_first">Prvá strana</string>
+    <string name="pro_pdf_layout_last">Posledná strana</string>
+    <string name="pro_pdf_layout_all">Všetky strany</string>
+    <string name="pro_pdf_layout_inherit">Použiť predvolené nastavenia</string>
+    <string name="pro_pdf_layout_original">Pôvodné rozloženie</string>
+    <string name="pro_pdf_layout_save">Uložiť</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pro_pdf_layout_title">Impaginazione PDF</string>
+    <string name="pro_pdf_layout_show">Mostra nel PDF</string>
+    <string name="pro_pdf_layout_left">Sinistra</string>
+    <string name="pro_pdf_layout_right">Destra</string>
+    <string name="pro_pdf_layout_top">In alto</string>
+    <string name="pro_pdf_layout_bottom">In basso</string>
+    <string name="pro_pdf_layout_first">Prima pagina</string>
+    <string name="pro_pdf_layout_last">Ultima pagina</string>
+    <string name="pro_pdf_layout_all">Tutte le pagine</string>
+    <string name="pro_pdf_layout_inherit">Usa impostazioni predefinite</string>
+    <string name="pro_pdf_layout_original">Impaginazione originale</string>
+    <string name="pro_pdf_layout_save">Salva</string>
+</resources>

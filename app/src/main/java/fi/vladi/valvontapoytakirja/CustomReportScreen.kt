@@ -164,6 +164,9 @@ internal fun CustomReportScreen(onBack: () -> Unit) {
             Text(d.template.title, style = MaterialTheme.typography.titleLarge)
             Row { Switch(d.useSharedSettings, { enabled -> document?.let { updateDocument(it.copy(useSharedSettings = enabled)) } }); Text(extra[0]) }
             if (d.useSharedSettings) {
+                ProReportPdfLayout(d.id, d.pdfLayout, pendingWrites == 0 && !busy && loaded.isSuccess) { layout ->
+                    document?.let { updateDocument(it.copy(pdfLayout = layout)) }
+                }
                 val sharedLabels = when (language.substringBefore("-")) {
                     "fi" -> listOf("Tilaaja", "Kohde", "Tarkastaja")
                     "ru" -> listOf("Клиент", "Объект", "Контролёр")
