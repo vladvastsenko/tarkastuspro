@@ -65,25 +65,26 @@ class ProPdfPlacementAndroidTest {
             read(file) { pdf ->
                 assertTrue(pdf.pageCount >= 3)
                 for (i in 0 until pdf.pageCount) pdf.openPage(i).use { page ->
-                    val text = page.textContents.joinToString(" ") { it.text }.replace(Regex("\\s+"), "")
-                    assertEquals(i == 0, "HEADERFIRST" in text)
-                    assertTrue("ALLEMAIL" in text)
-                    assertFalse("HIDEPHONE" in text)
-                    assertEquals(i == pdf.pageCount - 1, "FOOTERLAST" in text)
-                    for (token in listOf("HEADERFIRST", "ALLEMAIL", "FOOTERLAST")) {
-                        val match = page.textContents.filter { token in it.text.replace(Regex("\\s+"), "") }
-                        if (match.isNotEmpty()) assertTrue(match.flatMap { it.bounds }.any { it.right > 510 })
-                    }
-                    val rendered = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
-                    try {
-                        rendered.eraseColor(Color.WHITE)
-                        page.render(rendered, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        val colors = (750..779).flatMap { y -> (480..551).map { x -> rendered.getPixel(x, y) } }
-                        val hasPink = colors.any { Color.red(it) > 160 && Color.red(it) - Color.green(it) > 30 && Color.blue(it) - Color.green(it) > 10 }
-                        val hasInk = colors.any { Color.red(it) < 70 && Color.green(it) < 70 && Color.blue(it) < 70 }
+                    val text = normalizedText(page)
+                    assertEquals("Header presence on page ${i + 1}", i == 0, "HEADERFIRST" in text)
+                    assertTrue("Email belongs on every page", "ALLEMAIL" in text)
+                    assertFalse("Hidden phone leaked into page ${i + 1}", "HIDEPHONE" in text)
+                    assertEquals("Footer presence on page ${i + 1}", i == pdf.pageCount - 1, "FOOTERLAST" in text)
+                    renderPage(page) { raster ->
+                        assertTrue("Top-right band should contain ink on page ${i + 1}",
+                            raster.hasInk(300..557, 15..32))
+                        assertFalse("Top-left band should be empty", raster.hasInk(39..293, 15..32))
+                        assertEquals("Bottom-right footer belongs only to the physical last page",
+                            i == pdf.pageCount - 1, raster.hasInk(300..557, 788..801))
+                        assertFalse("Bottom-left band should be empty", raster.hasInk(39..293, 788..801))
+                        val colors = (750..779).flatMap { y -> (480..551).map { x -> raster.getPixel(x, y) } }
+                        val hasPink = colors.any {
+                            Color.red(it) > 160 && Color.red(it) - Color.green(it) > 30 && Color.blue(it) - Color.green(it) > 10
+                        }
                         assertFalse("Unexpected pink signature background", hasPink)
-                        assertEquals("Signature must appear on the last page only", i == pdf.pageCount - 1, hasInk)
-                    } finally { rendered.recycle() }
+                        assertEquals("Signature must appear on the last page only",
+                            i == pdf.pageCount - 1, raster.hasInk(480..551, 750..779))
+                    }
                 }
             }
         } finally { file.delete(); file.parentFile?.delete(); signature.delete(); photo.delete() }
@@ -108,8 +109,15 @@ class ProPdfPlacementAndroidTest {
                 read(file) { renderer ->
                     assertEquals(1, renderer.pageCount)
                     renderer.openPage(0).use { page ->
-                        assertTrue(page.textContents.any { "FIRSTHEADER" in it.text.replace(" ", "") && it.bounds.any { rect -> rect.left < 100 } })
-                        assertTrue(page.textContents.any { "OVERRIDEFOOTER" in it.text.replace(" ", "") && it.bounds.any { rect -> rect.right > 510 } })
+                        val text = normalizedText(page)
+                        assertTrue("First-page header missing: $text", "FIRSTHEADER" in text)
+                        assertTrue("Last-page footer missing: $text", "OVERRIDEFOOTER" in text)
+                        renderPage(page) { raster ->
+                            assertTrue("Header belongs at top left", raster.hasInk(39..293, 15..32))
+                            assertFalse("Header must not appear at top right", raster.hasInk(300..557, 15..32))
+                            assertTrue("Footer belongs at bottom right", raster.hasInk(300..557, 788..801))
+                            assertFalse("Footer must not appear at bottom left", raster.hasInk(39..293, 788..801))
+                        }
                     }
                 }
                 assertEquals(defaults, repository.loadSettings().pdfLayout)
@@ -176,6 +184,21 @@ class ProPdfPlacementAndroidTest {
             }.commit()
         }
     }
+
+    private fun normalizedText(page: PdfRenderer.Page): String =
+        page.textContents.joinToString(" ") { it.text }.replace(Regex("\\s+"), "")
+
+    private fun renderPage(page: PdfRenderer.Page, assertRaster: (Bitmap) -> Unit) {
+        val raster = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
+        try {
+            raster.eraseColor(Color.WHITE)
+            page.render(raster, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+            assertRaster(raster)
+        } finally { raster.recycle() }
+    }
+
+    private fun Bitmap.hasInk(xs: IntRange, ys: IntRange): Boolean =
+        ys.any { y -> xs.any { x -> getPixel(x, y).let { Color.red(it) < 100 && Color.green(it) < 100 && Color.blue(it) < 100 } } }
 
     private fun png(color: (Int, Int) -> Int): File = File.createTempFile("pro-pdf-", ".png", context.cacheDir).also { f ->
         val bitmap = Bitmap.createBitmap(80, 60, Bitmap.Config.ARGB_8888)
