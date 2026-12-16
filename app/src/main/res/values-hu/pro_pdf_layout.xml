@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pro_pdf_layout_title">PDF-elrendezés</string>
+    <string name="pro_pdf_layout_show">Megjelenítés a PDF-ben</string>
+    <string name="pro_pdf_layout_left">Bal oldalon</string>
+    <string name="pro_pdf_layout_right">Jobb oldalon</string>
+    <string name="pro_pdf_layout_top">Felül</string>
+    <string name="pro_pdf_layout_bottom">Alul</string>
+    <string name="pro_pdf_layout_first">Első oldal</string>
+    <string name="pro_pdf_layout_last">Utolsó oldal</string>
+    <string name="pro_pdf_layout_all">Minden oldal</string>
+    <string name="pro_pdf_layout_inherit">Alapértelmezett beállítások használata</string>
+    <string name="pro_pdf_layout_original">Eredeti elrendezés</string>
+    <string name="pro_pdf_layout_save">Mentés</string>
+</resources>

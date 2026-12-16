@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pro_pdf_layout_title">Оформление PDF</string>
+    <string name="pro_pdf_layout_show">Выводить в PDF</string>
+    <string name="pro_pdf_layout_left">Слева</string>
+    <string name="pro_pdf_layout_right">Справа</string>
+    <string name="pro_pdf_layout_top">Сверху</string>
+    <string name="pro_pdf_layout_bottom">Снизу</string>
+    <string name="pro_pdf_layout_first">На первой странице</string>
+    <string name="pro_pdf_layout_last">На последней странице</string>
+    <string name="pro_pdf_layout_all">На всех страницах</string>
+    <string name="pro_pdf_layout_inherit">Использовать настройки по умолчанию</string>
+    <string name="pro_pdf_layout_original">Исходное оформление</string>
+    <string name="pro_pdf_layout_save">Сохранить</string>
+</resources>

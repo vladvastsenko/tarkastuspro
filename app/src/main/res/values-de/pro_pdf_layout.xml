@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pro_pdf_layout_title">PDF-Layout</string>
+    <string name="pro_pdf_layout_show">Im PDF anzeigen</string>
+    <string name="pro_pdf_layout_left">Links</string>
+    <string name="pro_pdf_layout_right">Rechts</string>
+    <string name="pro_pdf_layout_top">Oben</string>
+    <string name="pro_pdf_layout_bottom">Unten</string>
+    <string name="pro_pdf_layout_first">Erste Seite</string>
+    <string name="pro_pdf_layout_last">Letzte Seite</string>
+    <string name="pro_pdf_layout_all">Alle Seiten</string>
+    <string name="pro_pdf_layout_inherit">Standardeinstellungen verwenden</string>
+    <string name="pro_pdf_layout_original">Ursprüngliches Layout</string>
+    <string name="pro_pdf_layout_save">Speichern</string>
+</resources>

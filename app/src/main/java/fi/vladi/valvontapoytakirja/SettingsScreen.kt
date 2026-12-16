@@ -93,6 +93,9 @@ fun SettingsScreen(
         privacySettings()
         CountryPicker(settings.defaultCountryCode,defaultSetting=true) { onSettingsChange(settings.copy(defaultCountryCode=it)) }
         Text(countryWords(fi.vladi.tarkastuspoytakirja.AppLanguage.selected(context))[9],style=MaterialTheme.typography.bodySmall)
+        ProPdfLayoutControl(settings.pdfLayout, enabled = work.allowed) { layout ->
+            if (work.tryBegin()) onSettingsChange(settings.copy(pdfLayout = layout))
+        }
         SettingsSection(stringResource(R.string.settings_personal))
         val shownPersonal = personalDraft ?: settings
         if (personalDraft == null) {

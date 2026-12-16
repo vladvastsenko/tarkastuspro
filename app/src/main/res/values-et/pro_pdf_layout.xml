@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pro_pdf_layout_title">PDF-i paigutus</string>
+    <string name="pro_pdf_layout_show">Kuva PDF-is</string>
+    <string name="pro_pdf_layout_left">Vasakul</string>
+    <string name="pro_pdf_layout_right">Paremal</string>
+    <string name="pro_pdf_layout_top">Ülal</string>
+    <string name="pro_pdf_layout_bottom">All</string>
+    <string name="pro_pdf_layout_first">Esimesel lehel</string>
+    <string name="pro_pdf_layout_last">Viimasel lehel</string>
+    <string name="pro_pdf_layout_all">Kõigil lehtedel</string>
+    <string name="pro_pdf_layout_inherit">Kasuta vaikeseadeid</string>
+    <string name="pro_pdf_layout_original">Algne paigutus</string>
+    <string name="pro_pdf_layout_save">Salvesta</string>
+</resources>

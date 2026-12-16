@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pro_pdf_layout_title">PDF izkārtojums</string>
+    <string name="pro_pdf_layout_show">Rādīt PDF failā</string>
+    <string name="pro_pdf_layout_left">Pa kreisi</string>
+    <string name="pro_pdf_layout_right">Pa labi</string>
+    <string name="pro_pdf_layout_top">Augšā</string>
+    <string name="pro_pdf_layout_bottom">Apakšā</string>
+    <string name="pro_pdf_layout_first">Pirmajā lapā</string>
+    <string name="pro_pdf_layout_last">Pēdējā lapā</string>
+    <string name="pro_pdf_layout_all">Visās lapās</string>
+    <string name="pro_pdf_layout_inherit">Izmantot noklusējuma iestatījumus</string>
+    <string name="pro_pdf_layout_original">Sākotnējais izkārtojums</string>
+    <string name="pro_pdf_layout_save">Saglabāt</string>
+</resources>

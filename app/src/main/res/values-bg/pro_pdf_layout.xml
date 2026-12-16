@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pro_pdf_layout_title">Оформление на PDF</string>
+    <string name="pro_pdf_layout_show">Показване в PDF</string>
+    <string name="pro_pdf_layout_left">Вляво</string>
+    <string name="pro_pdf_layout_right">Вдясно</string>
+    <string name="pro_pdf_layout_top">Горе</string>
+    <string name="pro_pdf_layout_bottom">Долу</string>
+    <string name="pro_pdf_layout_first">Първа страница</string>
+    <string name="pro_pdf_layout_last">Последна страница</string>
+    <string name="pro_pdf_layout_all">Всички страници</string>
+    <string name="pro_pdf_layout_inherit">Използване на настройките по подразбиране</string>
+    <string name="pro_pdf_layout_original">Първоначално оформление</string>
+    <string name="pro_pdf_layout_save">Запазване</string>
+</resources>

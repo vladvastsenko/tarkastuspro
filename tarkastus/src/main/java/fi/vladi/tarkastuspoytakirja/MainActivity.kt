@@ -129,6 +129,7 @@ fun TarkastusApp(onManagement: (() -> Unit)? = null, homeFooter: @Composable () 
     freeformOnly:Boolean=false,onExit:(()->Unit)?=null,defaultCountryCode:String="",
     countryControl:(@Composable (String,(String)->Unit)->Unit)?=null,
     photoControl:(@Composable (Int,(Int)->Unit)->Unit)?=null,
+    pdfLayoutControl: (@Composable (String, fi.vladi.tarkastuspoytakirja.model.PdfLayout?, Boolean, (fi.vladi.tarkastuspoytakirja.model.PdfLayout?) -> Unit) -> Unit)? = null,
     previewContent:(@Composable (File,()->Unit)->Unit)?=null,
     partyLabels:List<String> = emptyList()) {
     val context = LocalContext.current
@@ -317,6 +318,7 @@ fun TarkastusApp(onManagement: (() -> Unit)? = null, homeFooter: @Composable () 
             freeformOnly=freeformOnly,
             countryControl=countryControl,
             photoControl=photoControl,
+            pdfLayoutControl=pdfLayoutControl,
             partyLabels=partyLabels,
             pdfBusy=pdfBusy,
             onBack = {
@@ -535,6 +537,7 @@ private fun EditorScreen(
     freeformOnly:Boolean=false,
     countryControl:(@Composable (String,(String)->Unit)->Unit)?=null,
     photoControl:(@Composable (Int,(Int)->Unit)->Unit)?=null,
+    pdfLayoutControl: (@Composable (String, fi.vladi.tarkastuspoytakirja.model.PdfLayout?, Boolean, (fi.vladi.tarkastuspoytakirja.model.PdfLayout?) -> Unit) -> Unit)? = null,
     pdfBusy:Boolean=false,
     partyLabels:List<String> = emptyList()
 ) {
@@ -613,6 +616,11 @@ private fun EditorScreen(
             }
         }
 
+        if (freeformOnly && report.useSharedSettings) {
+            pdfLayoutControl?.invoke(report.id, report.pdfLayout, !pdfBusy && LocalReportWorkAccess.current.allowed) {
+                onChange(report.copy(pdfLayout = it))
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onBack) { Text(stringResource(R.string.ui_back)) }
             Spacer(Modifier.weight(1f))

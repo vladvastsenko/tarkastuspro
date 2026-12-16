@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pro_pdf_layout_title">PDF išdėstymas</string>
+    <string name="pro_pdf_layout_show">Rodyti PDF faile</string>
+    <string name="pro_pdf_layout_left">Kairėje</string>
+    <string name="pro_pdf_layout_right">Dešinėje</string>
+    <string name="pro_pdf_layout_top">Viršuje</string>
+    <string name="pro_pdf_layout_bottom">Apačioje</string>
+    <string name="pro_pdf_layout_first">Pirmame puslapyje</string>
+    <string name="pro_pdf_layout_last">Paskutiniame puslapyje</string>
+    <string name="pro_pdf_layout_all">Visuose puslapiuose</string>
+    <string name="pro_pdf_layout_inherit">Naudoti numatytuosius nustatymus</string>
+    <string name="pro_pdf_layout_original">Pradinis išdėstymas</string>
+    <string name="pro_pdf_layout_save">Išsaugoti</string>
+</resources>

@@ -328,6 +328,9 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                     AppLanguage.options.map { it.first to AppLanguage.flaggedLabel(it.first) }, !busy) { value ->
                     update { it.copy(pdfLanguage = value) }
                 }
+                ProReportPdfLayout(d.id, d.pdfLayout, work.allowed && !busy && imports == 0 && !planWorking) { layout ->
+                    update { it.copy(pdfLayout = layout) }
+                }
                 CountryReportProfile(d.countryProfile)
                 ProPhotoCountChoice(d.photosPerPdfPage ?: 4, enabled = !busy && imports==0 && !planWorking){count->update{it.copy(photosPerPdfPage=count)}}
                 Text(l.getValue("warning"), style = MaterialTheme.typography.bodySmall)

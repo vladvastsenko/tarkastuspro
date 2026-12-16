@@ -374,6 +374,7 @@ private fun UnifiedLauncher(consent: AdConsentManager?) {
             homeFooter={PdfInterstitialReportList(interstitial)},
             countryControl={code,_->ReportCountryLabel(code)},
             photoControl={count,change->ProPhotoCountChoice(count,onChange=change)},
+            pdfLayoutControl={id,layout,enabled,change -> ProReportPdfLayout(id,layout,enabled,change)},
             previewContent={file,close->ProPdfPreviewDialog(file,close)},
             partyLabels=listOf(fireText(AppLanguage.selected(context),"customer"),stringResource(R.string.settings_site_name),
                 proAddressLabel(AppLanguage.selected(context)),fireText(AppLanguage.selected(context),"installer"))

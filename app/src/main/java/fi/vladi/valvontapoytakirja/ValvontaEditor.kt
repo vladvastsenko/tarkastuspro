@@ -672,6 +672,9 @@ internal fun EditorScreen(
             }
         }
 
+        ProReportPdfLayout(report.id, report.pdfLayout,
+            !pdfBusy && fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current.allowed) { onChange(report.copy(pdfLayout = it)) }
+
         SuiteActionFlow {
             OutlinedButton(onClick = onBack) { Text(stringResource(R.string.ui_back)) }
             Button(onClick = onExport, enabled = !pdfBusy && fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current.allowed) { Text(stringResource(R.string.ui_create_pdf)) }

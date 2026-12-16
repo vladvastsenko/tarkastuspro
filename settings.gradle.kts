@@ -18,6 +18,13 @@ dependencyResolutionManagement {
                 includeModule("org.reactivestreams", "reactive-streams")
                 includeGroup("com.squareup.okhttp3")
                 includeGroup("com.squareup.okio")
+                // Maven Central's primary endpoint intermittently returns missing POMs
+                // for this Compose/Espresso instrumentation dependency chain.
+                includeModule("org.jetbrains.kotlinx", "kotlinx-coroutines-test")
+                includeModule("org.jetbrains.kotlinx", "kotlinx-coroutines-test-jvm")
+                includeModule("com.squareup", "javawriter")
+                includeModule("org.hamcrest", "hamcrest-library")
+                includeModule("org.hamcrest", "hamcrest-integration")
             }
         }
         mavenCentral()

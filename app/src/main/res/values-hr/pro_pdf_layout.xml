@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pro_pdf_layout_title">Raspored PDF-a</string>
+    <string name="pro_pdf_layout_show">Prikaži u PDF-u</string>
+    <string name="pro_pdf_layout_left">Lijevo</string>
+    <string name="pro_pdf_layout_right">Desno</string>
+    <string name="pro_pdf_layout_top">Gore</string>
+    <string name="pro_pdf_layout_bottom">Dolje</string>
+    <string name="pro_pdf_layout_first">Prva stranica</string>
+    <string name="pro_pdf_layout_last">Zadnja stranica</string>
+    <string name="pro_pdf_layout_all">Sve stranice</string>
+    <string name="pro_pdf_layout_inherit">Koristi zadane postavke</string>
+    <string name="pro_pdf_layout_original">Izvorni raspored</string>
+    <string name="pro_pdf_layout_save">Spremi</string>
+</resources>
