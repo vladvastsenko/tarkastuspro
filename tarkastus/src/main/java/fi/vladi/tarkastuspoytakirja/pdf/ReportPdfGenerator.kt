@@ -1,6 +1,8 @@
 package fi.vladi.tarkastuspoytakirja.pdf
 
 import fi.vladi.tarkastuspoytakirja.model.PhotoCategories
+import fi.vladi.tarkastuspoytakirja.model.PdfDetail
+import fi.vladi.tarkastuspoytakirja.model.resolvePdfLayout
 import fi.vladi.tarkastuspoytakirja.model.MeasurementLabels
 import fi.vladi.tarkastuspoytakirja.model.ChecklistLabels
 import fi.vladi.tarkastuspoytakirja.model.FollowUpLabels
@@ -63,7 +65,35 @@ object ReportPdfGenerator {
         val logoPath = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.logoPath else report.logoPath.ifBlank { settings.logoPath }
         val headerText = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.headerText else report.headerText.ifBlank { settings.headerText }
         val footerText = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.footerText else report.footerText.ifBlank { settings.footerText }
-        val writer = PdfWriter(document, logoPath, headerText, footerText, totalPages, language,pageOffset,localTotal,report.photosPerPdfPage.takeIf{freeform},PdfPhotoQuality.selected(context))
+        val inspectorName = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.inspectorName else report.inspectorName.ifBlank { settings.inspectorName }
+        val inspectorCertificate = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.inspectorCertificateNumber else report.inspectorCertificateNumber.ifBlank { settings.inspectorCertificateNumber }
+        val inspectorPhone = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.inspectorPhone else report.inspectorPhone.ifBlank { settings.inspectorPhone }
+        val inspectorEmail = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.inspectorEmail else report.inspectorEmail.ifBlank { settings.inspectorEmail }
+        val signature = if (report.reportType == "freeform" && !report.useSharedSettings) emptyList() else if (report.settingsSnapshotCreated) report.signatureStrokes else report.signatureStrokes.ifEmpty { settings.signatureStrokes }
+        val signatureImagePath = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.signatureImagePath else report.signatureImagePath.ifBlank { settings.signatureImagePath }
+        val layout = resolvePdfLayout(settings.pdfLayout, report.pdfLayout).takeIf { freeform && report.useSharedSettings }
+        fun legacy(detail: PdfDetail) = detail !in layout?.fields.orEmpty()
+        val legacyLogo = logoPath.takeIf { legacy(PdfDetail.LOGO) }.orEmpty()
+        val legacyHeader = headerText.takeIf { legacy(PdfDetail.HEADER) }.orEmpty()
+        val legacyFooter = footerText.takeIf { legacy(PdfDetail.FOOTER) }.orEmpty()
+        val placement = layout?.let {
+            val labels = PdfLabels(language)
+            fun detail(label: String, value: String) = if (value.isBlank()) "" else "${labels.text(label)}: $value"
+            val safeFallback = (report.inspectorName.isBlank() && report.inspectorCertificateNumber.isBlank()) ||
+                sameInspector(report.inspectorName, report.inspectorCertificateNumber, settings.inspectorName, settings.inspectorCertificateNumber)
+            PdfDetailsRenderer(it, mapOf(
+                PdfDetail.INSPECTOR to detail("Nimi", inspectorName),
+                PdfDetail.CERTIFICATE to detail("Sertifikaattinumero", inspectorCertificate),
+                PdfDetail.PHONE to detail("Puhelin", inspectorPhone),
+                PdfDetail.EMAIL to detail("Sähköposti", inspectorEmail),
+                PdfDetail.HEADER to headerText, PdfDetail.FOOTER to footerText
+            ), logoPath, report.signatureImagePath.ifBlank { if (safeFallback) signatureImagePath else "" },
+                report.signatureStrokes.ifEmpty { if (safeFallback) signature else emptyList() }.map { stroke ->
+                    stroke.points.map { android.graphics.PointF(it.x, it.y) }
+                }, legacyLogo.isNotBlank(), legacyHeader.isNotBlank())
+        }
+        val writer = PdfWriter(document, legacyLogo, legacyHeader, legacyFooter, totalPages, language,
+            pageOffset, localTotal, report.photosPerPdfPage.takeIf { freeform }, PdfPhotoQuality.selected(context), placement)
         writer.title(fi.vladi.tarkastuspoytakirja.model.ReportTypes.title(report, language))
         if (report.reportType != "freeform" || report.useSharedSettings) {
         if (report.customerName.isNotBlank()) writer.labeledField("Tilaaja", report.customerName)
@@ -132,21 +162,20 @@ object ReportPdfGenerator {
             writer.field("Johtopäätökset ja tarvittavat toimenpiteet", report.summary)
         }
 
-        val inspectorName = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.inspectorName else report.inspectorName.ifBlank { settings.inspectorName }
-        val inspectorCertificate = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.inspectorCertificateNumber else report.inspectorCertificateNumber.ifBlank { settings.inspectorCertificateNumber }
-        val inspectorPhone = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.inspectorPhone else report.inspectorPhone.ifBlank { settings.inspectorPhone }
-        val inspectorEmail = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.inspectorEmail else report.inspectorEmail.ifBlank { settings.inspectorEmail }
-        val signature = if (report.reportType == "freeform" && !report.useSharedSettings) emptyList() else if (report.settingsSnapshotCreated) report.signatureStrokes else report.signatureStrokes.ifEmpty { settings.signatureStrokes }
-        val signatureImagePath = if (report.reportType == "freeform" && !report.useSharedSettings) "" else if (report.settingsSnapshotCreated) report.signatureImagePath else report.signatureImagePath.ifBlank { settings.signatureImagePath }
-        if ((!freeform || report.useSharedSettings) && (inspectorName.isNotBlank() || inspectorCertificate.isNotBlank() || inspectorPhone.isNotBlank() || inspectorEmail.isNotBlank() || (!freeform && report.inspectionDate.isNotBlank()) || signature.isNotEmpty() || signatureImagePath.isNotBlank())) {
+        val oldDetails = (legacy(PdfDetail.INSPECTOR) && inspectorName.isNotBlank()) ||
+            (legacy(PdfDetail.CERTIFICATE) && inspectorCertificate.isNotBlank()) ||
+            (legacy(PdfDetail.PHONE) && inspectorPhone.isNotBlank()) ||
+            (legacy(PdfDetail.EMAIL) && inspectorEmail.isNotBlank()) ||
+            (legacy(PdfDetail.SIGNATURE) && (signature.isNotEmpty() || signatureImagePath.isNotBlank()))
+        if ((!freeform || report.useSharedSettings) && (oldDetails || (!freeform && report.inspectionDate.isNotBlank()))) {
             writer.spacer(18f)
             writer.section("TARKASTAJA")
-            writer.labeledField("Nimi", inspectorName)
-            writer.labeledField("Sertifikaattinumero", inspectorCertificate)
-            writer.labeledField("Puhelin", inspectorPhone)
-            writer.labeledField("Sähköposti", inspectorEmail)
+            if (legacy(PdfDetail.INSPECTOR)) writer.labeledField("Nimi", inspectorName)
+            if (legacy(PdfDetail.CERTIFICATE)) writer.labeledField("Sertifikaattinumero", inspectorCertificate)
+            if (legacy(PdfDetail.PHONE)) writer.labeledField("Puhelin", inspectorPhone)
+            if (legacy(PdfDetail.EMAIL)) writer.labeledField("Sähköposti", inspectorEmail)
             writer.labeledField("Tarkastuspäivä", report.inspectionDate)
-            writer.signature(signature, signatureImagePath)
+            if (legacy(PdfDetail.SIGNATURE)) writer.signature(signature, signatureImagePath)
         }
         val markers = report.observations.mapIndexedNotNull { index, observation ->
             observation.planPin?.takeIf { it.valid() && it.snapshotName in selectedNames }?.let {
@@ -172,7 +201,8 @@ object ReportPdfGenerator {
         private val pageOffset:Int=0,
         private val localTotal:Int?=null,
         private val photoCount:Int?=null,
-        private val photoQuality: PdfPhotoQuality
+        private val photoQuality: PdfPhotoQuality,
+        private val placement: PdfDetailsRenderer?
     ) {
         private val labels = PdfLabels(language)
         val pageCount: Int get() = pageNumber
@@ -210,7 +240,7 @@ object ReportPdfGenerator {
             pageNumber++
             val info = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageOffset+pageNumber).create()
             val newPage = document.startPage(info)
-            y = 42f
+            y = placement?.top(pageNumber) ?: 42f
             if (headerText.isNotBlank()) {
                 val headerPaint = Paint(bodyPaint).apply { textSize = 8.5f; color = Color.DKGRAY }
                 val headerWidth = if (logoPath.isNotBlank() && pageNumber == 1) pageWidth / 2f - margin else pageWidth - margin * 2
@@ -220,7 +250,7 @@ object ReportPdfGenerator {
                         else margin
                     newPage.canvas.drawText(line, x, 27f, headerPaint)
                 }
-                y = 48f
+                y = maxOf(y, 48f)
             }
             return newPage
         }
@@ -264,10 +294,12 @@ object ReportPdfGenerator {
                 pageHeight - 18f,
                 footerPaint
             )
-            try { document.finishPage(page) } finally {
+            try {
+                placement?.draw(page.canvas, pageNumber, localTotal, scaledPagePhotos)
+            } finally { try { document.finishPage(page) } finally {
                 scaledPagePhotos.forEach(Bitmap::recycle)
                 scaledPagePhotos.clear()
-            }
+            } }
         }
 
         private fun nextPage() {
@@ -276,8 +308,10 @@ object ReportPdfGenerator {
             fullPhotoPage=false
         }
 
+        private fun bodyBottom() = placement?.bottom(pageNumber) ?: (pageHeight - 45f)
+
         private fun ensureSpace(height: Float) {
-            if (fullPhotoPage || y + height > pageHeight - 45f) nextPage()
+            if (fullPhotoPage || y + height > bodyBottom()) nextPage()
         }
 
         fun title(value: String) {
@@ -350,7 +384,7 @@ object ReportPdfGenerator {
                 val layout=fi.vladi.tarkastuspoytakirja.model.PdfPhotoLayout.forCount(requireNotNull(photoCount))
                 observation.photos.chunked(layout.capacity).forEach{batch->
                     nextPage()
-                    val cellHeight=(pageHeight-45f-y-10f-8f*(layout.rows-1))/layout.rows
+                    val cellHeight=(bodyBottom()-y-10f-8f*(layout.rows-1))/layout.rows
                     drawPhotoGrid(batch,cellHeight,layout.columns,photoMargin=24f)
                 }
                 fullPhotoPage=true
@@ -372,7 +406,7 @@ object ReportPdfGenerator {
                     val columns = 2
                     val maxRowsPerPage = 2
                     val remainingRows = (remaining + columns - 1) / columns
-                    val availableHeight = pageHeight - 45f - y - 25f - 10f
+                    val availableHeight = bodyBottom() - y - 25f - 10f
                     // Keep photo dimensions identical on every page. Use only as many
                     // complete rows as fit; never shrink photos to squeeze in four.
                     val cellHeight = 300f
@@ -546,7 +580,7 @@ object ReportPdfGenerator {
                 drawWrapped(planLabels.error, bodyPaint, 14f)
             } else {
                 val availableWidth = pageWidth - 2 * margin
-                val availableHeight = (pageHeight - 125f - y).coerceAtLeast(100f)
+                val availableHeight = (bodyBottom() - 80f - y).coerceAtLeast(100f)
                 val scale = minOf(availableWidth / bitmap.width, availableHeight / bitmap.height)
                 val width = bitmap.width * scale
                 val height = bitmap.height * scale

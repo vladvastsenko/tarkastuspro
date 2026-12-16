@@ -48,7 +48,8 @@ data class InspectionReport(
     val planPages: List<fi.vladi.tarkastuspoytakirja.plans.ReportPlanPage>? = null,
     val countryCode: String = "",
     val photosPerPdfPage: Int? = null,
-    val installer: String = ""
+    val installer: String = "",
+    val pdfLayout: PdfLayout? = null
 )
 
 @Serializable
@@ -119,7 +120,8 @@ data class AppSettings(
     val inspectorPhone: String = "",
     val inspectorEmail: String = "",
     val signatureStrokes: List<SignatureStroke> = emptyList(),
-    val signatureImagePath: String = ""
+    val signatureImagePath: String = "",
+    val pdfLayout: PdfLayout? = null
 )
 
 @Serializable

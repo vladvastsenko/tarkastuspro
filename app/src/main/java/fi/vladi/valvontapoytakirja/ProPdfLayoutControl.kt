@@ -30,11 +30,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fi.vladi.valvontapoytakirja.data.ReportRepository
-import fi.vladi.valvontapoytakirja.model.PdfDetail
-import fi.vladi.valvontapoytakirja.model.PdfEdge
-import fi.vladi.valvontapoytakirja.model.PdfLayout
-import fi.vladi.valvontapoytakirja.model.PdfPages
-import fi.vladi.valvontapoytakirja.model.PdfSide
+import fi.vladi.tarkastuspoytakirja.model.PdfDetail
+import fi.vladi.tarkastuspoytakirja.model.PdfEdge
+import fi.vladi.tarkastuspoytakirja.model.PdfLayout
+import fi.vladi.tarkastuspoytakirja.model.PdfPages
+import fi.vladi.tarkastuspoytakirja.model.PdfSide
 
 @Composable
 internal fun ProReportPdfLayout(id: String, override: PdfLayout?, enabled: Boolean, onChange: (PdfLayout?) -> Unit) {

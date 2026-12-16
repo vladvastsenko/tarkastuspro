@@ -1,8 +1,8 @@
 package fi.vladi.valvontapoytakirja
 
-import fi.vladi.valvontapoytakirja.model.PdfDetail
-import fi.vladi.valvontapoytakirja.model.resolvePdfLayout
-import fi.vladi.valvontapoytakirja.pdf.PdfDetailsRenderer
+import fi.vladi.tarkastuspoytakirja.model.PdfDetail
+import fi.vladi.tarkastuspoytakirja.model.resolvePdfLayout
+import fi.vladi.tarkastuspoytakirja.pdf.PdfDetailsRenderer
 import fi.vladi.valvontapoytakirja.pdf.PdfLabels
 
 import android.content.Context
@@ -82,7 +82,7 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
         proReportInspector(report, settings, inspectors)
     }
     val inspectorFields by lazy {
-        mapOf(PdfDetail.INSPECTOR to identity.details.lineSequence().firstOrNull().orEmpty(),
+        mapOf(PdfDetail.INSPECTOR to identity.name,
             PdfDetail.CERTIFICATE to identity.certificate, PdfDetail.PHONE to identity.phone,
             PdfDetail.EMAIL to identity.email)
     }
@@ -100,7 +100,7 @@ internal fun renderCustomReportPages(context: Context, store: CustomStore, repor
             PdfDetail.EMAIL to detail("Sähköposti", identity.email),
             PdfDetail.HEADER to settings.headerText, PdfDetail.FOOTER to settings.footerText
         ), settings.logoPath, if (incomplete) "" else legacy ?: identity.imagePath,
-            if (incomplete || legacy != null) emptyList() else identity.strokes,
+            if (incomplete || legacy != null) emptyList() else identity.strokes.map { stroke -> stroke.points.map { point -> PointF(point.x, point.y) } },
             (isFireDocument(report) || isMoistureReport(report)) && legacyLogo,
             (isFireDocument(report) || isMoistureReport(report)) && legacyHeader)
     }

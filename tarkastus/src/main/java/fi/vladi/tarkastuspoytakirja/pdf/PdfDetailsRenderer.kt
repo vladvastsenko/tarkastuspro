@@ -1,4 +1,4 @@
-package fi.vladi.valvontapoytakirja.pdf
+package fi.vladi.tarkastuspoytakirja.pdf
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -6,20 +6,21 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import fi.vladi.valvontapoytakirja.model.PdfDetail
-import fi.vladi.valvontapoytakirja.model.PdfEdge
-import fi.vladi.valvontapoytakirja.model.PdfLayout
-import fi.vladi.valvontapoytakirja.model.PdfPages
-import fi.vladi.valvontapoytakirja.model.PdfSide
-import fi.vladi.valvontapoytakirja.model.SignatureStroke
+import fi.vladi.tarkastuspoytakirja.model.PdfDetail
+import fi.vladi.tarkastuspoytakirja.model.PdfEdge
+import fi.vladi.tarkastuspoytakirja.model.PdfLayout
+import fi.vladi.tarkastuspoytakirja.model.PdfPages
+import fi.vladi.tarkastuspoytakirja.model.PdfSide
+import android.graphics.PointF
+import android.graphics.BitmapFactory
 
 /** Decorations never participate in pagination. Reserve sufficient space for LAST in both passes. */
-internal class PdfDetailsRenderer(
+class PdfDetailsRenderer(
     private val layout: PdfLayout,
     private val details: Map<PdfDetail, String>,
     private val logoPath: String,
     private val signaturePath: String,
-    private val strokes: List<SignatureStroke>,
+    private val strokes: List<List<PointF>>,
     private val legacyLogo: Boolean = false,
     private val legacyHeader: Boolean = false
 ) {
@@ -33,7 +34,7 @@ internal class PdfDetailsRenderer(
     private val available = PdfDetail.entries.filter { field ->
         field in layout.fields && layout[field].visible && when (field) {
             PdfDetail.LOGO -> logoPath.isNotBlank()
-            PdfDetail.SIGNATURE -> signaturePath.isNotBlank() || strokes.any { it.points.isNotEmpty() }
+            PdfDetail.SIGNATURE -> signaturePath.isNotBlank() || strokes.any { it.isNotEmpty() }
             else -> !details[field].isNullOrBlank()
         }
     }
@@ -77,8 +78,8 @@ internal class PdfDetailsRenderer(
             textPaint.textAlign = if (side == PdfSide.LEFT) Paint.Align.LEFT else Paint.Align.RIGHT
             for (field in entries) {
                 val bitmap = when (field) {
-                    PdfDetail.LOGO -> PdfBitmap.decode(logoPath, 1200)
-                    PdfDetail.SIGNATURE -> signaturePath.takeIf(String::isNotBlank)?.let(SignatureImage::prepare)
+                    PdfDetail.LOGO -> decodePdfDetailBitmap(logoPath, 1200)
+                    PdfDetail.SIGNATURE -> signaturePath.takeIf(String::isNotBlank)?.let { SignatureImage.prepare(it, 2400) }
                     else -> null
                 }
                 if (bitmap != null) {
@@ -91,13 +92,13 @@ internal class PdfDetailsRenderer(
                     val left = if (side == PdfSide.LEFT) anchor else anchor - 160f
                     strokes.forEach { stroke ->
                         val path = Path()
-                        stroke.points.forEachIndexed { index, point ->
+                        stroke.forEachIndexed { index, point ->
                             val x = left + point.x.coerceIn(0f, 1f) * 160f
                             val py = y + 2f + point.y.coerceIn(0f, 1f) * 34f
                             if (index == 0) path.moveTo(x, py) else path.lineTo(x, py)
-                            if (stroke.points.size == 1) canvas.drawCircle(x, py, 1f, ink)
+                            if (stroke.size == 1) canvas.drawCircle(x, py, 1f, ink)
                         }
-                        if (stroke.points.size > 1) canvas.drawPath(path, ink)
+                        if (stroke.size > 1) canvas.drawPath(path, ink)
                     }
                 } else if (field != PdfDetail.LOGO) {
                     lines(details[field].orEmpty()).forEachIndexed { index, line ->
@@ -133,4 +134,13 @@ internal class PdfDetailsRenderer(
         const val BOTTOM = 802f
         const val WIDTH = 241f
     }
+}
+
+internal fun decodePdfDetailBitmap(path: String, maxSide: Int): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(path, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    var sample = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > maxSide) sample *= 2
+    return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
 }

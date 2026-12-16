@@ -2,12 +2,12 @@ package fi.vladi.valvontapoytakirja
 
 import fi.vladi.valvontapoytakirja.model.AppSettings
 import fi.vladi.valvontapoytakirja.model.InspectionReport
-import fi.vladi.valvontapoytakirja.model.PdfDetail
-import fi.vladi.valvontapoytakirja.model.PdfLayout
-import fi.vladi.valvontapoytakirja.model.PdfPages
-import fi.vladi.valvontapoytakirja.model.PdfPlacement
-import fi.vladi.valvontapoytakirja.model.PdfSide
-import fi.vladi.valvontapoytakirja.model.resolvePdfLayout
+import fi.vladi.tarkastuspoytakirja.model.PdfDetail
+import fi.vladi.tarkastuspoytakirja.model.PdfLayout
+import fi.vladi.tarkastuspoytakirja.model.PdfPages
+import fi.vladi.tarkastuspoytakirja.model.PdfPlacement
+import fi.vladi.tarkastuspoytakirja.model.PdfSide
+import fi.vladi.tarkastuspoytakirja.model.resolvePdfLayout
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test

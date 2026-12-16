@@ -1,6 +1,7 @@
 package fi.vladi.valvontapoytakirja.pdf
 
 import fi.vladi.tarkastuspoytakirja.pdf.PdfPhotoQuality
+import fi.vladi.tarkastuspoytakirja.pdf.PdfDetailsRenderer
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -13,8 +14,8 @@ import android.graphics.pdf.PdfDocument
 import fi.vladi.valvontapoytakirja.model.AppSettings
 import fi.vladi.valvontapoytakirja.model.InspectionReport
 import fi.vladi.valvontapoytakirja.model.ReportPhoto
-import fi.vladi.valvontapoytakirja.model.PdfDetail
-import fi.vladi.valvontapoytakirja.model.resolvePdfLayout
+import fi.vladi.tarkastuspoytakirja.model.PdfDetail
+import fi.vladi.tarkastuspoytakirja.model.resolvePdfLayout
 import fi.vladi.valvontapoytakirja.model.SignatureStroke
 import java.io.File
 import java.util.Locale
@@ -101,7 +102,7 @@ object ReportPdfGenerator {
         fun detail(label: String, value: String) = if (value.isBlank()) "" else "${pdfLabels.text(label)}: $value"
         val placement = layout?.let {
             // A name in a legacy report must never inherit someone else's current signature.
-            val safeFallback = report.inspectorName.isBlank() ||
+            val safeFallback = (report.inspectorName.isBlank() && report.inspectorCertificateNumber.isBlank()) ||
                 fi.vladi.tarkastuspoytakirja.pdf.sameInspector(report.inspectorName, report.inspectorCertificateNumber,
                     settings.inspectorName, settings.inspectorCertificateNumber)
             PdfDetailsRenderer(it, mapOf(
@@ -111,7 +112,9 @@ object ReportPdfGenerator {
                 PdfDetail.EMAIL to detail("Sähköposti", inspectorEmail),
                 PdfDetail.HEADER to settings.headerText, PdfDetail.FOOTER to settings.footerText
             ), settings.logoPath, report.signatureImagePath.ifBlank { if (safeFallback) inspectorImage else "" },
-                report.signatureStrokes.ifEmpty { if (safeFallback) inspectorStrokes else emptyList() }, legacyLogo.isNotBlank(), legacyHeader.isNotBlank())
+                report.signatureStrokes.ifEmpty { if (safeFallback) inspectorStrokes else emptyList() }.map { stroke ->
+                    stroke.points.map { android.graphics.PointF(it.x, it.y) }
+                }, legacyLogo.isNotBlank(), legacyHeader.isNotBlank())
         }
         val writer = PdfWriter(document, legacyLogo, legacyHeader, legacyFooter,
             totalPages, language, pageOffset, documentTotal, PdfPhotoQuality.selected(context), placement)

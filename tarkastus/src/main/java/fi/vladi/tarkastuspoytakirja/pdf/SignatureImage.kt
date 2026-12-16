@@ -6,8 +6,8 @@ import android.graphics.Color
 
 /** Removes pale pink/white scanner backgrounds from imported signatures, without altering the source file. */
 internal object SignatureImage {
-    fun prepare(path: String): Bitmap? {
-        val original = BitmapFactory.decodeFile(path) ?: return null
+    fun prepare(path: String, maxSide: Int? = null): Bitmap? {
+        val original = (if (maxSide == null) BitmapFactory.decodeFile(path) else decodePdfDetailBitmap(path, maxSide)) ?: return null
         val width = original.width
         val height = original.height
         val bitmap = original.copy(Bitmap.Config.ARGB_8888, true)

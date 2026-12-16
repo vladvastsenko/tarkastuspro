@@ -1,4 +1,4 @@
-package fi.vladi.valvontapoytakirja.model
+package fi.vladi.tarkastuspoytakirja.model
 
 import kotlinx.serialization.Serializable
 
@@ -43,5 +43,5 @@ data class PdfLayout(val fields: Map<PdfDetail, PdfPlacement> = emptyMap()) {
     fun with(field: PdfDetail, placement: PdfPlacement): PdfLayout = copy(fields = fields + (field to placement))
 }
 
-internal fun resolvePdfLayout(defaults: PdfLayout?, override: PdfLayout?): PdfLayout? =
+fun resolvePdfLayout(defaults: PdfLayout?, override: PdfLayout?): PdfLayout? =
     (defaults?.fields.orEmpty() + override?.fields.orEmpty()).takeIf { it.isNotEmpty() }?.let(::PdfLayout)

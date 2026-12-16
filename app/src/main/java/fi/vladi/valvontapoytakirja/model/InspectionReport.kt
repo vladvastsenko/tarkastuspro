@@ -1,6 +1,7 @@
 package fi.vladi.valvontapoytakirja.model
 
 import kotlinx.serialization.Serializable
+import fi.vladi.tarkastuspoytakirja.model.PdfLayout
 import java.time.LocalDate
 import java.util.UUID
 
