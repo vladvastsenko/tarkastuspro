@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">Spremi PDF</string>
+    <string name="pdf_local_saved">Spremljeno: %1$s</string>
+    <string name="pdf_local_permission_denied">Dopustite pristup pohrani za spremanje PDF-a u mapu Preuzimanja na ovoj verziji Androida.</string>
+</resources>

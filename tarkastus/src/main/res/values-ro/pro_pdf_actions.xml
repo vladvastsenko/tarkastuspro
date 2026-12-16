@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">Salvează PDF-ul</string>
+    <string name="pdf_local_saved">Salvat: %1$s</string>
+    <string name="pdf_local_permission_denied">Permite accesul la stocare pentru a salva PDF-ul în Descărcări pe această versiune de Android.</string>
+</resources>

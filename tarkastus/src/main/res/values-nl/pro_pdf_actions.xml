@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">PDF opslaan</string>
+    <string name="pdf_local_saved">Opgeslagen: %1$s</string>
+    <string name="pdf_local_permission_denied">Sta toegang tot opslag toe om de pdf in Downloads op te slaan op deze Android-versie.</string>
+</resources>

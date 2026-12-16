@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">PDF mentése</string>
+    <string name="pdf_local_saved">Mentve: %1$s</string>
+    <string name="pdf_local_permission_denied">Engedélyezze a tárhelyhozzáférést a PDF Letöltések mappába mentéséhez ezen az Android-verzión.</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">Lagre PDF</string>
+    <string name="pdf_local_saved">Lagret: %1$s</string>
+    <string name="pdf_local_permission_denied">Gi tilgang til lagring for å lagre PDF-filen i Nedlastinger på denne Android-versjonen.</string>
+</resources>

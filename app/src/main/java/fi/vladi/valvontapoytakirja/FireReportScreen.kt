@@ -1,5 +1,9 @@
 package fi.vladi.valvontapoytakirja
 
+import fi.vladi.tarkastuspoytakirja.storage.PdfAction
+import fi.vladi.tarkastuspoytakirja.storage.PdfActionButton
+import fi.vladi.tarkastuspoytakirja.storage.showLocalPdfSaved
+
 import fi.vladi.tarkastuspoytakirja.SuiteActionFlow
 
 import fi.vladi.tarkastuspoytakirja.SuiteDangerText
@@ -161,7 +165,7 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
             finally { busy = false }
         }
     }
-    fun save(export: Boolean, preview: Boolean = false) {
+    fun save(export: Boolean, preview: Boolean = false, action: PdfAction = PdfAction.SHARE) {
         if (busy || imports > 0 || planWorking || !work.tryBegin()) return
         val value = draft ?: return
         if (export) {
@@ -184,9 +188,18 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                         validateFireReferences(value)
                         generateCustomPdfFile(context,store,firePdfProjection(value),"palokatkopoytakirja_",firePins(value),includeSharedIdentity=false)
                     }
+                }else if (export && action == PdfAction.SAVE) {
+                    val saved=withContext(Dispatchers.IO){
+                        require(value.template.sections.any(::isFireEntry) && !missingFireEvidence(value))
+                        validateFireReferences(value)
+                        saveCustomPdfToDeviceConfirmed(context,store,firePdfProjection(value),
+                            "palokatkopoytakirja_",firePins(value),includeSharedIdentity=false)
+                    } ?: return@launch
+                    message = common[23]
+                    context.showLocalPdfSaved(saved)
                 }else if (export) {
                     val uri = withContext(Dispatchers.IO) {
-                        saveFireReportPdf(context,store,value)
+                        saveFireReportPdf(context,store,value,shareFromCacheOnLegacy=true)
                     } ?: return@launch
                     message = common[23]
                     android.widget.Toast.makeText(context,message,android.widget.Toast.LENGTH_SHORT).show()
@@ -464,7 +477,8 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
             OutlinedButton(enabled = work.allowed && !busy && imports == 0 && !planWorking, modifier = Modifier.fillMaxWidth(),
                 onClick = { templateName = "" }) { Text(common[12]) }
             OutlinedButton(enabled=work.allowed && !busy && imports==0 && !planWorking,modifier=Modifier.fillMaxWidth(),onClick={save(false,preview=true)}){Text(stringResource(R.string.ui_preview_pdf))}
-            Button(enabled = work.allowed && !busy && imports == 0 && !planWorking, modifier = Modifier.fillMaxWidth(), onClick = { save(true) }) { Text(stringResource(R.string.ui_create_pdf)) }
+            PdfActionButton(stringResource(R.string.ui_create_pdf),work.allowed && !busy && imports == 0 && !planWorking,
+                Modifier.fillMaxWidth()) { save(true,action=it) }
             OutlinedButton(enabled=work.allowed && !busy && imports==0 && !planWorking,modifier=Modifier.fillMaxWidth(),onClick=::close){Text(stringResource(R.string.ui_back))}
             Spacer(Modifier.height(28.dp))
         }

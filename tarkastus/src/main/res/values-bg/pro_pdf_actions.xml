@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">Запазване на PDF</string>
+    <string name="pdf_local_saved">Запазено: %1$s</string>
+    <string name="pdf_local_permission_denied">Разрешете достъп до хранилището, за да запазите PDF файла в папката за изтегляния в тази версия на Android.</string>
+</resources>

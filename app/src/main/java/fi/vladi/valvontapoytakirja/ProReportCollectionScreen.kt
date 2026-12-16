@@ -1,5 +1,10 @@
 package fi.vladi.valvontapoytakirja
 
+import fi.vladi.tarkastuspoytakirja.storage.PdfAction
+import fi.vladi.tarkastuspoytakirja.storage.PdfActionButton
+import fi.vladi.tarkastuspoytakirja.storage.saveApprovedPdfOnDevice
+import fi.vladi.tarkastuspoytakirja.storage.showLocalPdfSaved
+
 import fi.vladi.tarkastuspoytakirja.SuiteButton as Button
 import fi.vladi.tarkastuspoytakirja.SuiteOutlinedButton as OutlinedButton
 import fi.vladi.tarkastuspoytakirja.SuiteCard as Card
@@ -122,18 +127,32 @@ internal fun ProReportCollectionScreen(onBack:()->Unit,reportListEffect:@Composa
                     }
                 }
             }){Text(stringResource(R.string.ui_preview_pdf))}
-            Button(enabled=work.allowed&&!busy&&chosen.isNotEmpty(),modifier=Modifier.fillMaxWidth(),onClick={
-                if(busy||chosen.isEmpty()||!work.tryBegin())return@Button
+            PdfActionButton(l.create+" ("+chosen.size+")",work.allowed&&!busy&&chosen.isNotEmpty(),Modifier.fillMaxWidth()){action->
+                if(busy||chosen.isEmpty()||!work.tryBegin())return@PdfActionButton
                 val snapshot=chosen.toList()
                 busy=true;message=""
                 scope.launch{
                     try{
+                        if (action == PdfAction.SAVE) {
+                            val saved=withContext(Dispatchers.IO) {
+                                val file=buildProCollectionPdf(context,snapshot,language)
+                                try {
+                                    if(!fi.vladi.tarkastuspoytakirja.pdf.confirmPdfOutput(context,file))return@withContext null
+                                    saveApprovedPdfOnDevice(context,file,proCollectionFileName(snapshot,l.bundle))
+                                }finally{file.delete()}
+                            } ?: return@launch
+                            context.showLocalPdfSaved(saved)
+                            return@launch
+                        }
                         val uri=withContext(Dispatchers.IO){
                             val file=buildProCollectionPdf(context,snapshot,language)
                             try{
                                 if(!fi.vladi.tarkastuspoytakirja.pdf.confirmPdfOutput(context,file))return@withContext null
+                                val name=proCollectionFileName(snapshot,l.bundle)
+                                if(android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q)
+                                    return@withContext fi.vladi.tarkastuspoytakirja.storage.privatePdfShareUri(context,file,name)
                                 val archived=checkNotNull(SharedDocumentsArchive.archiveNewPdf(context,file,
-                                    "Raportit/PDF/Kokonaisraportit",proCollectionFileName(snapshot,l.bundle)))
+                                    "Raportit/PDF/Kokonaisraportit",name))
                                 PdfCreationCounter.recordSuccess(context)
                                 archived
                             }finally{file.delete()}
@@ -146,7 +165,7 @@ internal fun ProReportCollectionScreen(onBack:()->Unit,reportListEffect:@Composa
                     catch(error:Exception){message=error.localizedMessage?:pdfProgressText(language).error}
                     finally{busy=false}
                 }
-            }){Text(l.create+" ("+chosen.size+")")}
+            }
         }
         OutlinedButton(onClick=onBack,enabled=!busy,modifier=Modifier.fillMaxWidth()){Text(l.back)}
     }

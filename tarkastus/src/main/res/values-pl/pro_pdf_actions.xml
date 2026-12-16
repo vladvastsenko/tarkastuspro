@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">Zapisz PDF</string>
+    <string name="pdf_local_saved">Zapisano: %1$s</string>
+    <string name="pdf_local_permission_denied">Zezwól na dostęp do pamięci, aby zapisać PDF w folderze Pobrane w tej wersji Androida.</string>
+</resources>

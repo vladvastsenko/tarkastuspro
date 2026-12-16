@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">Guardar PDF</string>
+    <string name="pdf_local_saved">Guardado: %1$s</string>
+    <string name="pdf_local_permission_denied">Permite el acceso al almacenamiento para guardar el PDF en Descargas en esta versión de Android.</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">Salvesta PDF</string>
+    <string name="pdf_local_saved">Salvestatud: %1$s</string>
+    <string name="pdf_local_permission_denied">Luba juurdepääs salvestusruumile, et PDF selle Androidi versiooni allalaadimiste kausta salvestada.</string>
+</resources>

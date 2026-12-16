@@ -23,17 +23,35 @@ internal fun exportCustomPdf(context: Context, store: CustomStore, report: Custo
 internal suspend fun exportCustomPdfConfirmed(context: Context, store: CustomStore, report: CustomDocument,
     filePrefix: String = "custom_", planPins: List<fi.vladi.tarkastuspoytakirja.plans.NumberedPlanPin> = emptyList(),
     includeSharedIdentity: Boolean = true, moistureCharts: List<Pair<String,MoistureTrend>> = emptyList(),
+    shareFromCacheOnLegacy: Boolean = false,
     confirm: suspend (File) -> Boolean = { fi.vladi.tarkastuspoytakirja.pdf.confirmPdfOutput(context,it) }): android.net.Uri? {
     val file=generateCustomPdfFile(context,store,report,filePrefix,planPins,includeSharedIdentity,moistureCharts)
     try{
         if(!confirm(file))return null
+        if(shareFromCacheOnLegacy && android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q)
+            return fi.vladi.tarkastuspoytakirja.storage.privatePdfShareUri(context,file,customPdfName(report))
         return archiveCustomPdf(context,report,file)
     }finally{file.delete()}
 }
 
-private fun archiveCustomPdf(context:Context,report:CustomDocument,file:File):android.net.Uri {
-    val name=fi.vladi.tarkastuspoytakirja.pdf.PdfFileNames.site(
+internal suspend fun saveCustomPdfToDeviceConfirmed(context: Context, store: CustomStore, report: CustomDocument,
+    filePrefix: String, planPins: List<fi.vladi.tarkastuspoytakirja.plans.NumberedPlanPin>,
+    includeSharedIdentity: Boolean = true, moistureCharts: List<Pair<String,MoistureTrend>> = emptyList(),
+    confirm: suspend (File) -> Boolean = { fi.vladi.tarkastuspoytakirja.pdf.confirmPdfOutput(context,it) }
+): fi.vladi.tarkastuspoytakirja.storage.LocalPdfCopy.Saved? {
+    val file=generateCustomPdfFile(context,store,report,filePrefix,planPins,includeSharedIdentity,moistureCharts)
+    try {
+        if (!confirm(file)) return null
+        return fi.vladi.tarkastuspoytakirja.storage.saveApprovedPdfOnDevice(context,file,customPdfName(report))
+    } finally { file.delete() }
+}
+
+internal fun customPdfName(report: CustomDocument): String =
+    fi.vladi.tarkastuspoytakirja.pdf.PdfFileNames.site(
         proPartyValue(report,"site"),report.siteId,proPartyValue(report,"address"),report.template.title)
+
+private fun archiveCustomPdf(context:Context,report:CustomDocument,file:File):android.net.Uri {
+    val name=customPdfName(report)
     val uri=checkNotNull(SharedDocumentsArchive.archiveNewPdf(context,file,"Raportit/PDF",name))
     if(file.isFile && file.length()>0L)fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess(context)
     return uri

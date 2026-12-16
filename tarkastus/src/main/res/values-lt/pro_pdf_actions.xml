@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">Išsaugoti PDF</string>
+    <string name="pdf_local_saved">Išsaugota: %1$s</string>
+    <string name="pdf_local_permission_denied">Suteikite prieigą prie saugyklos, kad šioje „Android“ versijoje PDF būtų išsaugotas atsisiuntimų aplanke.</string>
+</resources>
