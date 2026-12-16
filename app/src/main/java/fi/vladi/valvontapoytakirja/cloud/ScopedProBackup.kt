@@ -10,7 +10,8 @@ import java.security.MessageDigest
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-private const val groupIndex = "TARKASTUSPRO_GROUP.json"
+internal const val PRO_GROUP_INDEX = "TARKASTUSPRO_GROUP.json"
+private val groupIndex = PRO_GROUP_INDEX
 private val safeComponent = Regex("[A-Za-z0-9._-]{1,160}")
 private fun String.safe() = also { require(safeComponent.matches(it) && it != "." && it != "..") }
 
@@ -54,7 +55,15 @@ internal fun stageProBackupGroup(context:Context, destination:File, scope:Client
     fun registered(clientId:String, siteId:String) {
         if(clientId.isNotBlank()) snapshot("customers/${clientId.safe()}.json",required=false)
         if(siteId.isBlank()) return
-        snapshot("customer_sites/${siteId.safe()}.json",required=false)
+        val relative="customer_sites/${siteId.safe()}.json"
+        val saved=File(source,relative)
+        if(!saved.isFile) return // A deleted object has no owned source plan directory to include.
+        val site=Json{ignoreUnknownKeys=true}.decodeFromString(
+            fi.vladi.valvontapoytakirja.model.CustomerSite.serializer(), saved.readText())
+        require(site.id==siteId && site.customerId==clientId && clientId.isNotBlank()) {
+            "The saved object belongs to a different or unspecified client. Use a full backup."
+        }
+        snapshot(relative)
         val root=File(source,"site_plans/${siteId.safe()}")
         root.listFiles()?.filter { it.isFile && !it.name.endsWith(".pending") && !it.name.endsWith(".new") }
             ?.forEach { snapshot(it.absolutePath) }

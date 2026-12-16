@@ -84,6 +84,13 @@ class ProClientObjectAndroidTest {
                 assertTrue(names.none{other.id in it || otherCustomer.id in it || otherSite.id in it})
                 assertFalse(names.contains("files/app_settings.json"))
             }
+            val previous=zip.readBytes()
+            repository.save(target.copy(siteId=otherSite.id))
+            assertThrows(IllegalArgumentException::class.java){
+                CloudBackupManager.backupToDocument(context,android.net.Uri.fromFile(zip),
+                    ClientObjectScope("id:${customer.id}","id:${otherSite.id}"))
+            }
+            assertArrayEquals(previous,zip.readBytes())
         }finally{
             zip.delete()
             repository.deleteReport(target.id);repository.deleteReport(other.id)

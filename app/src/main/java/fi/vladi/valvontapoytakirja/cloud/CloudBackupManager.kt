@@ -212,6 +212,7 @@ object CloudBackupManager {
                 ?: error("Cannot open backup")
             val kind=extractBackup(input, staging, MAX_ENTRIES, MAX_UNPACKED_BYTES)
             require(expected==null || expected==kind) { "Backup changed after preview" }
+            require(kind==ProBackupKind.GROUP || !File(staging,PRO_GROUP_INDEX).exists()) { "Group backup cannot replace all reports" }
             relocateBackupPaths(staging, original)
             if(kind==ProBackupKind.GROUP){
                 val merged=kotlin.io.path.createTempDirectory(staging.parentFile.toPath(),"tarkastus_group_merge-").toFile()
