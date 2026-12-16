@@ -1,10 +1,14 @@
 package fi.vladi.valvontapoytakirja.cloud
 import java.io.*
 import java.util.zip.*
-internal fun writeBackupArchive(root: File, tempZip: File, maxEntries: Int = 20000, maxBytes: Long = 2L * 1024 * 1024 * 1024) {
+internal enum class ProBackupKind(val marker: String) {
+    FULL("TARKASTUSPRO_BACKUP_V1"), GROUP("TARKASTUSPRO_GROUP_V1")
+}
+internal fun writeBackupArchive(root: File, tempZip: File, maxEntries: Int = 20000,
+    maxBytes: Long = 2L * 1024 * 1024 * 1024, kind: ProBackupKind = ProBackupKind.FULL) {
             ZipOutputStream(BufferedOutputStream(FileOutputStream(tempZip))).use { zip ->
                 zip.putNextEntry(ZipEntry("TARKASTUSPRO_BACKUP_INFO.txt"))
-                zip.write(("TARKASTUSPRO_BACKUP_V1" + "\n").toByteArray(Charsets.UTF_8))
+                zip.write((kind.marker + "\n").toByteArray(Charsets.UTF_8))
                 zip.closeEntry()
 
                 var entries = 1

@@ -303,7 +303,8 @@ internal fun FireReportScreen(onBack: () -> Unit, reportListEffect: @Composable 
                 }
                 Text(common[3], style = MaterialTheme.typography.titleMedium)
                 ProReportSearch(search, { search = it })
-                val visibleReports = reports.filter { matchesCustomProReport(it, search) }
+                val groupedReports = fi.vladi.tarkastuspoytakirja.clientObjectFiltered(reports, ::customClientObjectRow)
+                val visibleReports = groupedReports.filter { matchesCustomProReport(it, search) }
                 if (reports.isEmpty()) Text(stringResource(R.string.ui_no_reports))
                 else if (visibleReports.isEmpty()) Text(proSearchLabels(language).second)
                 visibleReports.forEach { report -> key(report.id) {

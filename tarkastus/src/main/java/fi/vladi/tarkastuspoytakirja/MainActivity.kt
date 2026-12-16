@@ -488,10 +488,14 @@ private fun HomeScreen(
             }
         }
         Text(stringResource(R.string.loc_saved), style = MaterialTheme.typography.titleLarge)
-        if (reports.isEmpty()) {
+        val groupedReports = if (freeformOnly) clientObjectFiltered(reports) {
+            ClientObjectRow(it.id, it.customerId, it.siteId, it.customerName.ifBlank { it.clientOrRepresentative },
+                listOf(it.siteName, it.siteAddress).map(String::trim).filter(String::isNotBlank).distinct().joinToString(" · "))
+        } else reports
+        if (groupedReports.isEmpty()) {
             SuiteStatusCard(stringResource(R.string.ui_no_reports))
         } else {
-            reports.forEach { report ->
+            groupedReports.forEach { report ->
                 Card(
                     modifier = Modifier.fillMaxWidth().clickable { onOpen(report) },
                     shape = RoundedCornerShape(12.dp)

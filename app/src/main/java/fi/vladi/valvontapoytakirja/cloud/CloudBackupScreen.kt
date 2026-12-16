@@ -71,7 +71,11 @@ fun CloudBackupScreen(onBack: () -> Unit, onLocalBackup: (() -> Unit)? = null) {
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf(context.getString(R.string.cloud_no_backups)) }
     var restoreCompleted by remember { mutableStateOf(false) }
-    var showRestoreConfirmation by remember { mutableStateOf(false) }
+    var pendingRestore by remember { mutableStateOf<Pair<CloudBackupManager.BackupFile,ProBackupKind>?>(null) }
+    var client by remember { mutableStateOf("") }
+    var site by remember { mutableStateOf("") }
+    val backupSelection=fi.vladi.tarkastuspoytakirja.ClientObjectScope(client,site)
+    val rows=fi.vladi.valvontapoytakirja.rememberProBackupRows(stillHasDriveAccess())
     var syncStatus by remember(folderUri) { mutableStateOf("") }
     var sharedName by remember(folderUri) { mutableStateOf<String?>(null) }
     var privateName by remember(privateBackupUri) { mutableStateOf<String?>(null) }
@@ -217,15 +221,18 @@ fun CloudBackupScreen(onBack: () -> Unit, onLocalBackup: (() -> Unit)? = null) {
             Text(stringResource(R.string.cloud_choose_private_backup_folder))
         }
         Text(stringResource(R.string.cloud_private_backup_hint), style = MaterialTheme.typography.bodySmall)
+        fi.vladi.tarkastuspoytakirja.ClientObjectSelectors(rows,backupSelection,!busy){client=it.client;site=it.site}
         OutlinedButton(
             onClick = {
                 if (!stillHasDriveAccess()) return@OutlinedButton
                 val uri = privateBackupTree
+                val snapshot=backupSelection
+                if (!snapshot.all && rows.none(snapshot::contains)) return@OutlinedButton
                 if (uri == null) status = context.getString(R.string.cloud_private_backup_invalid) else {
                     busy = true
                     scope.launch {
                         status = try {
-                            val result = withContext(Dispatchers.IO) { CloudBackupManager.backupToFolder(context, uri) }
+                            val result = withContext(Dispatchers.IO) { CloudBackupManager.backupToFolder(context, uri, snapshot) }
                             val refreshed = withContext(Dispatchers.IO) { CloudBackupManager.listBackups(context, uri) }
                             backups = refreshed
                             selectedBackupUri = refreshed.firstOrNull()?.uri?.toString()
@@ -254,7 +261,18 @@ fun CloudBackupScreen(onBack: () -> Unit, onLocalBackup: (() -> Unit)? = null) {
                 }
             }
         }
-        OutlinedButton(onClick = { if (stillHasDriveAccess()) showRestoreConfirmation = true }, modifier = Modifier.fillMaxWidth(),
+        OutlinedButton(onClick = {
+            val backup=selectedBackup
+            if (backup!=null && stillHasDriveAccess()) {
+                busy=true
+                scope.launch {
+                    try { pendingRestore=backup to withContext(Dispatchers.IO){CloudBackupManager.backupKind(context,backup.uri)} }
+                    catch(e:kotlinx.coroutines.CancellationException){throw e}
+                    catch(e:Exception){status=context.getString(R.string.cloud_restore_error,e.localizedMessage.orEmpty())}
+                    finally{busy=false}
+                }
+            }
+        }, modifier = Modifier.fillMaxWidth(),
             enabled = !busy && selectedBackup != null) { Text(stringResource(R.string.cloud_restore_selected)) }
         Text(stringResource(R.string.cloud_restore_hint),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -270,39 +288,44 @@ fun CloudBackupScreen(onBack: () -> Unit, onLocalBackup: (() -> Unit)? = null) {
     }
 
 
-    if (showRestoreConfirmation && selectedBackup != null) {
+    pendingRestore?.let { (backupToRestore,kind) ->
         AlertDialog(
-            onDismissRequest = { if (!busy) showRestoreConfirmation = false },
+            onDismissRequest = { if (!busy) pendingRestore = null },
             title = { Text(stringResource(R.string.cloud_confirm_title)) },
-            text = { Text(stringResource(R.string.cloud_restore_confirm_details, formatBackupDate(context, selectedBackup.name), formatBackupSize(selectedBackup.sizeBytes))) },
+            text = {
+                Text(if(kind==ProBackupKind.GROUP) stringResource(R.string.pro_group_restore_explanation)
+                    else stringResource(R.string.cloud_restore_confirm_details,formatBackupDate(context,backupToRestore.name),formatBackupSize(backupToRestore.sizeBytes)))
+            },
             confirmButton = {
                 TextButton(enabled = !busy, onClick = {
-                    showRestoreConfirmation = false
+                    pendingRestore = null
                     if (!stillHasDriveAccess()) return@TextButton
                     busy = true
                     restoreCompleted = false
-                    val backupToRestore = selectedBackup
                     val tree = privateBackupTree
                     scope.launch {
                         status = try {
                             check(tree != null) { context.getString(R.string.cloud_private_backup_invalid) }
-                            val safetyCopy = withContext(Dispatchers.IO) { CloudBackupManager.backupToFolder(context, tree) }
-                            withContext(Dispatchers.IO) { CloudBackupManager.restoreCloudFromUri(context, backupToRestore.uri) }
+                            val safetyCopy = if(kind==ProBackupKind.FULL) withContext(Dispatchers.IO) {
+                                CloudBackupManager.backupToFolder(context, tree)
+                            } else null
+                            withContext(Dispatchers.IO) { CloudBackupManager.restoreCloudFromUri(context, backupToRestore.uri,kind) }
                             restoreCompleted = true
-                            context.getString(R.string.cloud_restore_safety_copy, context.getString(R.string.cloud_restore_success), safetyCopy)
+                            val success=context.getString(R.string.cloud_restore_success)
+                            if(safetyCopy==null) success else context.getString(R.string.cloud_restore_safety_copy,success,safetyCopy)
                         } catch (error: Throwable) { if (error is kotlinx.coroutines.CancellationException) throw error;
                             context.getString(R.string.cloud_restore_error, context.getString(R.string.cloud_unknown_error))
                         } finally { busy = false }
                     }
                 }) { Text(stringResource(R.string.cloud_restore)) }
             },
-            dismissButton = { TextButton(onClick = { showRestoreConfirmation = false }, enabled = !busy) { Text(stringResource(R.string.cloud_cancel)) } }
+            dismissButton = { TextButton(onClick = { pendingRestore = null }, enabled = !busy) { Text(stringResource(R.string.cloud_cancel)) } }
         )
     }
 }
 
 private fun formatBackupDate(context: Context, name: String): String {
-    val stamp = name.removePrefix("TarkastusPro_backup_").removeSuffix(".zip")
+    val stamp = name.removePrefix("TarkastusPro_backup_").removePrefix("group_").removeSuffix(".zip")
     val date = listOf("yyyyMMdd_HHmmss_SSS", "yyyyMMdd_HHmmss").firstNotNullOfOrNull { pattern ->
         runCatching { SimpleDateFormat(pattern, Locale.US).parse(stamp) }.getOrNull()
     }
