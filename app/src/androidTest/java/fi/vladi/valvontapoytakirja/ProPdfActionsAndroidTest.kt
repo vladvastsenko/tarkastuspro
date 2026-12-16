@@ -151,6 +151,45 @@ class ProPdfActionsAndroidTest {
         Unit
     }
 
+    @Suppress("DEPRECATION")
+    @Test fun legacyDownloadsPermissionDoesNotPublishPrivateRecordsOrDeleteOlderPhotos() {
+        assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.Q)
+        assertFalse(LocalPdfCopy.needsLegacyPermission(context))
+        val repository=ReportRepository(context)
+        val freeRepository=fi.vladi.tarkastuspoytakirja.data.ReportRepository(context)
+        val archive=fi.vladi.tarkastuspoytakirja.storage.SharedDocumentsArchive
+        val id=UUID.randomUUID().toString()
+        val previousSettings=repository.loadSettings()
+        val privateLogo=File(context.filesDir,"settings/$id.png").apply{parentFile?.mkdirs();writeText("synthetic")}
+        val publicRoot=File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS),"TarkastusPro")
+        val sentinel=File(publicRoot,"Raportit/Kuvat/$id.png").apply{parentFile?.mkdirs();writeText("leave this photo untouched")}
+        val other=UUID.randomUUID().toString()
+        val wet=InspectionReport(id=id)
+        val free=fi.vladi.tarkastuspoytakirja.model.InspectionReport(id=id,reportType="freeform")
+        try {
+            repository.save(wet); freeRepository.save(free)
+            repository.saveSettings(previousSettings.copy(logoPath=privateLogo.path))
+            repository.saveCustomer(fi.vladi.valvontapoytakirja.model.CustomerProfile(id=id,name="Privacy customer"))
+            repository.saveSite(fi.vladi.valvontapoytakirja.model.CustomerSite(id=other,customerId=id,name="Privacy object"))
+            repository.saveInspector(fi.vladi.valvontapoytakirja.model.InspectorProfile(id=id,name="Privacy inspector"))
+            assertNull(archive.archiveText(context,"test payload","Asetukset","$id.json"))
+            freeRepository.archiveExistingData()
+            archive.removeArchivedReportPhotos(context)
+            assertEquals("leave this photo untouched",sentinel.readText())
+            assertFalse(publicRoot.walkTopDown().any{it.isFile && it!=sentinel && (id in it.name || other in it.name)})
+            assertTrue(File(context.filesDir,"reports/$id.json").isFile)
+            assertTrue(File(context.filesDir,"tarkastus_reports/$id.json").isFile)
+            assertTrue(File(context.filesDir,"customers/$id.json").isFile)
+            assertTrue(File(context.filesDir,"customer_sites/$other.json").isFile)
+            assertTrue(File(context.filesDir,"inspectors/$id.json").isFile)
+        }finally{
+            sentinel.delete();privateLogo.delete()
+            repository.saveSettings(previousSettings)
+            repository.deleteReport(id);freeRepository.deleteReport(id)
+            repository.deleteInspector(id);repository.deleteSite(other);repository.deleteCustomer(id)
+        }
+    }
+
     private fun answer(yes:Boolean){
         val id="android:id/button"+if(yes)"1" else "2"
         val automation=instrumentation.uiAutomation
