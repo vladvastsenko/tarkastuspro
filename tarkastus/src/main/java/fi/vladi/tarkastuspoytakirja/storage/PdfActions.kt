@@ -44,7 +44,8 @@ fun PdfActionButton(label: String, enabled: Boolean, modifier: Modifier = Modifi
         showing = false
         currentAction(action)
     }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        val granted = !LocalPdfCopy.needsLegacyPermission(context)
         val requested = waitingForPermission
         waitingForPermission = false
         if (requested && granted && showing) choose(PdfAction.SAVE)
@@ -69,7 +70,7 @@ fun PdfActionButton(label: String, enabled: Boolean, modifier: Modifier = Modifi
                         if (LocalPdfCopy.needsLegacyPermission(context)) {
                             if (!access.tryBegin()) return@Button
                             waitingForPermission = true
-                            permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                            permission.launch(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE))
                         } else choose(PdfAction.SAVE)
                     }
                 ) { Text(stringResource(R.string.pdf_save_local)) }

@@ -5,6 +5,7 @@ opts=(-PofflinePreview=true -PpremiumCheckout=false -PproductionAds=false)
 classes=fi.vladi.valvontapoytakirja.ProPdfActionsAndroidTest
 if (( api < 29 )); then
   gradle :app:installDebug --no-daemon "${opts[@]}"
+  adb shell pm grant fi.vladi.tarkastuspro android.permission.READ_EXTERNAL_STORAGE
   adb shell pm grant fi.vladi.tarkastuspro android.permission.WRITE_EXTERNAL_STORAGE
   adb shell am force-stop fi.vladi.tarkastuspro
 else
