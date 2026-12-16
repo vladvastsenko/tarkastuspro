@@ -47,17 +47,25 @@ object LocalPdfCopy {
     private fun saveMediaStore(context: Context, source: Uri, name: String): Saved {
         val resolver = context.contentResolver
         val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val folder = "${Environment.DIRECTORY_DOWNLOADS}/$FOLDER/"
+        // MediaStore protects the underlying file but some releases keep duplicate display names.
+        // Choose a readable revision within this app's folder before inserting a new entry.
+        val displayName = fi.vladi.tarkastuspoytakirja.pdf.PdfFileNames.available(name) { candidate ->
+            checkNotNull(resolver.query(collection,arrayOf(MediaStore.MediaColumns._ID),
+                "${MediaStore.MediaColumns.RELATIVE_PATH} = ? AND ${MediaStore.MediaColumns.DISPLAY_NAME} = ?",
+                arrayOf(folder,candidate),null)){ "Cannot inspect local PDF names" }.use { it.moveToFirst() }
+        }
         val newEntry = checkNotNull(resolver.insert(collection, ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+            put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
             put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$FOLDER/")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }))
         try {
             // MediaStore assigns a non-colliding name. Read the actual name for user feedback.
             checkNotNull(resolver.openOutputStream(newEntry, "w")).use { copyPdf(context, source, it) }
             val actualName = resolver.query(newEntry, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME),
-                null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: name
+                null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: displayName
             val ready = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
             check(resolver.update(newEntry, ready, null, null) == 1)
             return Saved(newEntry, actualName)
