@@ -552,7 +552,11 @@ private fun HomeScreen(
         Text(stringResource(R.string.loc_saved), style = MaterialTheme.typography.titleLarge)
         var search by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
         ProReportSearch(search, { search = it })
-        val visibleReports = reports.filter { matchesProReport(search, it.siteName, it.siteAddress, it.customerName, it.clientOrRepresentative, it.inspectorName, it.inspectionDate, it.folderPath, it.countryProfile?.countryCode.orEmpty()) }
+        val groupedReports = fi.vladi.tarkastuspoytakirja.clientObjectFiltered(reports) {
+            fi.vladi.tarkastuspoytakirja.ClientObjectRow(it.id, it.customerId, it.siteId,
+                it.customerName.ifBlank { it.clientOrRepresentative }, proCollectionSiteLabel(it.siteName, it.siteAddress))
+        }
+        val visibleReports = groupedReports.filter { matchesProReport(search, it.siteName, it.siteAddress, it.customerName, it.clientOrRepresentative, it.inspectorName, it.inspectionDate, it.folderPath, it.countryProfile?.countryCode.orEmpty()) }
         if (reports.isEmpty()) {
             SuiteStatusCard(stringResource(R.string.ui_no_reports))
         } else if (visibleReports.isEmpty()) {

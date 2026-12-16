@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.documentfile.provider.DocumentFile
+import fi.vladi.tarkastuspoytakirja.ClientObjectScope
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
@@ -43,7 +44,7 @@ object CloudBackupManager {
     }
 
     private fun backupTimestamp(name: String): Long? {
-        val stamp = name.removePrefix("TarkastusPro_backup_").removeSuffix(".zip")
+        val stamp = name.removePrefix("TarkastusPro_backup_").removePrefix("group_").removeSuffix(".zip")
         return listOf("yyyyMMdd_HHmmss_SSS", "yyyyMMdd_HHmmss").firstNotNullOfOrNull { pattern ->
             runCatching { SimpleDateFormat(pattern, Locale.US).parse(stamp)?.time }.getOrNull()
         }
@@ -53,12 +54,17 @@ object CloudBackupManager {
     private const val MAX_ENTRIES = 20_000
     private const val MAX_UNPACKED_BYTES = 2L * 1024L * 1024L * 1024L
 
-    private fun writeArchive(context: Context, tempZip: File) {
-            fi.vladi.valvontapoytakirja.CustomStore.withStorageLock {
-            writeBackupArchive(context.filesDir, tempZip, MAX_ENTRIES, MAX_UNPACKED_BYTES)
-
+    private fun writeArchive(context: Context, tempZip: File, scope: ClientObjectScope) {
+        fi.vladi.valvontapoytakirja.CustomStore.withStorageLock {
+            if(scope.all) writeBackupArchive(context.filesDir,tempZip,MAX_ENTRIES,MAX_UNPACKED_BYTES)
+            else {
+                val staged=kotlin.io.path.createTempDirectory(context.cacheDir.toPath(),"group-backup-").toFile()
+                try {
+                    stageProBackupGroup(context,staged,scope)
+                    writeBackupArchive(staged,tempZip,MAX_ENTRIES,MAX_UNPACKED_BYTES,ProBackupKind.GROUP)
+                } finally { staged.deleteRecursively() }
             }
-
+        }
     }
 
     fun retainedCopies(context: Context): List<File> =
@@ -79,11 +85,11 @@ object CloudBackupManager {
         } finally { temp.delete() }
     }
 
-    fun backupToDocument(context: Context, uri: Uri) {
+    fun backupToDocument(context: Context, uri: Uri, scope: ClientObjectScope = ClientObjectScope()) {
         require(!isGoogleDriveBackupAuthority(uri.authority)) { "Use the Premium Google Drive backup section" }
         val temp = File.createTempFile("local-backup-", ".zip", context.cacheDir)
         try {
-            writeArchive(context, temp)
+            writeArchive(context, temp, scope)
             context.contentResolver.openOutputStream(uri, "wt")?.use { output ->
                 temp.inputStream().buffered().use { it.copyTo(output) }
             } ?: error("Cannot write backup")
@@ -101,7 +107,7 @@ object CloudBackupManager {
         return digest.digest()
     }
 
-    fun backupToFolder(context: Context, treeUri: Uri): String {
+    fun backupToFolder(context: Context, treeUri: Uri, scope: ClientObjectScope = ClientObjectScope()): String {
         fi.vladi.valvontapoytakirja.PremiumAccess.requireCloud()
         val folder = DocumentFile.fromTreeUri(context, treeUri)
             ?: error("Valittua Google Drive -kansiota ei voi avata.")
@@ -111,9 +117,9 @@ object CloudBackupManager {
 
         val tempZip = File(context.cacheDir, "tarkastuspro_backup_${System.currentTimeMillis()}.zip")
         try {
-            writeArchive(context, tempZip)
+            writeArchive(context, tempZip, scope)
             fi.vladi.valvontapoytakirja.PremiumAccess.requireCloud()
-            val displayName = "TarkastusPro_backup_${SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())}.zip"
+            val displayName = "TarkastusPro_backup_${if(scope.all) "" else "group_"}${SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())}.zip"
             check(folder.findFile(displayName) == null) { "Backup already exists" }
             val target = folder.createFile("application/zip", displayName)
                 ?: error("Varmuuskopiotiedostoa ei voitu luoda Google Driveen.")
@@ -128,6 +134,7 @@ object CloudBackupManager {
                 target.delete()
                 throw error
             }
+            if(!scope.all) return displayName // Never copy unrelated external PDFs with a scoped group.
             val pdfCount = copyPdfExportsToDrive(context, folder)
             return "$displayName; PDF: $pdfCount"
         } finally {
@@ -169,12 +176,30 @@ object CloudBackupManager {
         return copied
     }
 
-    fun restoreCloudFromUri(context: Context, archiveUri: Uri): String {
+    internal fun backupKind(context: Context, archiveUri: Uri): ProBackupKind =
+        requireNotNull(context.contentResolver.openInputStream(archiveUri)).use { incoming ->
+            ZipInputStream(incoming.buffered()).use { zip ->
+                require(zip.nextEntry?.name == MANIFEST) { "Invalid backup manifest" }
+                val bytes=ByteArray(128)
+                var count=0
+                while(count<bytes.size){
+                    val n=zip.read(bytes,count,bytes.size-count)
+                    if(n<0)break
+                    count+=n
+                }
+                require(count<bytes.size) { "Invalid backup manifest" }
+                val marker=bytes.copyOf(count).toString(Charsets.UTF_8).trim()
+                ProBackupKind.entries.firstOrNull{it.marker==marker} ?: error("Unsupported backup")
+            }
+        }
+
+    internal fun restoreCloudFromUri(context: Context, archiveUri: Uri, expected:ProBackupKind?=null): String {
         fi.vladi.valvontapoytakirja.PremiumAccess.requireCloud()
-        return restoreFromUri(context, archiveUri)
+        return restoreFromUri(context, archiveUri, expected)
     }
 
-    fun restoreFromUri(context: Context, archiveUri: Uri): String {
+    @Synchronized
+    internal fun restoreFromUri(context: Context, archiveUri: Uri, expected:ProBackupKind?=null): String {
         val original = File(context.applicationInfo.dataDir, "files")
         recoverInterruptedRestore(original)
         // Stage beside filesDir so the final rename stays on the same filesystem.
@@ -185,8 +210,17 @@ object CloudBackupManager {
         try {
             val input = context.contentResolver.openInputStream(archiveUri)
                 ?: error("Cannot open backup")
-            extractBackup(input, staging, MAX_ENTRIES, MAX_UNPACKED_BYTES)
+            val kind=extractBackup(input, staging, MAX_ENTRIES, MAX_UNPACKED_BYTES)
+            require(expected==null || expected==kind) { "Backup changed after preview" }
+            require(kind==ProBackupKind.GROUP || !File(staging,PRO_GROUP_INDEX).exists()) { "Group backup cannot replace all reports" }
             relocateBackupPaths(staging, original)
+            if(kind==ProBackupKind.GROUP){
+                val merged=kotlin.io.path.createTempDirectory(staging.parentFile.toPath(),"tarkastus_group_merge-").toFile()
+                try {
+                    mergeProBackupGroup(staging,original.canonicalFile,merged)
+                    check(staging.deleteRecursively() && merged.renameTo(staging)) { "Cannot prepare group restore" }
+                } finally { merged.deleteRecursively() }
+            }
             fi.vladi.valvontapoytakirja.validateStagedFireReports(staging)
             fi.vladi.valvontapoytakirja.validateStagedMoistureReports(staging)
             // Keep the current local data until the complete archive has been extracted and validated.

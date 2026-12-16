@@ -109,7 +109,14 @@ private fun LocalBackupActions(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
-    var restore by remember { mutableStateOf<Uri?>(null) }
+    var restore by remember { mutableStateOf<Pair<Uri,fi.vladi.valvontapoytakirja.cloud.ProBackupKind>?>(null) }
+    var client by rememberSaveable { mutableStateOf("") }
+    var site by rememberSaveable { mutableStateOf("") }
+    var pendingBackup by rememberSaveable { mutableStateOf(false) }
+    var pendingClient by rememberSaveable { mutableStateOf("") }
+    var pendingSite by rememberSaveable { mutableStateOf("") }
+    val backupSelection=fi.vladi.tarkastuspoytakirja.ClientObjectScope(client,site)
+    val rows=rememberProBackupRows(access.visible)
     fun operate(reload: Boolean = false, action: () -> Unit) {
         busy = true
         scope.launch {
@@ -120,10 +127,13 @@ private fun LocalBackupActions(onBack: () -> Unit) {
         }
     }
     val save = rememberLauncherForActivityResult(CreateDeviceBackup()) { uri ->
+        val snapshot=fi.vladi.tarkastuspoytakirja.ClientObjectScope(pendingClient,pendingSite)
+        val wasRequested=pendingBackup
+        pendingBackup=false;pendingClient="";pendingSite=""
         // A system picker may outlive entitlement; do not write an archive after it expires.
-        if (uri != null && canBegin()) {
+        if (uri != null && wasRequested && canBegin()) {
             if (isGoogleDriveBackupAuthority(uri.authority)) status = l[5]
-            else operate { CloudBackupManager.backupToDocument(context, uri) }
+            else operate { CloudBackupManager.backupToDocument(context, uri, snapshot) }
         }
     }
     val retained = remember(access.visible) { if (access.visible) CloudBackupManager.retainedCopies(context) else emptyList() }
@@ -139,16 +149,29 @@ private fun LocalBackupActions(onBack: () -> Unit) {
     val open = rememberLauncherForActivityResult(OpenDeviceBackup()) { uri ->
         if (uri != null && canBegin()) {
             if (isGoogleDriveBackupAuthority(uri.authority)) status = l[5]
-            else restore = uri
+            else {
+                busy=true
+                scope.launch {
+                    try {
+                        restore=uri to withContext(Dispatchers.IO){CloudBackupManager.backupKind(context,uri)}
+                    } catch (e:CancellationException){throw e}
+                    catch(e:Exception){status=l[5] + ": " + e.localizedMessage}
+                    finally{busy=false}
+                }
+            }
         }
     }
     LaunchedEffect(access.visible) { if (!access.visible) restore = null }
     BackHandler { if (!busy) onBack() }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (access.visible) {
+            fi.vladi.tarkastuspoytakirja.ClientObjectSelectors(rows,backupSelection,!busy){client=it.client;site=it.site}
             Button(
-                onClick = { if (canBegin()) save.launch("TarkastusPro_backup_${System.currentTimeMillis()}.zip") },
-                enabled = work.allowed && !busy, modifier = Modifier.fillMaxWidth()
+                onClick = { if (canBegin()) {
+                    pendingBackup=true;pendingClient=client;pendingSite=site
+                    save.launch("TarkastusPro_backup_${if(backupSelection.all) "" else "group_"}${System.currentTimeMillis()}.zip")
+                } },
+                enabled = work.allowed && !busy && (backupSelection.all || rows.any(backupSelection::contains)), modifier = Modifier.fillMaxWidth()
             ) { Text(l[1]) }
             OutlinedButton(
                 onClick = { if (canBegin()) open.launch(arrayOf("application/zip", "application/octet-stream")) },
@@ -172,9 +195,21 @@ private fun LocalBackupActions(onBack: () -> Unit) {
         if (status.isNotBlank()) Text(status)
         OutlinedButton(onClick = onBack, enabled = !busy) { Text(stringResource(R.string.back)) }
     }
-    restore?.takeIf { access.visible }?.let { uri ->
-        AlertDialog(onDismissRequest = { restore = null }, text = { Text(l[3]) },
-            confirmButton = { TextButton(enabled = work.allowed, onClick = { if (!canBegin()) return@TextButton; restore = null; operate(reload = true) { CloudBackupManager.restoreFromUri(context, uri) } }) { Text(stringResource(R.string.cloud_restore)) } },
+    restore?.takeIf { access.visible }?.let { (uri,kind) ->
+        AlertDialog(onDismissRequest = { restore = null }, text = { Text(if(kind==fi.vladi.valvontapoytakirja.cloud.ProBackupKind.GROUP) stringResource(R.string.pro_group_restore_explanation) else l[3]) },
+            confirmButton = { TextButton(enabled = work.allowed, onClick = { if (!canBegin()) return@TextButton; restore = null; operate(reload = true) { CloudBackupManager.restoreFromUri(context, uri, kind) } }) { Text(stringResource(R.string.cloud_restore)) } },
             dismissButton = { TextButton(onClick = { restore = null }) { Text(stringResource(R.string.cancel)) } })
     }
+}
+
+@Composable
+internal fun rememberProBackupRows(enabled:Boolean): List<fi.vladi.tarkastuspoytakirja.ClientObjectRow> {
+    val context=LocalContext.current
+    val language=AppLanguage.selected(context)
+    val rows by androidx.compose.runtime.produceState(emptyList<fi.vladi.tarkastuspoytakirja.ClientObjectRow>(),context,enabled) {
+        value=if(!enabled)emptyList() else withContext(Dispatchers.IO){
+            runCatching { loadProCollectionItems(context,language).map{it.clientObjectRow()} }.getOrDefault(emptyList())
+        }
+    }
+    return rows
 }

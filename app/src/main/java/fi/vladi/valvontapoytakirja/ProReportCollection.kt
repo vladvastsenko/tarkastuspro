@@ -31,6 +31,17 @@ internal data class ProCollectionItem(val id:String,val title:String,val date:St
     val freeform:fi.vladi.tarkastuspoytakirja.model.InspectionReport?=null) {
     val siteLabel:String get()=listOf(customer,site).filter{it.isNotBlank()}.distinct().joinToString(" · ").ifBlank{title+" · "+date}
 }
+internal fun ProCollectionItem.clientObjectRow(): fi.vladi.tarkastuspoytakirja.ClientObjectRow =
+    fi.vladi.tarkastuspoytakirja.ClientObjectRow(id,
+        valvonta?.customerId ?: freeform?.customerId ?: custom?.customerId.orEmpty(),
+        valvonta?.siteId ?: freeform?.siteId ?: custom?.siteId.orEmpty(),
+        customer.substringBefore('\n'), site)
+
+internal fun customClientObjectRow(report: CustomDocument): fi.vladi.tarkastuspoytakirja.ClientObjectRow =
+    fi.vladi.tarkastuspoytakirja.ClientObjectRow(report.id, report.customerId, report.siteId,
+        proPartyValue(report, "customer").substringBefore('\n'),
+        proCollectionSiteLabel(proPartyValue(report, "site"), proPartyValue(report, "address")))
+
 internal fun proCollectionFileName(items: List<ProCollectionItem>, fallback: String): String {
     val first = items.first()
     val wet = first.valvonta
@@ -70,13 +81,13 @@ internal fun loadProCollectionItems(context:Context,language:String):List<ProCol
         ProCollectionItem(id,fi.vladi.tarkastuspoytakirja.model.ReportTypes.title(r,language),r.inspectionDate,customer,site,
             proCollectionKey(r.customerId,r.siteId,customer,site,id),freeform=r)
     }
-    return groupProCollectionItems(valvonta+custom+free).sortedWith(compareByDescending<ProCollectionItem>{it.date}.thenBy{it.id})
+    return groupProCollectionItems(valvonta+custom+free,sameClientRequired=true).sortedWith(compareByDescending<ProCollectionItem>{it.date}.thenBy{it.id})
 }
 
 /** Resolve matching addresses across editors, even when a report was entered manually.
  * Conflicting saved IDs never merge. For unlinked reports the country and text must also agree.
  * An ambiguous record remains separate rather than being attached to the wrong site. */
-internal fun groupProCollectionItems(items:List<ProCollectionItem>):List<ProCollectionItem>{
+internal fun groupProCollectionItems(items:List<ProCollectionItem>, sameClientRequired:Boolean=false):List<ProCollectionItem>{
     fun norm(value:String)=value.trim().lowercase(Locale.ROOT).replace(Regex("\\s+")," ")
     data class Identity(val customerId:String,val siteId:String,val customer:String,val name:String,val address:String,val country:String)
     fun identity(item:ProCollectionItem):Identity{
@@ -98,6 +109,7 @@ internal fun groupProCollectionItems(items:List<ProCollectionItem>):List<ProColl
         if(conflict(a.country,b.country))return false
         val sameCustomerId=a.customerId.isNotBlank()&&a.customerId==b.customerId
         if(!sameCustomerId&&conflict(a.customer,b.customer))return false
+        if(sameClientRequired && !sameCustomerId && (a.customer.isBlank() || a.customer!=b.customer))return false
         if(conflict(a.address,b.address)||conflict(a.name,b.name))return false
         if(a.address.isNotBlank()&&a.address==b.address)return true
         val sameCustomer=sameCustomerId||(a.customer.isNotBlank()&&a.customer==b.customer)

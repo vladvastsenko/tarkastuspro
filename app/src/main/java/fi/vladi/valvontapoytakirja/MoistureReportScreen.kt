@@ -277,7 +277,8 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
             Button(enabled=enabled,onClick={create()},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ui_new_report))}
             Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
                 ProReportSearch(search, { search = it })
-                val visibleReports = reports.filter { matchesCustomProReport(it, search) }
+                val groupedReports = fi.vladi.tarkastuspoytakirja.clientObjectFiltered(reports, ::customClientObjectRow)
+                val visibleReports = groupedReports.filter { matchesCustomProReport(it, search) }
                 if(reports.isEmpty())Text(stringResource(R.string.ui_no_reports))
                 else if(visibleReports.isEmpty())Text(proSearchLabels(language).second)
                 visibleReports.forEach{report->key(report.id){

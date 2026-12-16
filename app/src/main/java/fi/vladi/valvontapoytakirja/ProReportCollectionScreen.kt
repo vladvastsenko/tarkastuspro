@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fi.vladi.tarkastuspoytakirja.AppLanguage
+import fi.vladi.tarkastuspoytakirja.ClientObjectScope
+import fi.vladi.tarkastuspoytakirja.ClientObjectSelectors
 import fi.vladi.tarkastuspoytakirja.PdfProgressDialog
 import fi.vladi.tarkastuspoytakirja.pdfProgressText
 import fi.vladi.tarkastuspoytakirja.reportCollectionLabels
@@ -38,16 +40,20 @@ internal fun ProReportCollectionScreen(onBack:()->Unit,reportListEffect:@Composa
     }
     val groups=remember(loaded){loaded?.getOrNull().orEmpty().groupBy{it.key}}
     var selectedSite by remember{mutableStateOf<ProCollectionKey?>(null)}
-    var selected by remember{mutableStateOf(emptyList<String>())}
+    var filter by remember{mutableStateOf(ClientObjectScope())}
+    val groupSelections=remember{mutableStateMapOf<ProCollectionKey,List<String>>()}
+    val ordering=compareBy<ProCollectionItem>{when(it.id.substringBefore(':')){"v"->0;"f"->1;"m"->2;else->3}}.thenByDescending{it.date}
+    val selected=selectedSite?.let{groupSelections[it]}.orEmpty()
+    fun setSelection(ids:List<String>){selectedSite?.let{groupSelections[it]=ids}}
     var expanded by remember{mutableStateOf(false)}
     var busy by remember{mutableStateOf(false)}
     var previewFile by remember{mutableStateOf<java.io.File?>(null)}
     var message by remember{mutableStateOf("")}
-    val candidates=selectedSite?.let{groups[it]}.orEmpty().sortedWith(compareBy<ProCollectionItem>{when(it.id.substringBefore(':')){"v"->0;"f"->1;"m"->2;else->3}}.thenByDescending{it.date})
+    val candidates=selectedSite?.let{groups[it]}.orEmpty().sortedWith(ordering)
     val chosen=selected.mapNotNull{id->candidates.firstOrNull{it.id==id}}
     fun move(id:String,delta:Int){
         val index=selected.indexOf(id);val target=index+delta
-        if(index>=0&&target in selected.indices)selected=selected.toMutableList().apply{add(target,removeAt(index))}
+        if(index>=0&&target in selected.indices)setSelection(selected.toMutableList().apply{add(target,removeAt(index))})
     }
     BackHandler{if(!busy)onBack()}
     if(busy)PdfProgressDialog() else if(previewFile==null)reportListEffect()
@@ -60,15 +66,17 @@ internal fun ProReportCollectionScreen(onBack:()->Unit,reportListEffect:@Composa
         else if(loaded?.isFailure==true)Text(pdfProgressText(language).error)
         else if(groups.isEmpty())Text(l.noResults)
         if(message.isNotBlank())Text(message,color=MaterialTheme.colorScheme.error)
+        ClientObjectSelectors(loaded?.getOrNull().orEmpty().map{it.clientObjectRow()},filter,!busy){filter=it}
+        val visibleGroups=groups.filterValues{items->items.any{filter.contains(it.clientObjectRow())}}
         Text(l.customer+" / "+l.site)
         Box{
-            OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth(),enabled=!busy&&groups.isNotEmpty()){
+            OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth(),enabled=!busy&&visibleGroups.isNotEmpty()){
                 Text(candidates.firstOrNull()?.siteLabel?:l.site+" ▾")
             }
             DropdownMenu(expanded,{expanded=false}){
-                groups.forEach{(key,items)->DropdownMenuItem(text={Text(items.first().siteLabel+" ("+items.size+")")},onClick={
+                visibleGroups.forEach{(key,items)->DropdownMenuItem(text={Text(items.first().siteLabel+" ("+items.size+")")},onClick={
                     expanded=false;selectedSite=key
-                    selected=items.sortedWith(compareBy<ProCollectionItem>{when(it.id.substringBefore(':')){"v"->0;"f"->1;"m"->2;else->3}}.thenByDescending{it.date}).map{it.id}
+                    if(key !in groupSelections)groupSelections[key]=items.sortedWith(ordering).map{it.id}
                     message=""
                 })}
             }
@@ -76,8 +84,8 @@ internal fun ProReportCollectionScreen(onBack:()->Unit,reportListEffect:@Composa
         if(candidates.isNotEmpty()){
             Text(l.selectReports+" ("+chosen.size+"/"+candidates.size+")",style=MaterialTheme.typography.titleMedium)
             Row{
-                TextButton(onClick={selected=candidates.map{it.id}},enabled=!busy){Text(l.all)}
-                TextButton(onClick={selected=emptyList()},enabled=!busy){Text(l.clear)}
+                TextButton(onClick={setSelection(candidates.map{it.id})},enabled=!busy){Text(l.all)}
+                TextButton(onClick={setSelection(emptyList())},enabled=!busy){Text(l.clear)}
             }
             (chosen+candidates.filter{it.id !in selected}).forEach{report->key(report.id){
                 val index=selected.indexOf(report.id)
@@ -85,7 +93,7 @@ internal fun ProReportCollectionScreen(onBack:()->Unit,reportListEffect:@Composa
                     Row(Modifier.padding(6.dp),verticalAlignment=Alignment.CenterVertically){
                         Row(
                             Modifier.weight(1f).toggleable(value=index>=0,enabled=!busy,role=Role.Checkbox){checked->
-                                selected=if(checked)(selected+report.id).distinct()else selected.filterNot{it==report.id}
+                                setSelection(if(checked)(selected+report.id).distinct()else selected.filterNot{it==report.id})
                             }.padding(vertical=10.dp),
                             verticalAlignment=Alignment.CenterVertically
                         ){
