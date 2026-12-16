@@ -127,6 +127,7 @@ class ReportRepository(private val context: Context) {
     }
 
     fun archiveExistingData() {
+        if(android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return
         SharedDocumentsArchive.removeArchivedReportPhotos(context)
         val preferences = context.getSharedPreferences("shared_documents_archive", Context.MODE_PRIVATE)
         val migrationKey = "tarkastus_v1"

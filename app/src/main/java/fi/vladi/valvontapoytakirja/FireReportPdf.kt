@@ -11,12 +11,13 @@ internal suspend fun saveFireReportPdf(
     context: Context,
     store: CustomStore,
     report: CustomDocument,
+    shareFromCacheOnLegacy: Boolean = false,
     confirm: suspend (File) -> Boolean = { fi.vladi.tarkastuspoytakirja.pdf.confirmPdfOutput(context,it) },
 ): Uri? {
     require(report.template.sections.any(::isFireEntry) && !missingFireEvidence(report))
     validateFireReferences(report)
     return exportCustomPdfConfirmed(context,store,firePdfProjection(report),"palokatkopoytakirja_",
-        firePins(report),includeSharedIdentity=false,confirm=confirm)
+        firePins(report),includeSharedIdentity=false,shareFromCacheOnLegacy=shareFromCacheOnLegacy,confirm=confirm)
 }
 
 internal fun firePdfShareIntent(uri: Uri): Intent = Intent(Intent.ACTION_SEND).apply {

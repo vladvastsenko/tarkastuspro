@@ -1,5 +1,10 @@
 package fi.vladi.valvontapoytakirja
 
+import fi.vladi.tarkastuspoytakirja.storage.PdfAction
+import fi.vladi.tarkastuspoytakirja.storage.PdfActionButton
+import fi.vladi.tarkastuspoytakirja.storage.saveApprovedPdfOnDevice
+import fi.vladi.tarkastuspoytakirja.storage.showLocalPdfSaved
+
 
 import fi.vladi.tarkastuspoytakirja.SuiteActionFlow
 
@@ -460,7 +465,7 @@ internal fun ValvontaApp(
                 }
                 }
             },
-            onExport = {
+            onExport = { action ->
                 if (!pdfBusy && work.tryBegin()) {
                 pdfBusy = true
                 coroutineScope.launch {
@@ -479,6 +484,13 @@ internal fun ValvontaApp(
                         pdf.delete();pdf.parentFile?.delete();throw error
                     }
                     if(!confirmed){pdf.delete();pdf.parentFile?.delete();return@launch}
+                    if (action == PdfAction.SAVE) {
+                        try {
+                            val saved = withContext(Dispatchers.IO) { saveApprovedPdfOnDevice(context,pdf) }
+                            context.showLocalPdfSaved(saved)
+                        } finally { pdf.delete();pdf.parentFile?.delete() }
+                        return@launch
+                    }
                     val archived = withContext(Dispatchers.IO) {
                         SharedDocumentsArchive.archiveNewPdf(
                             context,
@@ -608,7 +620,7 @@ internal fun EditorScreen(
     onCamera: () -> Unit,
     onGallery: () -> Unit,
     onSaveTemplate: (String) -> Unit,
-    onExport: () -> Unit,
+    onExport: (PdfAction) -> Unit,
     onPreview: () -> Unit,
     onDeletePhoto: (String) -> Unit
 ) {
@@ -681,7 +693,7 @@ internal fun EditorScreen(
 
         SuiteActionFlow {
             OutlinedButton(onClick = onBack) { Text(stringResource(R.string.ui_back)) }
-            Button(onClick = onExport, enabled = !pdfBusy && fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current.allowed) { Text(stringResource(R.string.ui_create_pdf)) }
+            PdfActionButton(stringResource(R.string.ui_create_pdf), !pdfBusy && fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current.allowed, onAction = onExport)
         }
         OutlinedButton(onClick=onPreview,enabled=!pdfBusy && fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current.allowed,modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ui_preview_pdf))}
         ProPhotoCountChoice(report.photosPerPdfPage) { onChange(report.copy(photosPerPdfPage = it)) }
@@ -1108,7 +1120,7 @@ internal fun EditorScreen(
             Text(stringResource(R.string.ui_save_template))
         }
         OutlinedButton(onClick = onPreview, enabled = !pdfBusy && fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current.allowed, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_preview_pdf)) }
-        Button(onClick = onExport, enabled = !pdfBusy && fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current.allowed, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_share_pdf)) }
+        PdfActionButton(stringResource(R.string.ui_create_pdf), !pdfBusy && fi.vladi.tarkastuspoytakirja.LocalReportWorkAccess.current.allowed, Modifier.fillMaxWidth(), onAction = onExport)
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_back)) }
         Spacer(Modifier.height(28.dp))
     }

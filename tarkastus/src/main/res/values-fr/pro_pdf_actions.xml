@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">Enregistrer le PDF</string>
+    <string name="pdf_local_saved">Enregistré : %1$s</string>
+    <string name="pdf_local_permission_denied">Autorisez l’accès au stockage pour enregistrer le PDF dans Téléchargements sur cette version d’Android.</string>
+</resources>

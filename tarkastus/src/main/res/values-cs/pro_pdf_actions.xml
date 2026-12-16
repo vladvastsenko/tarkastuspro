@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">Uložit PDF</string>
+    <string name="pdf_local_saved">Uloženo: %1$s</string>
+    <string name="pdf_local_permission_denied">Povolte přístup k úložišti, abyste v této verzi Androidu mohli uložit PDF do složky Stažené soubory.</string>
+</resources>

@@ -1,5 +1,9 @@
 package fi.vladi.valvontapoytakirja
 
+import fi.vladi.tarkastuspoytakirja.storage.PdfAction
+import fi.vladi.tarkastuspoytakirja.storage.PdfActionButton
+import fi.vladi.tarkastuspoytakirja.storage.showLocalPdfSaved
+
 import fi.vladi.tarkastuspoytakirja.SuiteActionFlow
 
 import fi.vladi.tarkastuspoytakirja.SuiteDangerText
@@ -77,6 +81,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
     var deleteSection by remember { mutableStateOf<String?>(null) }
     var deleteReading by remember { mutableStateOf<String?>(null) }
     var pendingReference by remember { mutableStateOf<Pair<String,MoistureLimitReference>?>(null) }
+    var incompleteAction by remember { mutableStateOf(PdfAction.SHARE) }
     var incompleteExport by remember { mutableStateOf<List<String>?>(null) }
     val scope = rememberCoroutineScope()
     val writer = remember { Mutex() }
@@ -166,12 +171,12 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
             finally { busy = false }
         }
     }
-    fun save(export: Boolean, preview: Boolean = false, confirmedIncomplete: Boolean = false) {
+    fun save(export: Boolean, preview: Boolean = false, confirmedIncomplete: Boolean = false, action: PdfAction = PdfAction.SHARE) {
         if (busy || imports > 0 || planWorking || !work.tryBegin()) return
         val value = draft ?: return
         if(export && !confirmedIncomplete) {
             val issues=moistureExportIssues(value,language)
-            if(issues.isNotEmpty()){incompleteExport=issues;return}
+            if(issues.isNotEmpty()){incompleteAction=action;incompleteExport=issues;return}
         }
         busy = true
         pdfBusy = export || preview
@@ -184,11 +189,20 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                         val charts=if(graphs)moisturePoints(value).flatMap{p->moistureTrends(value,p.id).map{t->"#"+moistureNumber(value,p.id)+" · "+moistureValue(value,p.id,"location") to t}}else emptyList()
                         generateCustomPdfFile(context,store,moistureProjection(value),"kosteusraportti_",moisturePins(value),includeSharedIdentity=false,moistureCharts=charts)
                     }
+                }else if (export && action == PdfAction.SAVE) {
+                    val saved=withContext(Dispatchers.IO){
+                        validateMoistureReferences(value)
+                        val charts=if(graphs)moisturePoints(value).flatMap{p->moistureTrends(value,p.id).map{t->"#"+moistureNumber(value,p.id)+" · "+moistureValue(value,p.id,"location") to t}}else emptyList()
+                        saveCustomPdfToDeviceConfirmed(context,store,moistureProjection(value),
+                            "kosteusraportti_",moisturePins(value),includeSharedIdentity=false,moistureCharts=charts)
+                    } ?: return@launch
+                    message = common[23]
+                    context.showLocalPdfSaved(saved)
                 }else if (export) {
                     val uri = withContext(Dispatchers.IO) {
                         validateMoistureReferences(value)
                         val charts = if (graphs) moisturePoints(value).flatMap { p -> moistureTrends(value,p.id).map { t -> "#"+moistureNumber(value,p.id)+" · "+moistureValue(value,p.id,"location") to t } } else emptyList()
-                        exportCustomPdfConfirmed(context,store,moistureProjection(value),"kosteusraportti_",moisturePins(value),includeSharedIdentity=false,moistureCharts=charts)
+                        exportCustomPdfConfirmed(context,store,moistureProjection(value),"kosteusraportti_",moisturePins(value),includeSharedIdentity=false,moistureCharts=charts,shareFromCacheOnLegacy=true)
                     } ?: return@launch
                     message = common[23]
                     val intent=Intent(Intent.ACTION_SEND).apply{
@@ -218,7 +232,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                 Spacer(Modifier.height(8.dp))
                 issues.forEach{Text(it)}
             }},
-            confirmButton={TextButton(onClick={incompleteExport=null;save(true,confirmedIncomplete=true)}){Text(stringResource(R.string.ui_create_pdf))}},
+            confirmButton={TextButton(onClick={incompleteExport=null;save(true,confirmedIncomplete=true,action=incompleteAction)}){Text(stringResource(R.string.ui_create_pdf))}},
             dismissButton={TextButton(onClick={incompleteExport=null}){Text(common[16])}})
     }
     deleteReading?.let { id ->
@@ -422,7 +436,7 @@ internal fun MoistureReportScreen(onBack: () -> Unit, reportListEffect: @Composa
                 Row{Checkbox(checked=graphs,onCheckedChange={graphs=it},enabled=enabled);Text(l.getValue("chart"))}
             }
             OutlinedButton(enabled=enabled,modifier=Modifier.fillMaxWidth(),onClick={save(false,preview=true)}){Text(stringResource(R.string.ui_preview_pdf))}
-            Button(enabled=enabled,onClick={save(true)},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ui_create_pdf))}
+            PdfActionButton(stringResource(R.string.ui_create_pdf),enabled,Modifier.fillMaxWidth()) { save(true,action=it) }
             OutlinedButton(enabled=enabled,onClick=::close,modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ui_back))}
             Spacer(Modifier.height(28.dp))
         }

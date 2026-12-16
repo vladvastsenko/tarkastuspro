@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">Vista PDF</string>
+    <string name="pdf_local_saved">Vistað: %1$s</string>
+    <string name="pdf_local_permission_denied">Leyfðu aðgang að geymslu til að vista PDF-skrána í Niðurhal í þessari Android-útgáfu.</string>
+</resources>

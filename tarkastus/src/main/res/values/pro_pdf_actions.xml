@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">Tallenna PDF</string>
+    <string name="pdf_local_saved">Tallennettu: %1$s</string>
+    <string name="pdf_local_permission_denied">Salli tallennustilan käyttö, jotta PDF voidaan tallentaa Lataukset-kansioon tässä Android-versiossa.</string>
+</resources>

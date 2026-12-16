@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">Gem PDF</string>
+    <string name="pdf_local_saved">Gemt: %1$s</string>
+    <string name="pdf_local_permission_denied">Giv adgang til lageret for at gemme PDF-filen i Downloads på denne Android-version.</string>
+</resources>

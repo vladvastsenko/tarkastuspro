@@ -1,5 +1,10 @@
 package fi.vladi.tarkastuspoytakirja
 
+import fi.vladi.tarkastuspoytakirja.storage.PdfAction
+import fi.vladi.tarkastuspoytakirja.storage.PdfActionButton
+import fi.vladi.tarkastuspoytakirja.storage.saveApprovedPdfOnDevice
+import fi.vladi.tarkastuspoytakirja.storage.showLocalPdfSaved
+
 import fi.vladi.tarkastuspoytakirja.SuiteButton as Button
 import fi.vladi.tarkastuspoytakirja.SuiteOutlinedButton as OutlinedButton
 import fi.vladi.tarkastuspoytakirja.SuiteCard as Card
@@ -373,7 +378,7 @@ fun TarkastusApp(onManagement: (() -> Unit)? = null, homeFooter: @Composable () 
                     }
                 }
             },
-            onExport = {
+            onExport = { action ->
                 if(!pdfBusy && work.tryBegin()){
                     pdfBusy=true
                     coroutineScope.launch{
@@ -381,6 +386,18 @@ fun TarkastusApp(onManagement: (() -> Unit)? = null, homeFooter: @Composable () 
                             pendingGalleryJob?.join()
                             pendingSaveJob?.cancelAndJoin()
                             val latest=currentReport?:active
+                            if (action == PdfAction.SAVE) {
+                                val saved=withContext(Dispatchers.IO){
+                                    repository.save(latest)
+                                    val file=ReportPdfGenerator.generate(context,latest,appSettings)
+                                    try {
+                                        if (!fi.vladi.tarkastuspoytakirja.pdf.confirmPdfOutput(context,file)) return@withContext null
+                                        saveApprovedPdfOnDevice(context,file)
+                                    } finally { file.delete(); file.parentFile?.delete() }
+                                } ?: return@launch
+                                context.showLocalPdfSaved(saved)
+                                return@launch
+                            }
                             val uri=withContext(Dispatchers.IO){
                                 repository.save(latest)
                                 val file=ReportPdfGenerator.generate(context,latest,appSettings)
@@ -534,7 +551,7 @@ private fun EditorScreen(
     onCamera: (String) -> Unit,
     onGallery: (String) -> Unit,
     onSaveTemplate: (String) -> Unit,
-    onExport: () -> Unit,
+    onExport: (PdfAction) -> Unit,
     onPreview: () -> Unit,
     onDeletePhoto: (String, ReportPhoto) -> Unit,
     onDeleteObservation: (InspectionObservation) -> Unit,
@@ -628,7 +645,8 @@ private fun EditorScreen(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onBack) { Text(stringResource(R.string.ui_back)) }
             Spacer(Modifier.weight(1f))
-            Button(onClick = onExport,enabled=!pdfBusy && LocalReportWorkAccess.current.allowed) { Text(stringResource(R.string.ui_create_pdf)) }
+            if (freeformOnly) PdfActionButton(stringResource(R.string.ui_create_pdf),!pdfBusy && LocalReportWorkAccess.current.allowed,onAction=onExport)
+            else Button(onClick={onExport(PdfAction.SHARE)},enabled=!pdfBusy && LocalReportWorkAccess.current.allowed) { Text(stringResource(R.string.ui_create_pdf)) }
         }
         Text(ReportTypes.title(report, reportLanguage), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Field(stringResource(R.string.pro_document_title), report.documentTitle) {
@@ -900,7 +918,8 @@ private fun EditorScreen(
             Text(stringResource(R.string.ui_save_template))
         }
         OutlinedButton(onClick = onPreview, enabled=!pdfBusy && LocalReportWorkAccess.current.allowed,modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_preview_pdf)) }
-        Button(onClick = onExport, enabled=!pdfBusy && LocalReportWorkAccess.current.allowed,modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_share_pdf)) }
+        if (freeformOnly) PdfActionButton(stringResource(R.string.ui_create_pdf),!pdfBusy && LocalReportWorkAccess.current.allowed,Modifier.fillMaxWidth(),onAction=onExport)
+        else Button(onClick={onExport(PdfAction.SHARE)},enabled=!pdfBusy && LocalReportWorkAccess.current.allowed,modifier=Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_share_pdf)) }
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_back)) }
         Spacer(Modifier.height(28.dp))
     }

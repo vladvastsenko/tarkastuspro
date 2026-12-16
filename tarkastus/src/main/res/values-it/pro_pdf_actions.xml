@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">Salva PDF</string>
+    <string name="pdf_local_saved">Salvato: %1$s</string>
+    <string name="pdf_local_permission_denied">Consenti l’accesso alla memoria per salvare il PDF in Download su questa versione di Android.</string>
+</resources>

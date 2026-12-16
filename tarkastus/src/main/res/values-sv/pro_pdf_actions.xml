@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">Spara PDF</string>
+    <string name="pdf_local_saved">Sparat: %1$s</string>
+    <string name="pdf_local_permission_denied">Tillåt åtkomst till lagringen för att spara PDF-filen i Hämtade filer på den här Android-versionen.</string>
+</resources>

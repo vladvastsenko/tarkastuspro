@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">Αποθήκευση PDF</string>
+    <string name="pdf_local_saved">Αποθηκεύτηκε: %1$s</string>
+    <string name="pdf_local_permission_denied">Επιτρέψτε την πρόσβαση στον αποθηκευτικό χώρο για να αποθηκεύσετε το PDF στις Λήψεις σε αυτήν την έκδοση Android.</string>
+</resources>

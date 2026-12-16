@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">Shrani PDF</string>
+    <string name="pdf_local_saved">Shranjeno: %1$s</string>
+    <string name="pdf_local_permission_denied">Dovolite dostop do shrambe, da se PDF shrani v mapo Prenosi v tej različici Androida.</string>
+</resources>

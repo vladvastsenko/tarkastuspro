@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">Saglabāt PDF</string>
+    <string name="pdf_local_saved">Saglabāts: %1$s</string>
+    <string name="pdf_local_permission_denied">Atļaujiet piekļuvi krātuvei, lai šajā Android versijā saglabātu PDF lejupielāžu mapē.</string>
+</resources>

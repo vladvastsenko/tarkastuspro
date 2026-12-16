@@ -1,0 +1,5 @@
+<resources>
+    <string name="pdf_save_local">Зберегти PDF</string>
+    <string name="pdf_local_saved">Збережено: %1$s</string>
+    <string name="pdf_local_permission_denied">Дозвольте доступ до сховища, щоб зберегти PDF у папці завантажень у цій версії Android.</string>
+</resources>
