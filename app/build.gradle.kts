@@ -11,7 +11,12 @@ plugins {
 }
 
 val preview = providers.gradleProperty("offlinePreview").orNull == "true"
-val checkout = !preview && providers.gradleProperty("premiumCheckout").orNull == "true"
+val playRelease = providers.gradleProperty("proPlayRelease").orNull == "true"
+val playValidation = providers.gradleProperty("proPlayValidation").orNull == "true"
+val playCandidate = playRelease || playValidation
+require(!playRelease || !playValidation) { "Select either a signed Play release or an unsigned validation build." }
+require(!playCandidate || !preview) { "Play builds cannot use offlinePreview." }
+val checkout = !preview && (playCandidate || providers.gradleProperty("premiumCheckout").orNull == "true")
 val developerTest = !preview && providers.gradleProperty("proDeveloperTest").orNull == "true"
 val license = providers.gradleProperty("proPlayLicenseKey").orElse(providers.environmentVariable("PRO_PLAY_LICENSE_KEY")).orElse("").get().filterNot(Char::isWhitespace)
 require(!developerTest || !checkout) { "Private Pro test and Play checkout builds are mutually exclusive." }
@@ -20,11 +25,15 @@ require(!checkout || runCatching {
         X509EncodedKeySpec(Base64.getDecoder().decode(license))) as RSAPublicKey
     key.modulus.bitLength() >= 2048
 }.getOrDefault(false)) { "Set proPlayLicenseKey to the app-specific public RSA key from Play Console." }
-val productionAds = !preview && !developerTest && providers.gradleProperty("productionAds").orNull == "true"
+val productionAds = !preview && !developerTest && (playCandidate || providers.gradleProperty("productionAds").orNull == "true")
 
 val cloudKeystorePath = System.getenv("CLOUD_KEYSTORE_PATH")
 val cloudKeystorePassword = System.getenv("CLOUD_KEYSTORE_PASSWORD")
 val cloudKeyAlias = System.getenv("CLOUD_KEY_ALIAS")
+val hasSigningKey = !cloudKeystorePath.isNullOrBlank() &&
+    !cloudKeystorePassword.isNullOrBlank() && !cloudKeyAlias.isNullOrBlank()
+require(!playRelease || hasSigningKey) { "Missing permanent Tarkastus Pro release signing configuration." }
+require(!playValidation || !hasSigningKey) { "Validation builds must not use a distribution key." }
 
 android {
     namespace = "fi.vladi.valvontapoytakirja"
@@ -35,8 +44,8 @@ android {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 36
-        versionCode = 4
-        versionName = if (preview) "0.1.0-preview" else "0.1.3-sync-test"
+        versionCode = if (playCandidate) 18 else 4
+        versionName = if (playCandidate) "0.1.17" else if (preview) "0.1.0-preview" else "0.1.3-sync-test"
         buildConfigField("boolean", "OFFLINE_PREVIEW", preview.toString())
         buildConfigField("boolean", "PREMIUM_CHECKOUT_ENABLED", checkout.toString())
         buildConfigField("String", "PLAY_LICENSE_KEY", if (checkout) "\"$license\"" else "\"\"")
@@ -46,17 +55,21 @@ android {
         buildConfigField("String", "PDF_INTERSTITIAL_ID", if (productionAds) "\"ca-app-pub-5274592019802045/5968879955\"" else "\"ca-app-pub-3940256099942544/1033173712\"")
     }
 
-    if (!cloudKeystorePath.isNullOrBlank() &&
-        !cloudKeystorePassword.isNullOrBlank() &&
-        !cloudKeyAlias.isNullOrBlank()
-    ) {
+    if (hasSigningKey) {
         signingConfigs.create("cloud") {
-            storeFile = file(cloudKeystorePath)
+            storeFile = file(requireNotNull(cloudKeystorePath))
             storePassword = cloudKeystorePassword
             keyAlias = cloudKeyAlias
             keyPassword = cloudKeystorePassword
         }
         buildTypes.getByName("debug").signingConfig = signingConfigs.getByName("cloud")
+    }
+
+    buildTypes.getByName("release") {
+        isMinifyEnabled = true
+        isShrinkResources = true
+        proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        if (playRelease) signingConfig = signingConfigs.getByName("cloud")
     }
 
     testOptions {
@@ -80,6 +93,13 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
+    }
+}
+
+androidComponents {
+    // Nobody can produce a generic release variant with preview ads or checkout disabled.
+    beforeVariants(selector().withBuildType("release")) { builder ->
+        builder.enable = playCandidate
     }
 }
 
