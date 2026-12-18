@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="trial_start">Спробувати 7 днів без реклами</string>
-    <string name="trial_description">Без облікового запису, оплати й автоматичного продовження. Для синхронізації з Google Drive потрібні платна підписка й обліковий запис.</string>
+    <string name="trial_description">Спробуйте всі функції Premium протягом 7 днів, зокрема Google Drive за наявності інтернету. Без реклами, картки, оплати й автоматичного продовження.</string>
     <string name="trial_active_days">Пробний період без реклами активний (%1$d дн.)</string>
     <string name="trial_expired">7-денний пробний період без реклами завершився. Кошти не списувалися.</string>
     <string name="trial_end_explanation">Купіть Premium і зареєструйтеся або продовжте безплатно з рекламою.</string>

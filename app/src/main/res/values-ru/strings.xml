@@ -10,7 +10,7 @@
     <string name="report_tarkastus">Акт осмотра</string>
     <string name="free">Бесплатно</string>
     <string name="pro">Pro</string>
-    <string name="trial">Пробный период 14 дней</string>
+    <string name="trial">Пробный период 7 дней</string>
     <string name="sign_in">Войти через Google</string>
     <string name="sign_out">Выйти</string>
     <string name="auth_title">Войти или создать аккаунт</string>

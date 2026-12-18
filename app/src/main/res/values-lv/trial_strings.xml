@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="trial_start">Sākt 7 bezmaksas dienas</string>
-    <string name="trial_description">Izmanto lietotni bez reklāmām 7 dienas, bez konta un automātiskiem maksājumiem. Google Drive sinhronizācijai vajadzīgs maksas abonements un konts.</string>
+    <string name="trial_description">Izmēģini visas Premium funkcijas 7 dienas, arī Google Drive ar interneta savienojumu. Bez reklāmām, kartes, maksājumiem vai automātiskas pagarināšanas.</string>
     <string name="trial_active_days">Periods bez reklāmām: atlikušas %1$d dienas</string>
     <string name="trial_expired">Septiņu dienu izmēģinājums ir beidzies</string>
     <string name="trial_end_explanation">Maksa netika ieturēta.</string>

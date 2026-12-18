@@ -10,7 +10,7 @@
     <string name="report_tarkastus">Relatório de inspeção</string>
     <string name="free">Gratuito</string>
     <string name="pro">Pro</string>
-    <string name="trial">Período experimental gratuito de 14 dias</string>
+    <string name="trial">Período experimental gratuito de 7 dias</string>
     <string name="sign_in">Iniciar sessão com Google</string>
     <string name="sign_out">Terminar sessão</string>
     <string name="auth_title">Iniciar sessão ou criar conta</string>

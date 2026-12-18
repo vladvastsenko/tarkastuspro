@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="full_trial_description">7 dienas išbandykite darbą neprisijungus ir vietines „Premium“ funkcijas be reklamų, mokėjimo ar automatinio apmokestinimo. „Google Drive“ neįtraukta.</string>
-    <string name="full_trial_connect">Prijungti „Google“ diską per „Google“</string>
-    <string name="full_trial_connect_error">Nepavyko patvirtinti bandomosios paskyros. Patikrinkite ryšį arba prisijunkite prie esamos paskyros.</string>
+    <string name="full_trial_description">7 dienas išbandykite visas „Premium“ funkcijas, įskaitant „Google Drive“ su interneto ryšiu. Be reklamų, kortelės, mokėjimo ar automatinio pratęsimo.</string>
     <string name="full_trial_finished">Mokestis nenuskaičiuotas. Įsigykite „Premium“ arba naudokitės toliau nemokamai su reklamomis. Vietinės ataskaitos išsaugotos.</string>
     <string name="full_trial_active_days">„Premium“ bandomasis laikotarpis: liko %1$d d.</string>
 </resources>

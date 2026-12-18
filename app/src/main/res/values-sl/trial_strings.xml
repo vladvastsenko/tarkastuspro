@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="trial_start">Preizkusite 7 dni brez oglasov</string>
-    <string name="trial_description">Brez računa, plačila ali samodejnega podaljšanja. Za sinhronizacijo z Google Drive potrebujete plačljivo naročnino in račun.</string>
+    <string name="trial_description">Preizkusite vse funkcije Premium 7 dni, tudi Google Drive z internetno povezavo. Brez oglasov, kartice, plačila ali samodejnega podaljšanja.</string>
     <string name="trial_active_days">Preizkus brez oglasov je aktiven (%1$d d)</string>
     <string name="trial_expired">Sedemdnevni preizkus brez oglasov se je končal. Nič vam nismo zaračunali.</string>
     <string name="trial_end_explanation">Kupite Premium in se registrirajte ali nadaljujte brezplačno z oglasi.</string>

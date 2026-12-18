@@ -19,20 +19,31 @@ internal fun proValidatedInternet(context: Context): Boolean = runCatching {
         ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
 }.getOrDefault(false)
 
+internal fun proDriveEntitled(preview: Boolean, online: Boolean, verifiedPlayAccess: Boolean, installationTrial: Boolean): Boolean =
+    !preview && online && (verifiedPlayAccess || installationTrial)
+
 internal object PremiumAccess {
     private data class Binding(val app: Context, val active: () -> Boolean)
     @Volatile private var binding: Binding? = null
+    @Volatile private var installationTrial: PremiumTrial? = null
     private val developerMode = DeveloperTestMode()
+    @Synchronized fun attachTrial(trial: PremiumTrial) {
+        if (!isDeveloperTestAccount()) installationTrial = trial
+    }
+    @Synchronized fun detachTrial(trial: PremiumTrial) {
+        if (installationTrial === trial) installationTrial = null
+    }
     fun bind(app: Context, active: () -> Boolean) { binding = Binding(app.applicationContext, active) }
     fun setDeveloperFree(free: Boolean) {
         if (isDeveloperTestAccount()) developerMode.select("private-test", free)
     }
     fun developerPremium(): Boolean = isDeveloperTestAccount() && developerMode.premium("private-test")
-    fun requireCloud() {
-        val current = binding
-        check(!BuildConfig.OFFLINE_PREVIEW && current != null &&
-            proValidatedInternet(current.app) && current.active()) { "Online Premium required" }
+    fun canUseDrive(): Boolean {
+        val current = binding ?: return false
+        if (BuildConfig.OFFLINE_PREVIEW || !proValidatedInternet(current.app)) return false
+        return proDriveEntitled(false, true, current.active(), installationTrial?.activeNow() == true)
     }
+    fun requireCloud() { check(canUseDrive()) { "Online Premium required" } }
 }
 
 internal class DeveloperTestMode {

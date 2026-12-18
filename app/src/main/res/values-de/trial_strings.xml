@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="trial_start">7 kostenlose Tage starten</string>
-    <string name="trial_description">Nutze die App 7 Tage ohne Werbung, Konto oder automatische Abbuchung. Die Google-Drive-Synchronisierung erfordert ein kostenpflichtiges Abo und ein Konto.</string>
+    <string name="trial_description">Teste alle Premium-Funktionen 7 Tage lang, einschließlich Google Drive mit Internetverbindung. Keine Werbung, keine Karte, keine Zahlung und keine automatische Verlängerung.</string>
     <string name="trial_active_days">Werbefreie Testphase: noch %1$d Tage</string>
     <string name="trial_expired">Deine siebentägige Testphase ist abgelaufen</string>
     <string name="trial_end_explanation">Es wurde nichts abgebucht.</string>

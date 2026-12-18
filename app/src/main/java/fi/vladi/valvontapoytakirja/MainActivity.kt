@@ -215,9 +215,14 @@ private fun UnifiedLauncher(consent: AdConsentManager?) {
     val trial = rememberPremiumTrial()
     val (network, baseMayWork) = rememberWorkNetwork(premium)
     val guestTrialAvailable = !isDeveloperTestAccount() && !premium.active && !premium.offlinePaid
-    val installTrialActive = guestTrialAvailable && trial.status.active
+    val installTrialActive = !isDeveloperTestAccount() && trial.status.active
 
-    // A guest trial includes local Premium tools, not Google Drive.
+    DisposableEffect(trial) {
+        PremiumAccess.attachTrial(trial)
+        onDispose { PremiumAccess.detachTrial(trial) }
+    }
+
+    // Personal tools (including the catalog and local backup) share the same trial.
     val personalTools = ProPersonalTools(
         visible = proPersonalToolsAllowed(premium.active, !BuildConfig.OFFLINE_PREVIEW && premium.offlinePaid,
             installTrialActive, false),
@@ -230,9 +235,9 @@ private fun UnifiedLauncher(consent: AdConsentManager?) {
         },
     )
     val mayWork = baseMayWork || installTrialActive
-    LaunchedEffect(consent, network.validated, context) {
+    LaunchedEffect(consent, network.validated, context, installTrialActive) {
         val manager = consent ?: return@LaunchedEffect
-        if (!network.validated) return@LaunchedEffect
+        if (!network.validated || installTrialActive) return@LaunchedEffect
         // UMP can present its form only on an active task. Re-enter on foreground or reconnection.
         (context as ComponentActivity).lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             manager.requestForLaunch()
@@ -268,7 +273,7 @@ private fun UnifiedLauncher(consent: AdConsentManager?) {
     var showCloudBackup by rememberSaveable { mutableStateOf(false) }
     // Keep the chosen Drive view mounted across Android's document pickers.
     var driveOnlineAtEntry by rememberSaveable { mutableStateOf(false) }
-    val hasDrivePremium = !BuildConfig.OFFLINE_PREVIEW && network.validated && premium.driveAllowed
+    val hasDrivePremium = proDriveEntitled(BuildConfig.OFFLINE_PREVIEW, network.validated, premium.driveAllowed, installTrialActive)
     var showUserGuide by rememberSaveable { mutableStateOf(false) }
 
     androidx.activity.compose.BackHandler(enabled = (showLocalBackup || showPremium || showUserGuide || showCloudBackup || showSharedSettings || showManagement)) {
@@ -351,8 +356,9 @@ private fun UnifiedLauncher(consent: AdConsentManager?) {
                 showSharedSettings = true
             },
             onCloudBackup = {
-                if (hasDrivePremium || personalTools.check()) {
-                    driveOnlineAtEntry = hasDrivePremium
+                val onlineDriveNow = hasDrivePremium && PremiumAccess.canUseDrive()
+                if (onlineDriveNow || personalTools.check()) {
+                    driveOnlineAtEntry = onlineDriveNow
                     showCloudBackup = true
                 } else showPremium = true
             },
@@ -510,7 +516,7 @@ private fun ManagementScreen(
     }
 }
 
-// The local ZIP remains usable with offline Premium or the existing local-only trial.
+// The local ZIP also remains usable offline during the installation trial.
 @Composable
 private fun LocalOnlyDriveScreen(onBack: () -> Unit, onLocalBackup: (() -> Unit)?) {
     val language = AppLanguage.selected(LocalContext.current)

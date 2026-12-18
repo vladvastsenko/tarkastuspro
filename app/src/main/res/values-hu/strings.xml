@@ -10,7 +10,7 @@
     <string name="report_tarkastus">Ellenőrzési jegyzőkönyv</string>
     <string name="free">Ingyenes</string>
     <string name="pro">Pro</string>
-    <string name="trial">14 napos ingyenes próbaidőszak</string>
+    <string name="trial">7 napos ingyenes próbaidőszak</string>
     <string name="sign_in">Bejelentkezés Google-fiókkal</string>
     <string name="sign_out">Kijelentkezés</string>
     <string name="auth_title">Bejelentkezés vagy fiók létrehozása</string>

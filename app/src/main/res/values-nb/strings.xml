@@ -10,7 +10,7 @@
     <string name="report_tarkastus">Befaringsrapport</string>
     <string name="free">Gratis</string>
     <string name="pro">Pro</string>
-    <string name="trial">14 dagers gratis prøveperiode</string>
+    <string name="trial">7 dagers gratis prøveperiode</string>
     <string name="sign_in">Logg inn med Google</string>
     <string name="sign_out">Logg ut</string>
     <string name="auth_title">Logg inn eller opprett konto</string>

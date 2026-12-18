@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="full_trial_description">Probeer offline werken en lokale Premium-functies 7 dagen zonder advertenties, betaling of automatische kosten. Google Drive is niet inbegrepen.</string>
-    <string name="full_trial_connect">Google Drive verbinden met Google</string>
-    <string name="full_trial_connect_error">Het proefaccount kon niet worden geverifieerd. Controleer je verbinding of log in op je bestaande account.</string>
+    <string name="full_trial_description">Probeer alle Premium-functies 7 dagen, inclusief Google Drive met een internetverbinding. Geen advertenties, kaart, betaling of automatische verlenging.</string>
     <string name="full_trial_finished">Er is niets in rekening gebracht. Koop Premium of ga gratis verder met reclame. Je lokale rapporten blijven behouden.</string>
     <string name="full_trial_active_days">Premium-proefperiode: nog %1$d dagen</string>
 </resources>

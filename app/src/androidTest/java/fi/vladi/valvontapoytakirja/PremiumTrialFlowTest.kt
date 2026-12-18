@@ -36,15 +36,16 @@ class PremiumTrialFlowTest {
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.waitUntil(15_000) { compose.onAllNodesWithTag("suite-management").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithTag("suite-management").performClick()
-                compose.onNodeWithText("Personal backups · Premium").performScrollTo().performClick()
+                compose.onNodeWithText("Google Drive").performScrollTo().performClick()
                 compose.onNodeWithText("Save ZIP").assertDoesNotExist()
                 compose.onNodeWithText("Restore ZIP").assertDoesNotExist()
-                compose.onNodeWithText("Try offline work and local Premium tools for 7 days", substring = true).assertExists()
+                compose.onNodeWithText("Try all Premium features for 7 days", substring = true).assertExists()
                 compose.onNodeWithText("Start 7 free days").performScrollTo().performClick()
                 compose.onNodeWithText("Premium trial: 7 days left").assertExists()
                 assertTrue(prefs.contains("started"))
                 it.onActivity { activity -> activity.onBackPressedDispatcher.onBackPressed() }
-                compose.onNodeWithText("Personal backups").performScrollTo().performClick()
+                compose.onNodeWithText("Google Drive").performScrollTo().performClick()
+                compose.onNodeWithText(localBackupLabels("en")[0]).performScrollTo().performClick()
                 compose.onNodeWithText("Save ZIP").assertIsEnabled()
                 compose.onNodeWithText("Restore ZIP").assertIsEnabled()
             }

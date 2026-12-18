@@ -85,7 +85,7 @@
     <string name="report_tarkastus">Protokół kontroli</string>
     <string name="free">Bezpłatna</string>
     <string name="pro">Pro</string>
-    <string name="trial">14 dni bezpłatnego okresu próbnego</string>
+    <string name="trial">7 dni bezpłatnego okresu próbnego</string>
     <string name="sign_in">Zaloguj przez Google</string>
     <string name="sign_out">Wyloguj</string>
     <string name="auth_title">Zaloguj się lub utwórz konto</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="trial_start">Alusta 7 tasuta päeva</string>
-    <string name="trial_description">Kasuta rakendust 7 päeva reklaamideta, ilma konto ja automaatsete makseteta. Google Drive’i sünkroonimiseks on vaja tasulist tellimust ja kontot.</string>
+    <string name="trial_description">Proovi 7 päeva kõiki Premiumi funktsioone, sealhulgas Google Drive’i internetiühendusega. Reklaame, pangakaarti, makseid ega automaatset uuendamist pole.</string>
     <string name="trial_active_days">Reklaamivaba prooviperiood: jäänud %1$d päeva</string>
     <string name="trial_expired">Sinu seitsmepäevane prooviperiood lõppes</string>
     <string name="trial_end_explanation">Raha ei võetud.</string>

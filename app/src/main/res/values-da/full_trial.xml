@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="full_trial_description">Prøv offlinearbejde og lokale Premium-funktioner i 7 dage uden annoncer, betaling eller automatisk opkrævning. Google Drive er ikke inkluderet.</string>
-    <string name="full_trial_connect">Forbind Google Drive med Google</string>
-    <string name="full_trial_connect_error">Prøvekontoen kunne ikke bekræftes. Kontrollér forbindelsen, eller log ind på din eksisterende konto.</string>
+    <string name="full_trial_description">Prøv alle Premium-funktioner i 7 dage, inklusive Google Drive med internetforbindelse. Ingen annoncer, intet kort, ingen betaling og ingen automatisk fornyelse.</string>
     <string name="full_trial_finished">Der er ikke trukket penge. Køb Premium, eller fortsæt gratis med reklamer. Dine lokale rapporter er bevaret.</string>
     <string name="full_trial_active_days">Premium-prøveperiode: %1$d dage tilbage</string>
 </resources>

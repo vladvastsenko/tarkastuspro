@@ -10,7 +10,7 @@
     <string name="report_tarkastus">Ülevaatusakt</string>
     <string name="free">Tasuta</string>
     <string name="pro">Pro</string>
-    <string name="trial">14-päevane tasuta prooviperiood</string>
+    <string name="trial">7-päevane tasuta prooviperiood</string>
     <string name="sign_in">Logi sisse Google\'iga</string>
     <string name="sign_out">Logi välja</string>
     <string name="auth_title">Logi sisse või loo konto</string>

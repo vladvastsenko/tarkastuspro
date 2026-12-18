@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="trial_start">Démarrer 7 jours gratuits</string>
-    <string name="trial_description">Utilisez l’application sans publicité pendant 7 jours, sans compte ni prélèvement automatique. La synchronisation Google Drive nécessite un abonnement payant et un compte.</string>
+    <string name="trial_description">Essayez toutes les fonctions Premium pendant 7 jours, y compris Google Drive avec une connexion Internet. Sans publicité, carte bancaire, paiement ni renouvellement automatique.</string>
     <string name="trial_active_days">Essai sans publicité : %1$d jours restants</string>
     <string name="trial_expired">Votre essai de sept jours est terminé</string>
     <string name="trial_end_explanation">Aucun montant n’a été prélevé.</string>

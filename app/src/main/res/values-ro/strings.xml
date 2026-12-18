@@ -10,7 +10,7 @@
     <string name="report_tarkastus">Raport de inspecție</string>
     <string name="free">Gratuit</string>
     <string name="pro">Pro</string>
-    <string name="trial">Perioadă de probă gratuită de 14 zile</string>
+    <string name="trial">Perioadă de probă gratuită de 7 zile</string>
     <string name="sign_in">Autentificare cu Google</string>
     <string name="sign_out">Deconectare</string>
     <string name="auth_title">Autentificați-vă sau creați un cont</string>

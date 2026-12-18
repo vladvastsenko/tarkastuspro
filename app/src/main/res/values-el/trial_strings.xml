@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="trial_start">Δοκιμή 7 ημερών χωρίς διαφημίσεις</string>
-    <string name="trial_description">Χωρίς λογαριασμό, πληρωμή ή αυτόματη ανανέωση. Ο συγχρονισμός με το Google Drive απαιτεί πληρωμένη συνδρομή και λογαριασμό.</string>
+    <string name="trial_description">Δοκιμάστε όλες τις λειτουργίες Premium για 7 ημέρες, συμπεριλαμβανομένου του Google Drive με σύνδεση στο διαδίκτυο. Χωρίς διαφημίσεις, κάρτα, πληρωμή ή αυτόματη ανανέωση.</string>
     <string name="trial_active_days">Η δοκιμή χωρίς διαφημίσεις είναι ενεργή (%1$d ημ.)</string>
     <string name="trial_expired">Η δοκιμή 7 ημερών χωρίς διαφημίσεις έληξε. Δεν χρεωθήκατε.</string>
     <string name="trial_end_explanation">Αγοράστε Premium και εγγραφείτε ή συνεχίστε δωρεάν με διαφημίσεις.</string>

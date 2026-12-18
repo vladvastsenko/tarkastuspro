@@ -85,7 +85,7 @@
     <string name="report_tarkastus">Rapport de contrôle</string>
     <string name="free">Gratuit</string>
     <string name="pro">Pro</string>
-    <string name="trial">Essai gratuit de 14 jours</string>
+    <string name="trial">Essai gratuit de 7 jours</string>
     <string name="sign_in">Se connecter avec Google</string>
     <string name="sign_out">Se déconnecter</string>
     <string name="auth_title">Se connecter ou créer un compte</string>

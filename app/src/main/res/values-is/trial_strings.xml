@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="trial_start">Prófaðu 7 daga án auglýsinga</string>
-    <string name="trial_description">Enginn reikningur, greiðsla eða sjálfvirk endurnýjun. Samstilling við Google Drive krefst greiddrar áskriftar og reiknings.</string>
+    <string name="trial_description">Prófaðu alla Premium-eiginleika í 7 daga, þar á meðal Google Drive með nettengingu. Engar auglýsingar, ekkert kort, engin greiðsla né sjálfvirk endurnýjun.</string>
     <string name="trial_active_days">Prufutímabilið án auglýsinga er virkt (%1$d d.)</string>
     <string name="trial_expired">Sjö daga prufutímabilinu án auglýsinga er lokið. Ekkert var gjaldfært.</string>
     <string name="trial_end_explanation">Kauptu Premium og skráðu þig, eða haltu áfram ókeypis með auglýsingum.</string>

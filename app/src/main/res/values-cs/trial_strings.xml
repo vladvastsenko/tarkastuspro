@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="trial_start">Vyzkoušet 7 dní bez reklam</string>
-    <string name="trial_description">Bez účtu, platby a automatického prodloužení. Synchronizace s Diskem Google vyžaduje placené předplatné a účet.</string>
+    <string name="trial_description">Vyzkoušejte všechny funkce Premium na 7 dní, včetně Disku Google s internetovým připojením. Bez reklam, platební karty, platby a automatického prodloužení.</string>
     <string name="trial_active_days">Zkušební období bez reklam je aktivní (%1$d d)</string>
     <string name="trial_expired">Sedmidenní zkušební období bez reklam skončilo. Nic jsme vám neúčtovali.</string>
     <string name="trial_end_explanation">Kupte si Premium a zaregistrujte se, nebo pokračujte zdarma s reklamami.</string>

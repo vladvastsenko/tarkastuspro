@@ -10,7 +10,7 @@
     <string name="report_tarkastus">Kontrolní protokol</string>
     <string name="free">Zdarma</string>
     <string name="pro">Pro</string>
-    <string name="trial">Bezplatná zkušební doba 14 dnů</string>
+    <string name="trial">Bezplatná zkušební doba 7 dnů</string>
     <string name="sign_in">Přihlásit se pomocí Google</string>
     <string name="sign_out">Odhlásit se</string>
     <string name="auth_title">Přihlášení nebo vytvoření účtu</string>

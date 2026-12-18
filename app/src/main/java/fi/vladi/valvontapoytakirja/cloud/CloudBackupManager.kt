@@ -130,6 +130,7 @@ object CloudBackupManager {
                 val expected = tempZip.inputStream().use { digestStream(it) }
                 val actual = context.contentResolver.openInputStream(target.uri)?.use { digestStream(it) }
                 check(actual != null && expected.contentEquals(actual)) { "ZIP checksum mismatch" }
+                fi.vladi.valvontapoytakirja.PremiumAccess.requireCloud()
             } catch (error: Throwable) {
                 target.delete()
                 throw error
@@ -195,11 +196,13 @@ object CloudBackupManager {
 
     internal fun restoreCloudFromUri(context: Context, archiveUri: Uri, expected:ProBackupKind?=null): String {
         fi.vladi.valvontapoytakirja.PremiumAccess.requireCloud()
-        return restoreFromUri(context, archiveUri, expected)
+        return restoreFromUri(context, archiveUri, expected, fi.vladi.valvontapoytakirja.PremiumAccess::requireCloud)
     }
 
     @Synchronized
-    internal fun restoreFromUri(context: Context, archiveUri: Uri, expected:ProBackupKind?=null): String {
+    internal fun restoreFromUri(
+        context: Context, archiveUri: Uri, expected: ProBackupKind? = null, checkCommitAccess: () -> Unit = {},
+    ): String {
         val original = File(context.applicationInfo.dataDir, "files")
         recoverInterruptedRestore(original)
         // Stage beside filesDir so the final rename stays on the same filesystem.
@@ -234,6 +237,7 @@ object CloudBackupManager {
                     error("Aiemman palautuksen turvakopio on olemassa. Tarkista tiedot ennen uutta palautusta.")
                 }
             }
+            checkCommitAccess()
             check(current.renameTo(previous)) { "Nykyisiä tietoja ei voitu suojata palautuksen ajaksi." }
             if (!staging.renameTo(current)) {
                 check(previous.renameTo(current)) { "Palautus epäonnistui. Alkuperäiset tiedot ovat turvakansiossa." }

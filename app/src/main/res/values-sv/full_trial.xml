@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="full_trial_description">Prova offlinearbete och lokala Premium-funktioner i 7 dagar utan annonser, betalning eller automatisk debitering. Google Drive ingår inte.</string>
-    <string name="full_trial_connect">Anslut Google Drive med Google</string>
-    <string name="full_trial_connect_error">Provkontot kunde inte verifieras. Kontrollera anslutningen eller logga in på ditt befintliga konto.</string>
+    <string name="full_trial_description">Prova alla Premium-funktioner i 7 dagar, inklusive Google Drive med internetanslutning. Inga annonser, inget kort, ingen betalning och ingen automatisk förnyelse.</string>
     <string name="full_trial_finished">Inget har debiterats. Köp Premium eller fortsätt gratis med reklam. Dina lokala rapporter finns kvar.</string>
     <string name="full_trial_active_days">Premiumprovperiod: %1$d dagar kvar</string>
 </resources>

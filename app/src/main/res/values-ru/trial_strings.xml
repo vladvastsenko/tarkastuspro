@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="trial_start">Начать 7 бесплатных дней</string>
-    <string name="trial_description">Пользуйтесь приложением 7 дней без рекламы, аккаунта и автосписания. Для синхронизации с Google Drive нужны платная подписка и аккаунт.</string>
+    <string name="trial_description">Пользуйтесь всеми функциями Premium 7 дней, включая Google Drive при подключении к интернету. Без рекламы, карты, оплаты и автопродления.</string>
     <string name="trial_active_days">Пробный период без рекламы (дней осталось: %1$d)</string>
     <string name="trial_expired">Семь пробных дней закончились</string>
     <string name="trial_end_explanation">Деньги не списаны.</string>

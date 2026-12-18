@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="trial_start">Starta 7 kostnadsfria dagar</string>
-    <string name="trial_description">Använd appen utan annonser i 7 dagar, utan konto eller automatiska debiteringar. Synkronisering med Google Drive kräver en betald prenumeration och ett konto.</string>
+    <string name="trial_description">Prova alla Premium-funktioner i 7 dagar, inklusive Google Drive med internetanslutning. Inga annonser, inget kort, ingen betalning och ingen automatisk förnyelse.</string>
     <string name="trial_active_days">Annonsfri provperiod: %1$d dagar kvar</string>
     <string name="trial_expired">Din provperiod på sju dagar har tagit slut</string>
     <string name="trial_end_explanation">Inget debiterades.</string>
