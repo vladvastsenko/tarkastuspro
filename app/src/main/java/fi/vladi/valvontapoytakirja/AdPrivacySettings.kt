@@ -40,6 +40,7 @@ internal val adPrivacyUnavailable = mapOf(
     "sl" to "Googlove možnosti zasebnosti trenutno niso na voljo. Po potrebi poskusite pozneje.",
     "uk" to "Параметри конфіденційності Google наразі недоступні. За потреби спробуйте пізніше.",
     "is" to "Persónuverndarvalkostir Google eru ekki tiltækir eins og er. Reyndu aftur síðar ef þörf krefur.",
+    "nl" to "De privacyopties van Google zijn momenteel niet beschikbaar. Probeer het zo nodig later opnieuw.",
     "pl" to "Opcje prywatności Google są obecnie niedostępne. W razie potrzeby spróbuj ponownie później."
 )
 
@@ -56,7 +57,7 @@ internal fun AdPrivacySettingsButton(consent: AdConsentManager?) {
     ) {
         Text(stringResource(R.string.ad_privacy_options))
     }
-    if(BuildConfig.DEBUG){
+    if (BuildConfig.DEBUG) {
         // Diagnostic only: this text never changes or grants consent.
         androidx.compose.foundation.text.selection.SelectionContainer{
             Text(consent.statusText(),style=androidx.compose.material3.MaterialTheme.typography.bodySmall)
@@ -66,7 +67,7 @@ internal fun AdPrivacySettingsButton(consent: AdConsentManager?) {
         AlertDialog(
             onDismissRequest = { unavailable = false },
             title = { Text(stringResource(R.string.ad_privacy_options)) },
-            text = { Text(adPrivacyUnavailable.getValue(language)) },
+            text = { Text(adPrivacyUnavailable[language] ?: adPrivacyUnavailable.getValue("en")) },
             confirmButton = {
                 TextButton(onClick = { unavailable = false }) { Text(stringResource(R.string.back)) }
             }

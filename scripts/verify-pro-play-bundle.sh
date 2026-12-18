@@ -24,8 +24,8 @@ assert mode in {"unsigned", "signed"}
 a = "{http://schemas.android.com/apk/res/android}"
 root = ET.parse(manifest).getroot()
 assert root.get("package") == "fi.vladi.tarkastuspro"
-assert root.get(a + "versionCode") == "18"
-assert root.get(a + "versionName") == "0.1.17"
+assert root.get(a + "versionCode") == "19"
+assert root.get(a + "versionName") == "0.1.18"
 sdk = root.find("uses-sdk")
 assert sdk.get(a + "targetSdkVersion") == "36"
 assert sdk.get(a + "minSdkVersion") == "26"
@@ -33,12 +33,26 @@ app = root.find("application")
 assert app.get(a + "debuggable") in (None, "false")
 assert app.get(a + "allowBackup") == "false"
 assert app.get(a + "usesCleartextTraffic") == "false"
+assert any(p.get(a + "authorities") == "fi.vladi.tarkastuspro.fileprovider" for p in app.findall("provider"))
+assert any(el.get(a + "name") == "com.google.android.gms.permission.AD_ID" for el in root.findall("uses-permission"))
 meta = {node.get(a + "name"): node.get(a + "value") for node in app.findall("meta-data")}
 assert meta["com.google.android.gms.ads.APPLICATION_ID"] == "ca-app-pub-5274592019802045~8794033040"
 assert meta["com.google.android.play.billingclient.version"] == "8.1.0"
 assert any(el.get(a + "name") == "com.android.vending.BILLING" for el in root.findall("uses-permission"))
 
 with zipfile.ZipFile(bundle) as archive:
+    forbidden = {
+        b"ca-app-pub-3940256099942544": "test AdMob publisher",
+        b"fi.vladi.tarkastuspro.trialqa": "isolated trial QA package",
+        b"TarkastusProUMP": "developer UMP diagnostics",
+        b"UMP: ": "developer UMP diagnostic pane",
+    }
+    for name in archive.namelist():
+        if "/dex/" not in name or not name.endswith(".dex"):
+            continue
+        dex = archive.read(name)
+        for marker, description in forbidden.items():
+            assert marker not in dex, f"Forbidden {description} in {name}"
     signature = any(n.startswith("META-INF/") and n.endswith((".RSA", ".DSA", ".EC")) for n in archive.namelist())
     assert signature == (mode == "signed"), "Unexpected bundle signing state"
     libs = [n for n in archive.namelist() if len(n.split("/")) >= 4
@@ -64,6 +78,7 @@ PY
 test -s app/build/outputs/mapping/release/mapping.txt
 config=app/build/generated/source/buildConfig/release/fi/vladi/valvontapoytakirja/BuildConfig.java
 test -s "$config"
+grep -Fq 'DEBUG = false;' "$config"
 grep -Fq 'PRO_DEVELOPER_TEST = false;' "$config"
 grep -Fq 'OFFLINE_PREVIEW = false;' "$config"
 grep -Fq 'PREMIUM_CHECKOUT_ENABLED = true;' "$config"

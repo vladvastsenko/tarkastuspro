@@ -64,25 +64,30 @@ internal class AdConsentManager(
     var diagnostic by mutableStateOf("Not requested")
         private set
 
-    private fun recordDiagnostic(message:String){
-        diagnostic=message
-        android.util.Log.i("TarkastusProUMP",statusText())
+    private fun recordDiagnostic(message: String) {
+        if (BuildConfig.DEBUG) {
+            diagnostic = message
+            android.util.Log.i("TarkastusProUMP", statusText())
+        }
     }
 
     var debugEea by mutableStateOf(false)
         private set
     var testDeviceHash by mutableStateOf(
-        activity.getSharedPreferences("ump_debug", Activity.MODE_PRIVATE).getString("test_device_hash", "") ?: ""
+        if (BuildConfig.DEBUG) activity.getSharedPreferences("ump_debug", Activity.MODE_PRIVATE)
+            .getString("test_device_hash", "").orEmpty() else ""
     )
         private set
 
     fun saveTestDeviceHash(value: String) {
+        if (!BuildConfig.DEBUG) return
         testDeviceHash = value.trim()
         activity.getSharedPreferences("ump_debug", Activity.MODE_PRIVATE)
             .edit().putString("test_device_hash", testDeviceHash).apply()
     }
 
     fun testEea() {
+        if (!BuildConfig.DEBUG) return
         if (testDeviceHash.isBlank()) {
             diagnostic = "Enter the UMP test device hashed ID from Logcat first."
             return
@@ -94,6 +99,7 @@ internal class AdConsentManager(
     }
 
     fun resetTestConsent() {
+        if (!BuildConfig.DEBUG) return
         ump.reset()
         canRequestAds = false
         request()
@@ -112,11 +118,11 @@ internal class AdConsentManager(
     private fun request(completed: (Boolean) -> Unit = {}) {
         if (requestInProgress || !canPresentForm()) return
         requestInProgress = true
-        diagnostic = "Requesting consent information…"
+        if (BuildConfig.DEBUG) diagnostic = "Requesting consent information…"
         // A previously valid UMP decision can be reused while the refresh completes.
         update()
         val builder = ConsentRequestParameters.Builder()
-        if (debugEea && testDeviceHash.isNotBlank()) {
+        if (BuildConfig.DEBUG && debugEea && testDeviceHash.isNotBlank()) {
             val debugSettings = ConsentDebugSettings.Builder(activity)
                 .addTestDeviceHashedId(testDeviceHash)
                 .setDebugGeography(ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_EEA)
@@ -131,7 +137,7 @@ internal class AdConsentManager(
                 requestInProgress = false
                 completed(false)
             } else {
-                diagnostic = "Consent information updated; checking form…"
+                if (BuildConfig.DEBUG) diagnostic = "Consent information updated; checking form…"
                 ump.showRequiredForm { error ->
                     update()
                     recordDiagnostic(if (error == null) "Consent form check completed" else "Consent form error $error")
