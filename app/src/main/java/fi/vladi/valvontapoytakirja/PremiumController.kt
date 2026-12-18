@@ -40,6 +40,13 @@ internal class PremiumController(private val app: Context) {
     private var billing: PremiumBilling? = null
     private var generation = 0
     @Volatile private var driveConfirmedUntil = 0L
+    val paidSettingsBadge: Boolean get() = proPaidSettingsBadge(
+        checkoutEnabled = BuildConfig.PREMIUM_CHECKOUT_ENABLED,
+        debug = BuildConfig.DEBUG,
+        preview = BuildConfig.OFFLINE_PREVIEW,
+        developerOverride = isDeveloperTestAccount(),
+        verifiedReceiptActive = offlinePaid,
+    )
     val driveAllowed: Boolean get() = active && canUseDrive()
     private fun canUseDrive(): Boolean = canWorkOfflineNow() &&
         (isDeveloperTestAccount() || SystemClock.elapsedRealtime() < driveConfirmedUntil)

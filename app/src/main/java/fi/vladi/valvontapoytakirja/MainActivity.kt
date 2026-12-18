@@ -362,6 +362,8 @@ private fun UnifiedLauncher(consent: AdConsentManager?) {
                     showCloudBackup = true
                 } else showPremium = true
             },
+            paidSettingsBadge = premium.paidSettingsBadge,
+            trialDaysRemaining = trial.status.daysRemaining.takeIf { installTrialActive },
             onPremium = { showPremium = true },
             onUserGuide = { showUserGuide = true },
             onBack = { showManagement = false },
@@ -456,6 +458,8 @@ private fun CloudAdMobBanner() {
 private fun ManagementScreen(
     onSettings: () -> Unit,
     onCloudBackup: () -> Unit,
+    paidSettingsBadge: Boolean,
+    trialDaysRemaining: Int?,
     onPremium: () -> Unit,
     onUserGuide: () -> Unit,
     onBack: () -> Unit,
@@ -504,7 +508,7 @@ private fun ManagementScreen(
                 }
             }
         }
-        SuiteProMenuCard("Premium", SuiteProSymbol.Premium, onPremium)
+        ProPremiumSettingsCard(paidSettingsBadge, trialDaysRemaining, AppLanguage.selected(context), onPremium)
         if (!BuildConfig.OFFLINE_PREVIEW) BiometricSettingsControl()
         SuiteProMenuCard(stringResource(R.string.shared_settings), SuiteProSymbol.Person, onSettings)
         SuiteProMenuCard(stringResource(R.string.user_guide_title), SuiteProSymbol.Guide, onUserGuide)

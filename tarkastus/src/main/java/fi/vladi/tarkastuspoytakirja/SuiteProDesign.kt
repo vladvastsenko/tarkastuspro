@@ -185,7 +185,7 @@ enum class SuiteProSymbol { Inspection, Firestop, Moisture, FreeReport, Collecti
 @Composable
 fun SuiteProMenuCard(
     title: String, symbol: SuiteProSymbol, onClick: () -> Unit,
-    modifier: Modifier = Modifier, enabled: Boolean = true,
+    modifier: Modifier = Modifier, enabled: Boolean = true, iconTint: androidx.compose.ui.graphics.Color? = null,
 ) {
     Card(
         onClick = onClick, enabled = enabled,
@@ -200,7 +200,7 @@ fun SuiteProMenuCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SuiteProIcon(symbol)
+            SuiteProIcon(symbol, iconTint)
             Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Start)
         }
     }
@@ -250,8 +250,8 @@ fun SuiteProBrandBar(settingsLabel: String? = null, onSettings: (() -> Unit)? = 
 }
 
 @Composable
-private fun SuiteProIcon(symbol: SuiteProSymbol) {
-    val ink = MaterialTheme.colorScheme.primary
+private fun SuiteProIcon(symbol: SuiteProSymbol, tint: androidx.compose.ui.graphics.Color? = null) {
+    val ink = tint ?: MaterialTheme.colorScheme.primary
     Canvas(Modifier.size(24.dp)) {
         fun x(n: Float): Float = size.width * n / 24f
         fun p(a: Float, b: Float) = Offset(x(a), x(b))
