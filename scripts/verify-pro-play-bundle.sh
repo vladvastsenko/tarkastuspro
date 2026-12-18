@@ -14,6 +14,7 @@ grep -q PAGE_ALIGNMENT_16K "$tmp/config.txt"
 java -jar "$tool" dump manifest --bundle="$bundle" --module=base > "$tmp/manifest.xml"
 python3 - "$tmp/manifest.xml" "$bundle" "$tmp" "$mode" <<'PY'
 import os
+import re
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -24,8 +25,8 @@ assert mode in {"unsigned", "signed"}
 a = "{http://schemas.android.com/apk/res/android}"
 root = ET.parse(manifest).getroot()
 assert root.get("package") == "fi.vladi.tarkastuspro"
-assert root.get(a + "versionCode") == "19"
-assert root.get(a + "versionName") == "0.1.18"
+assert root.get(a + "versionCode") == "20"
+assert root.get(a + "versionName") == "0.1.19"
 sdk = root.find("uses-sdk")
 assert sdk.get(a + "targetSdkVersion") == "36"
 assert sdk.get(a + "minSdkVersion") == "26"
@@ -51,6 +52,7 @@ with zipfile.ZipFile(bundle) as archive:
         if "/dex/" not in name or not name.endswith(".dex"):
             continue
         dex = archive.read(name)
+        assert re.search(rb"PRO-[0-9A-F]{24}", dex) is None, f"Plaintext reviewer credential in {name}"
         for marker, description in forbidden.items():
             assert marker not in dex, f"Forbidden {description} in {name}"
     signature = any(n.startswith("META-INF/") and n.endswith((".RSA", ".DSA", ".EC")) for n in archive.namelist())
@@ -82,6 +84,8 @@ grep -Fq 'DEBUG = false;' "$config"
 grep -Fq 'PRO_DEVELOPER_TEST = false;' "$config"
 grep -Fq 'OFFLINE_PREVIEW = false;' "$config"
 grep -Fq 'PREMIUM_CHECKOUT_ENABLED = true;' "$config"
+grep -Fq 'PRO_REVIEW_ENABLED = true;' "$config"
+grep -Eq 'PRO_REVIEW_CODE_SHA256 = "[0-9a-f]{64}";' "$config"
 grep -Fq '"ca-app-pub-5274592019802045/8126597447"' "$config"
 grep -Fq '"ca-app-pub-5274592019802045/5968879955"' "$config"
 if grep -Fq 'ca-app-pub-3940256099942544' "$config"; then

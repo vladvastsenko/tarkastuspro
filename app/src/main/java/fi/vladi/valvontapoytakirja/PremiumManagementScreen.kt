@@ -52,6 +52,7 @@ internal fun PremiumManagementScreen(controller: PremiumController, onBack: () -
     val context = LocalContext.current
     val lang = AppLanguage.selected(context)
     val l = labels(lang)
+    val review = remember(context) { ProReviewAccessStore(context) }
     var startFailed by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Premium", Modifier.testTag("pro-premium-title"), style = MaterialTheme.typography.headlineMedium)
@@ -98,6 +99,7 @@ internal fun PremiumManagementScreen(controller: PremiumController, onBack: () -
         if (controller.busy) Text(l[3])
         if (controller.error) Text(l[2], color = MaterialTheme.colorScheme.error)
         if (!BuildConfig.PREMIUM_CHECKOUT_ENABLED || !controller.ready) Text(l[2])
+        if (review.available) ProReviewAccessSection(review)
         OutlinedButton(onClick = onBack) { Text(stringResource(R.string.back)) }
     }
 }

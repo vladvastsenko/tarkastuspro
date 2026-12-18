@@ -14,6 +14,10 @@ val preview = providers.gradleProperty("offlinePreview").orNull == "true"
 val playRelease = providers.gradleProperty("proPlayRelease").orNull == "true"
 val playValidation = providers.gradleProperty("proPlayValidation").orNull == "true"
 val playCandidate = playRelease || playValidation
+// This one-way verifier is intentionally public in the shipped app; the review code is not.
+// A separately generated high-entropy Pro code is supplied privately to Google Play reviewers.
+val proReviewDigest = "2f9433fb8cd9cc7f55f2e6189b473332cc411c00d3c1a71f31e10cfe85808c38"
+require(!playCandidate || Regex("[a-f0-9]{64}").matches(proReviewDigest)) { "Invalid Pro review verifier." }
 require(!playRelease || !playValidation) { "Select either a signed Play release or an unsigned validation build." }
 require(!playCandidate || !preview) { "Play builds cannot use offlinePreview." }
 val checkout = !preview && (playCandidate || providers.gradleProperty("premiumCheckout").orNull == "true")
@@ -44,12 +48,14 @@ android {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 36
-        versionCode = if (playCandidate) 19 else 4
-        versionName = if (playCandidate) "0.1.18" else if (preview) "0.1.0-preview" else "0.1.3-sync-test"
+        versionCode = if (playCandidate) 20 else 4
+        versionName = if (playCandidate) "0.1.19" else if (preview) "0.1.0-preview" else "0.1.3-sync-test"
         buildConfigField("boolean", "OFFLINE_PREVIEW", preview.toString())
         buildConfigField("boolean", "PREMIUM_CHECKOUT_ENABLED", checkout.toString())
         buildConfigField("String", "PLAY_LICENSE_KEY", if (checkout) "\"$license\"" else "\"\"")
         buildConfigField("boolean", "PRO_DEVELOPER_TEST", "false")
+        buildConfigField("boolean", "PRO_REVIEW_ENABLED", "false")
+        buildConfigField("String", "PRO_REVIEW_CODE_SHA256", "\"\"")
         manifestPlaceholders["cloudAdMobAppId"] = if (!preview) "ca-app-pub-5274592019802045~8794033040" else "ca-app-pub-3940256099942544~3347511713"
         buildConfigField("String", "CLOUD_BANNER_ID", if (productionAds) "\"ca-app-pub-5274592019802045/8126597447\"" else "\"ca-app-pub-3940256099942544/6300978111\"")
         buildConfigField("String", "PDF_INTERSTITIAL_ID", if (productionAds) "\"ca-app-pub-5274592019802045/5968879955\"" else "\"ca-app-pub-3940256099942544/1033173712\"")
@@ -69,6 +75,10 @@ android {
         isMinifyEnabled = true
         isShrinkResources = true
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        if (playCandidate) {
+            buildConfigField("boolean", "PRO_REVIEW_ENABLED", "true")
+            buildConfigField("String", "PRO_REVIEW_CODE_SHA256", "\"$proReviewDigest\"")
+        }
         if (playRelease) signingConfig = signingConfigs.getByName("cloud")
     }
 
