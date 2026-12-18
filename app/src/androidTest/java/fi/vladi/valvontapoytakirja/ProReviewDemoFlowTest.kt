@@ -1,6 +1,10 @@
 package fi.vladi.valvontapoytakirja
 
 import android.content.Context
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -28,7 +32,11 @@ class ProReviewDemoFlowTest {
         assertFalse(productionReviewConfig().available)
         assertTrue(review.deactivate())
         try {
-            compose.setContent { MaterialTheme { ProReviewAccessSection(review) } }
+            compose.setContent {
+                MaterialTheme {
+                    Column(Modifier.verticalScroll(rememberScrollState())) { ProReviewAccessSection(review) }
+                }
+            }
             compose.onNodeWithText("Google Play review access").performClick()
             val field = compose.onNode(hasSetTextAction())
             field.performTextInput("PRO-" + "1".repeat(24))
@@ -41,7 +49,7 @@ class ProReviewDemoFlowTest {
             assertTrue(ProReviewAccessStore(context, config).active())
             assertFalse(ProReviewAccessStore(context, config.copy(verifier = "1".repeat(64))).active())
             assertFalse(PremiumAccess.canUseDrive())
-            compose.onNodeWithTag("pro-review-open-demo").performClick()
+            compose.onNodeWithTag("pro-review-open-demo").performScrollTo().performClick()
             compose.waitUntil(10_000) {
                 compose.onAllNodesWithTag("pro-review-demo-panel", useUnmergedTree = true)
                     .fetchSemanticsNodes().isNotEmpty()

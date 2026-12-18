@@ -3,8 +3,6 @@ package fi.vladi.valvontapoytakirja
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -12,8 +10,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import fi.vladi.valvontapoytakirja.data.CatalogProduct
 import fi.vladi.valvontapoytakirja.data.MaterialCatalog
 import fi.vladi.valvontapoytakirja.model.AppSettings
@@ -164,19 +160,14 @@ private fun ProReviewDemo(onClose: () -> Unit) {
         }
     }
 
-    Dialog(
-        onDismissRequest = { if (!busy) onClose() },
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+    Card(
+        modifier = Modifier.fillMaxWidth().testTag("pro-review-demo-panel"),
+        shape = MaterialTheme.shapes.large,
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(.90f).fillMaxHeight(.87f),
-            shape = MaterialTheme.shapes.extraLarge,
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(
-                Modifier.fillMaxSize().testTag("pro-review-demo-panel")
-                    .verticalScroll(rememberScrollState()).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
                 Text("Review demo", style = MaterialTheme.typography.headlineSmall)
                 Text("Sample data only. This demo works offline without ads. Your trial, subscription, saved reports, and Drive folders are unchanged.")
                 Text("Materials catalog", style = MaterialTheme.typography.titleMedium)
@@ -209,7 +200,6 @@ private fun ProReviewDemo(onClose: () -> Unit) {
                 if (busy) CircularProgressIndicator()
                 if (status.isNotEmpty()) Text(status)
                 TextButton(onClick = onClose, enabled = !busy) { Text("Close demo") }
-            }
         }
     }
     pdfToView?.let { pdf ->
