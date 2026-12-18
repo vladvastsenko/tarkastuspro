@@ -41,8 +41,12 @@ class ProReviewDemoFlowTest {
             assertTrue(ProReviewAccessStore(context, config).active())
             assertFalse(ProReviewAccessStore(context, config.copy(verifier = "1".repeat(64))).active())
             assertFalse(PremiumAccess.canUseDrive())
-            compose.onNodeWithText("Review demo").performClick()
-            compose.onNodeWithText("Create and verify sample ZIP backup").performScrollTo().performClick()
+            compose.onNodeWithTag("pro-review-open-demo").performClick()
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag("pro-review-demo-panel", useUnmergedTree = true)
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag("pro-review-sample-backup", useUnmergedTree = true).performScrollTo().performClick()
             compose.waitUntil(20_000) {
                 compose.onAllNodesWithText("Sample ZIP backup verified.").fetchSemanticsNodes().isNotEmpty()
             }

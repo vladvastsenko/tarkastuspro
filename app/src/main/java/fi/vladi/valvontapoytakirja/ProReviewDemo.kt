@@ -9,9 +9,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import fi.vladi.valvontapoytakirja.data.CatalogProduct
 import fi.vladi.valvontapoytakirja.data.MaterialCatalog
 import fi.vladi.valvontapoytakirja.model.AppSettings
@@ -45,7 +47,10 @@ internal fun ProReviewAccessSection(review: ProReviewAccessStore) {
         TextButton(onClick = { showCode = true }) { Text("Google Play review access") }
     } else {
         Text("Review access active · sample data only")
-        OutlinedButton(onClick = { if (review.active()) showDemo = true else granted = false }) {
+        OutlinedButton(
+            onClick = { if (review.active()) showDemo = true else granted = false },
+            modifier = Modifier.testTag("pro-review-open-demo"),
+        ) {
             Text("Review demo")
         }
         TextButton(onClick = {
@@ -159,10 +164,17 @@ private fun ProReviewDemo(onClose: () -> Unit) {
         }
     }
 
-    Dialog(onDismissRequest = { if (!busy) onClose() }) {
-        Surface(shape = MaterialTheme.shapes.extraLarge) {
+    Dialog(
+        onDismissRequest = { if (!busy) onClose() },
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(.90f).fillMaxHeight(.87f),
+            shape = MaterialTheme.shapes.extraLarge,
+        ) {
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
+                Modifier.fillMaxSize().testTag("pro-review-demo-panel")
+                    .verticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text("Review demo", style = MaterialTheme.typography.headlineSmall)
@@ -182,7 +194,10 @@ private fun ProReviewDemo(onClose: () -> Unit) {
                     }
                 }
                 OutlinedButton(onClick = { sample(backup = false) }, enabled = !busy) { Text("Preview sample inspection PDF") }
-                OutlinedButton(onClick = { sample(backup = true) }, enabled = !busy) { Text("Create and verify sample ZIP backup") }
+                OutlinedButton(
+                    onClick = { sample(backup = true) }, enabled = !busy,
+                    modifier = Modifier.testTag("pro-review-sample-backup"),
+                ) { Text("Create and verify sample ZIP backup") }
                 Text("Google Drive · simulated folder", style = MaterialTheme.typography.titleMedium)
                 Text("This sample models a shared PDF folder. It does not connect to Google Drive or ask for an account.")
                 OutlinedButton(onClick = { showSampleFolder = !showSampleFolder }, enabled = !busy) {
