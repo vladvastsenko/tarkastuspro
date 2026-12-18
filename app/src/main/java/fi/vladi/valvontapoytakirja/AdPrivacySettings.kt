@@ -40,7 +40,6 @@ internal val adPrivacyUnavailable = mapOf(
     "sl" to "Googlove možnosti zasebnosti trenutno niso na voljo. Po potrebi poskusite pozneje.",
     "uk" to "Параметри конфіденційності Google наразі недоступні. За потреби спробуйте пізніше.",
     "is" to "Persónuverndarvalkostir Google eru ekki tiltækir eins og er. Reyndu aftur síðar ef þörf krefur.",
-    "nl" to "De privacyopties van Google zijn momenteel niet beschikbaar. Probeer het zo nodig later opnieuw.",
     "pl" to "Opcje prywatności Google są obecnie niedostępne. W razie potrzeby spróbuj ponownie później."
 )
 
