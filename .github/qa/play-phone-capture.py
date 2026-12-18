@@ -70,10 +70,13 @@ if pkg.endswith('tarkastuscloud'):
     start();enterEnglish()
     visit('^Settings$','06-settings')
 else:
-    if visit('^Waterproofing inspection$','02-waterproofing-report'):
-        swipe();capture('03-waterproofing-fields')
-        swipe();capture('04-materials-and-work')
+    if tap('^Waterproofing inspection$') and visit('^New report$','02-waterproofing-editor'):
+        swipe();capture('03-waterproofing-site-and-client')
+        swipe();capture('04-waterproofing-materials')
+        swipe();capture('05-waterproofing-detail')
     start();enterEnglish()
-    visit('^Firestop report$','05-firestop-report')
+    if tap('^Firestop report$'):
+        visit('^New report$','06-firestop-editor')
     start();enterEnglish()
-    visit('^Moisture report$','06-moisture-report')
+    if tap('^Moisture report$'):
+        visit('^New report$','07-moisture-editor')
