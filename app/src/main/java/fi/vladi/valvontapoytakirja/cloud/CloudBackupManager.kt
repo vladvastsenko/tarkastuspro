@@ -146,7 +146,7 @@ object CloudBackupManager {
     private fun copyPdfExportsToDrive(context: Context, destinationRoot: DocumentFile): Int {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return 0
         val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        val basePath = "${Environment.DIRECTORY_DOCUMENTS}/TarkastusPro/"
+        val basePath = "${Environment.DIRECTORY_DOCUMENTS}/${fi.vladi.tarkastuspoytakirja.storage.SharedDocumentsArchive.rootFolder(context)}/"
         val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? AND ${MediaStore.MediaColumns.MIME_TYPE} = ?"
         val args = arrayOf("${basePath}Raportit/PDF/%", "application/pdf")
         var copied = 0

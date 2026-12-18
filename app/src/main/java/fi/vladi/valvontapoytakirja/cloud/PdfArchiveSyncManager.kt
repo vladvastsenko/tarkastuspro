@@ -21,7 +21,6 @@ import java.util.Locale
 internal object PdfArchiveSyncManager {
     private const val PREFS = "tarkastus_cloud_universal_sync"
     private const val BASELINE_KEY = "pdf_baseline_v1"
-    private const val DOCUMENTS_ROOT = "Documents/TarkastusPro/"
     private const val PDF_DIRECTORY = "Raportit/PDF"
     private const val REMOTE_FOLDER = "TarkastusPro_PDF"
     // A sibling of PDF/ so saved revisions are never offered for automatic upload.
@@ -221,7 +220,8 @@ internal object PdfArchiveSyncManager {
         // Do not filter by MIME_TYPE: some Android/OEM MediaStore providers leave it
         // empty or classify imported PDFs inconsistently. The .pdf extension is checked below.
         val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?"
-        val args = arrayOf("${DOCUMENTS_ROOT}${PDF_DIRECTORY}/%")
+        val documentsRoot = "Documents/${SharedDocumentsArchive.rootFolder(context)}/"
+        val args = arrayOf("${documentsRoot}${PDF_DIRECTORY}/%")
         val result = linkedMapOf<String, LocalPdf>()
 
         val cursor = context.contentResolver.query(collection, projection, selection, args, null)
@@ -234,7 +234,7 @@ internal object PdfArchiveSyncManager {
                 val name = cursor.getString(nameColumn) ?: continue
                 val relativeDirectory = cursor.getString(pathColumn) ?: continue
                 if (!name.lowercase(Locale.ROOT).endsWith(".pdf")) continue
-                val subDirectory = relativeDirectory.removePrefix(DOCUMENTS_ROOT).trim('/')
+                val subDirectory = relativeDirectory.removePrefix(documentsRoot).trim('/')
                 if (!subDirectory.startsWith(PDF_DIRECTORY) ||
                     subDirectory.split('/').any { it.isBlank() || it == "." || it == ".." }
                 ) continue

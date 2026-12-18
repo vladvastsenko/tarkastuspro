@@ -16,7 +16,8 @@ import java.security.MessageDigest
  * without asking for broad storage permission.
  */
 object SharedDocumentsArchive {
-    private const val ROOT = "TarkastusPro"
+    fun rootFolder(context: Context): String =
+        if (context.packageName == "fi.vladi.tarkastuspro.trialqa") "TarkastusPro_TrialQA" else "TarkastusPro"
 
     /** Create a visible marker on first launch so the user can immediately find the shared folder. */
     fun ensureFolder(context: Context) {
@@ -49,7 +50,7 @@ object SharedDocumentsArchive {
         runCatching {
             val resolver = context.contentResolver
             val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-            val relativePath = "${Environment.DIRECTORY_DOCUMENTS}/$ROOT/Raportit/Kuvat/%"
+            val relativePath = "${Environment.DIRECTORY_DOCUMENTS}/${rootFolder(context)}/Raportit/Kuvat/%"
             val ids = mutableListOf<Uri>()
             resolver.query(
                 collection,
@@ -72,7 +73,7 @@ object SharedDocumentsArchive {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
         val resolver = context.contentResolver
         val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        val relativePath = "${Environment.DIRECTORY_DOCUMENTS}/$ROOT/${directory.trim('/')}/"
+        val relativePath = "${Environment.DIRECTORY_DOCUMENTS}/${rootFolder(context)}/${directory.trim('/')}/"
         return resolver.query(collection, arrayOf(MediaStore.MediaColumns._ID),
             "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH}=? AND ${MediaStore.MediaColumns.IS_PENDING}=0",
             arrayOf(name, relativePath), null)?.use { cursor ->
@@ -108,7 +109,7 @@ object SharedDocumentsArchive {
                     "PDF source no longer matches the expected checksum"
                 }
             }
-            val folder = "$ROOT/${directory.trim('/')}"
+            val folder = "${rootFolder(context)}/${directory.trim('/')}"
             val available = fi.vladi.tarkastuspoytakirja.pdf.PdfFileNames::available
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val resolver = context.contentResolver
@@ -178,7 +179,7 @@ object SharedDocumentsArchive {
         return runCatching {
             val resolver = context.contentResolver
             val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-            val relativePath = "${Environment.DIRECTORY_DOCUMENTS}/$ROOT/${relativeDirectory.trim('/')}/"
+            val relativePath = "${Environment.DIRECTORY_DOCUMENTS}/${rootFolder(context)}/${relativeDirectory.trim('/')}/"
             resolver.query(
                 collection,
                 arrayOf(MediaStore.MediaColumns._ID),

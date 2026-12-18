@@ -14,6 +14,7 @@ val preview = providers.gradleProperty("offlinePreview").orNull == "true"
 val playRelease = providers.gradleProperty("proPlayRelease").orNull == "true"
 val playValidation = providers.gradleProperty("proPlayValidation").orNull == "true"
 val playCandidate = playRelease || playValidation
+val trialQa = providers.gradleProperty("proTrialQa").orNull == "true"
 require(!playRelease || !playValidation) { "Select either a signed Play release or an unsigned validation build." }
 require(!playCandidate || !preview) { "Play builds cannot use offlinePreview." }
 val checkout = !preview && (playCandidate || providers.gradleProperty("premiumCheckout").orNull == "true")
@@ -26,6 +27,9 @@ require(!checkout || runCatching {
     key.modulus.bitLength() >= 2048
 }.getOrDefault(false)) { "Set proPlayLicenseKey to the app-specific public RSA key from Play Console." }
 val productionAds = !preview && !developerTest && (playCandidate || providers.gradleProperty("productionAds").orNull == "true")
+require(!trialQa || (!preview && !playCandidate && !checkout && !developerTest && !productionAds)) {
+    "Trial QA must use the real local trial entry point, with no Play checkout, developer override or production ads."
+}
 
 val cloudKeystorePath = System.getenv("CLOUD_KEYSTORE_PATH")
 val cloudKeystorePassword = System.getenv("CLOUD_KEYSTORE_PASSWORD")
@@ -50,12 +54,22 @@ android {
         buildConfigField("boolean", "PREMIUM_CHECKOUT_ENABLED", checkout.toString())
         buildConfigField("String", "PLAY_LICENSE_KEY", if (checkout) "\"$license\"" else "\"\"")
         buildConfigField("boolean", "PRO_DEVELOPER_TEST", "false")
-        manifestPlaceholders["cloudAdMobAppId"] = if (!preview) "ca-app-pub-5274592019802045~8794033040" else "ca-app-pub-3940256099942544~3347511713"
+        buildConfigField("boolean", "PRO_TRIAL_QA", trialQa.toString())
+        manifestPlaceholders["proAppLabel"] = if (trialQa) "Tarkastus Pro Trial QA" else "@string/app_name"
+        manifestPlaceholders["cloudAdMobAppId"] = if (!preview && !trialQa) "ca-app-pub-5274592019802045~8794033040" else "ca-app-pub-3940256099942544~3347511713"
         buildConfigField("String", "CLOUD_BANNER_ID", if (productionAds) "\"ca-app-pub-5274592019802045/8126597447\"" else "\"ca-app-pub-3940256099942544/6300978111\"")
         buildConfigField("String", "PDF_INTERSTITIAL_ID", if (productionAds) "\"ca-app-pub-5274592019802045/5968879955\"" else "\"ca-app-pub-3940256099942544/1033173712\"")
     }
 
-    if (hasSigningKey) {
+    if (trialQa) {
+        buildTypes.getByName("debug") {
+            applicationIdSuffix = ".trialqa"
+            versionNameSuffix = "-trialqa"
+        }
+        sourceSets.getByName("debug").manifest.srcFile("src/trialqa/AndroidManifest.xml")
+    }
+
+    if (hasSigningKey && !trialQa) {
         signingConfigs.create("cloud") {
             storeFile = file(requireNotNull(cloudKeystorePath))
             storePassword = cloudKeystorePassword

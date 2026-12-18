@@ -31,13 +31,22 @@ class ProTrialDriveFlowTest {
         try {
             compose.waitUntil(20_000) { proValidatedInternet(context) }
             val start = System.currentTimeMillis()
-            assertTrue(PremiumTrial(context).start())
-            val stored = prefs.getLong("started", 0)
-            assertTrue(stored >= start)
+            if (!BuildConfig.PRO_TRIAL_QA) assertTrue(PremiumTrial(context).start())
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.waitUntil(20_000) { compose.onAllNodesWithTag("suite-management").fetchSemanticsNodes().isNotEmpty() }
-                assertTrue(PremiumAccess.canUseDrive())
                 compose.onNodeWithTag("suite-management").performClick()
+                if (BuildConfig.PRO_TRIAL_QA) {
+                    assertEquals("fi.vladi.tarkastuspro.trialqa", context.packageName)
+                    assertEquals("TarkastusPro_TrialQA", fi.vladi.tarkastuspoytakirja.storage.SharedDocumentsArchive.rootFolder(context))
+                    assertFalse(PremiumAccess.canUseDrive())
+                    compose.onNodeWithText("Premium").performScrollTo().performClick()
+                    compose.onNodeWithText("Start 7 free days").performScrollTo().performClick()
+                    compose.onNodeWithText("Premium trial: 7 days left").assertExists()
+                    it.onActivity { activity -> activity.onBackPressedDispatcher.onBackPressed() }
+                }
+                val stored = prefs.getLong("started", 0)
+                assertTrue(stored >= start)
+                assertTrue(PremiumAccess.canUseDrive())
                 compose.onNodeWithText("Google Drive").performScrollTo().performClick()
                 compose.onNodeWithText(localBackupLabels("en")[0]).performScrollTo().assertIsEnabled()
                 // The shared-folder picker is present only on the online Drive screen.

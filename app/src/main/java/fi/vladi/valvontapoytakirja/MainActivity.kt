@@ -154,7 +154,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                                     if (!guideContinued && !guideIntroduced) {
                                         FirstLaunchGuideDialog(onContinue = { guideContinued = true })
                                     } else {
-                                        val consent = remember { if (BuildConfig.OFFLINE_PREVIEW) null else AdConsentManager(this@MainActivity) }
+                                        val consent = remember { if (BuildConfig.OFFLINE_PREVIEW || BuildConfig.PRO_TRIAL_QA) null else AdConsentManager(this@MainActivity) }
                                         // Keep access independent of ad consent/availability. UMP is requested once internet is validated.
                                         if (BuildConfig.OFFLINE_PREVIEW) UnifiedLauncher(consent)
                                         else BiometricSessionGate { UnifiedLauncher(consent) }
@@ -261,11 +261,11 @@ private fun UnifiedLauncher(consent: AdConsentManager?) {
     val onlineForAds = androidx.compose.runtime.rememberUpdatedState(network.validated)
     val interstitial = remember(context, premium, consent, trial) {
         PdfInterstitialManager(context as ComponentActivity) {
-            onlineForAds.value && !premium.canWorkOfflineNow() &&
+            !BuildConfig.PRO_TRIAL_QA && onlineForAds.value && !premium.canWorkOfflineNow() &&
                 !(trialAdBlock.value && trial.activeNow()) && pdfAdsAllowed(premium, consent, false)
         }
     }
-    val pdfAdsEnabled = network.validated && !premium.offlinePaid && !installTrialActive && pdfAdsAllowed(premium, consent, false)
+    val pdfAdsEnabled = !BuildConfig.PRO_TRIAL_QA && network.validated && !premium.offlinePaid && !installTrialActive && pdfAdsAllowed(premium, consent, false)
     androidx.compose.runtime.SideEffect { interstitial.updateAllowed(pdfAdsEnabled) }
     DisposableEffect(interstitial) { onDispose { interstitial.close() } }
     var showSharedSettings by rememberSaveable { mutableStateOf(false) }
