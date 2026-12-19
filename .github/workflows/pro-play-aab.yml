@@ -1,7 +1,7 @@
 name: Tarkastus Pro 0.1.19 Play candidate
 on:
   push:
-    branches: ['release/pro-play-0119']
+    branches: ['release/pro-play-0119', 'work/pro-play-language-switch']
   workflow_dispatch:
 permissions:
   contents: read
@@ -50,7 +50,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Check Settings, gold icon, free PDF actions, and online Drive access
+      - name: Check language switching, Premium, free PDF actions, and Drive access
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -58,7 +58,7 @@ jobs:
           target: google_apis
           script: |
             gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=true -PpremiumCheckout=false -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.PremiumTrialFlowTest,fi.vladi.valvontapoytakirja.ProPremiumSettingsBadgeTest,fi.vladi.valvontapoytakirja.ProPdfActionsAndroidTest,fi.vladi.valvontapoytakirja.ProReviewDemoFlowTest
-            gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=false -PpremiumCheckout=false -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.ProTrialDriveFlowTest
+            gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=false -PpremiumCheckout=false -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.ProTrialDriveFlowTest,fi.vladi.valvontapoytakirja.ProLanguagePickerTest
       - uses: actions/upload-artifact@v4
         if: always()
         with:

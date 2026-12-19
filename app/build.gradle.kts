@@ -43,6 +43,14 @@ android {
     namespace = "fi.vladi.valvontapoytakirja"
     compileSdk = 36
 
+    // AppLanguage selects a language independently of Android's device locales.
+    // Keep every translation installed on Play devices, including offline.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     defaultConfig {
         applicationId = "fi.vladi.tarkastuspro"
         minSdk = 26
