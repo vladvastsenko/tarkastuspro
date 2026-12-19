@@ -92,6 +92,7 @@ import fi.vladi.valvontapoytakirja.model.CustomerProfile
 import fi.vladi.valvontapoytakirja.model.CustomerSite
 import fi.vladi.valvontapoytakirja.model.InspectionReport
 import fi.vladi.valvontapoytakirja.pdf.ProductDisplay
+import fi.vladi.valvontapoytakirja.pdf.WaterproofingCatalogDisplay
 import fi.vladi.valvontapoytakirja.model.MaterialEntry
 import fi.vladi.valvontapoytakirja.model.ReportPhoto
 import fi.vladi.valvontapoytakirja.model.SiteFieldValue
@@ -1039,7 +1040,7 @@ internal fun EditorScreen(
         }
         if (report.waterproofingSpecSource.isNotBlank()) {
             Text(
-                stringResource(R.string.ui_prefilled_material_warning, report.waterproofingSpecSource),
+                stringResource(R.string.ui_prefilled_material_warning, WaterproofingCatalogDisplay.specSource(report.waterproofingSpecSource, AppLanguage.selected(LocalContext.current))),
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -1306,7 +1307,7 @@ internal fun MaterialCard(
                             DropdownMenuItem(
                                 text = { Text(ProductDisplay.name(product.name, AppLanguage.selected(LocalContext.current))) },
                                 onClick = {
-                                    if (canSelectCatalog()) onChange(material.copy(manufacturer = effectiveManufacturer.ifBlank { product.manufacturer }, productName = product.name))
+                                    if (canSelectCatalog()) onChange(material.copy(manufacturer = effectiveManufacturer.ifBlank { product.manufacturer }, productName = product.name, catalogProductSelected = true))
                                     expanded = false
                                 }
                             )
@@ -1331,14 +1332,14 @@ internal fun MaterialCard(
                     DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){
                         localOptions.forEach{name->DropdownMenuItem(text={Text(localManufacturer(name)+" · "+name)},onClick={
                             expanded=false
-                            if (canSelectCatalog()) onChange(material.copy(manufacturer=localManufacturer(name),productName=name,localCatalogSource=localSource(name)))
+                            if (canSelectCatalog()) onChange(material.copy(manufacturer=localManufacturer(name),productName=name,localCatalogSource=localSource(name),catalogProductSelected=true))
                         })}
                     }
                 }
             }
             if (!isFamilyMaterial) {
-                Field(stringResource(R.string.loc_manufacturer), material.manufacturer) { onChange(material.copy(manufacturer = it,localCatalogSource="")) }
-                Field(stringResource(R.string.loc_product_name), material.productName) { onChange(material.copy(productName = it,localCatalogSource="")) }
+                Field(stringResource(R.string.loc_manufacturer), material.manufacturer) { onChange(material.copy(manufacturer = it,localCatalogSource="",catalogProductSelected=false)) }
+                Field(stringResource(R.string.loc_product_name), material.productName) { onChange(material.copy(productName = it,localCatalogSource="",catalogProductSelected=false)) }
             } else if (productOptions.isEmpty()) {
                 Text(stringResource(R.string.loc4_family_missing))
             }

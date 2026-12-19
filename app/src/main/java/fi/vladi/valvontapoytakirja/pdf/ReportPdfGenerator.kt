@@ -155,7 +155,7 @@ object ReportPdfGenerator {
             if(fi.vladi.valvontapoytakirja.localWetReviewNeeded(report))writer.field(fi.vladi.valvontapoytakirja.countryWords(language)[3],fi.vladi.valvontapoytakirja.localWetReviewNotice(language),translateLabel=false)
             val waterproofing = fi.vladi.valvontapoytakirja.WaterproofingSurfaces(report)
             waterproofing.visible.forEach { material ->
-                val product = listOf(material.manufacturer, ProductDisplay.name(material.productName, language))
+                val product = listOf(material.manufacturer, WaterproofingCatalogDisplay.productName(material, language))
                     .filter { it.isNotBlank() }
                     .joinToString(" – ")
                 val localizer = PdfLabels(language)
@@ -191,7 +191,7 @@ object ReportPdfGenerator {
             writer.field("Lattia – valmistajan vaatima menekki (kg/m² tai l/m²)", report.floorRequiredWaterproofingConsumptionPerM2)
             writer.field("Lattia – käytetty kokonaismäärä (kg tai l)", report.floorWaterproofingConsumptionLitres)
             if (report.waterproofingSpecSource.isNotBlank()) {
-                writer.field("Valmistajan tuotetietojen lähde", report.waterproofingSpecSource,wrapLongTokens=true)
+                writer.field("Valmistajan tuotetietojen lähde", WaterproofingCatalogDisplay.specSource(report.waterproofingSpecSource, language),wrapLongTokens=true)
             }
     
             writer.section("KUIVAKALVON PAKSUUS")

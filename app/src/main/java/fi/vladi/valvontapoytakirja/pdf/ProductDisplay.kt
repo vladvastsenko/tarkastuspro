@@ -54,19 +54,49 @@ object ProductDisplay {
         listOf("Nauha", "Лента", "Tape", "Band", "Lint", "Juosta", "Lente", "Bånd", "Bånd", "Band", "Bande", "Cinta", "Nastro", "Taśma", "Fita", "Páska", "Bandă", "Szalag", "Ταινία", "Páska", "Лента", "Traka", "Trak", "Стрічка", "Borði"),
         listOf("Dispersio", "Дисперсионная грунтовка", "Dispersion primer", "Dispersionsprimer", "Dispersioonkrunt", "Dispersinis gruntas", "Dispersijas grunts", "Dispersjonsprimer", "Dispersionsprimer", "Dispersionsgrundierung", "Primaire en dispersion", "Imprimación en dispersión", "Primer in dispersione", "Grunt dyspersyjny", "Primário de dispersão", "Disperzní penetrace", "Amorsă de dispersie", "Diszperziós alapozó", "Αστάρι διασποράς", "Disperzná penetrácia", "Дисперсионен грунд", "Disperzijski temeljni premaz", "Disperzijski temeljni premaz", "Дисперсійна ґрунтовка", "Dreifigrunnur"),
         listOf("Kosteussulku", "Влагозащитная грунтовка", "Moisture barrier", "Fuktspärr", "Niiskustõke", "Drėgmės barjeras", "Mitruma barjera", "Fuktsperre", "Fugtspærre", "Feuchtigkeitssperre", "Barrière anti-humidité", "Barrera contra la humedad", "Barriera contro l’umidità", "Bariera przeciwwilgociowa", "Barreira contra humidade", "Vlhkostní bariéra", "Barieră contra umidității", "Nedvességzáró", "Φράγμα υγρασίας", "Vlhkostná bariéra", "Бариера срещу влага", "Barijera protiv vlage", "Zapora proti vlagi", "Вологозахисний бар’єр", "Rakavörn"),
-        listOf("Epoksikiinnitys", "Эпоксидный клей", "Epoxy adhesive", "Epoxilim", "Epoksüliim", "Epoksidiniai klijai", "Epoksīda līme", "Epoksylim", "Epoxyklæb", "Epoxidkleber", "Colle époxy", "Adhesivo epoxi", "Adesivo epossidico", "Klej epoksydowy", "Cola epóxi", "Epoxidové lepidlo", "Adeziv epoxidic", "Epoxi ragasztó", "Εποξειδική κόλλα", "Epoxidové lepidlo", "Епоксидно лепило", "Epoksidno ljepilo", "Epoksidno lepilo", "Епоксидний клей", "Epoxýlím")
+        listOf("Epoksikiinnitys", "Эпоксидный клей", "Epoxy adhesive", "Epoxilim", "Epoksüliim", "Epoksidiniai klijai", "Epoksīda līme", "Epoksylim", "Epoxyklæb", "Epoxidkleber", "Colle époxy", "Adhesivo epoxi", "Adesivo epossidico", "Klej epoksydowy", "Cola epóxi", "Epoxidové lepidlo", "Adeziv epoxidic", "Epoxi ragasztó", "Εποξειδική κόλλα", "Epoxidové lepidlo", "Епоксидно лепило", "Epoksidno ljepilo", "Epoksidno lepilo", "Епоксидний клей", "Epoxýlím"),
+        listOf("Märkätilalaasti", "Раствор для влажных помещений", "Wet-room mortar", "Bruk för våtrum", "Märgade ruumide mört", "Drėgnų patalpų skiedinys", "Mitro telpu java", "Våtromsmørtel", "Vådrumsmørtel", "Nassraummörtel", "Mortier pour locaux humides", "Mortero para zonas húmedas", "Malta per ambienti umidi", "Zaprawa do pomieszczeń mokrych", "Argamassa para zonas húmidas", "Malta do mokrých prostor", "Mortar pentru încăperi umede", "Habarcs nedves helyiségekhez", "Κονίαμα για υγρούς χώρους", "Malta do mokrých priestorov", "Разтвор за мокри помещения", "Mort za mokre prostore", "Malta za mokre prostore", "Розчин для вологих приміщень", "Múrblanda fyrir votrými"),
+        listOf("putkiläpivienti", "проходка трубы", "Pipe penetration", "Rörgenomföring", "Toruläbiviik", "Vamzdžio įvadas", "Caurules izvads", "Rørgjennomføring", "Rørgennemføring", "Rohrdurchführung", "Traversée de tuyau", "Paso de tubería", "Passaggio per tubo", "Przejście rurowe", "Atravessamento de tubo", "Prostup potrubí", "Străpungere pentru țeavă", "Csőáttörés", "Διέλευση σωλήνα", "Prestup potrubia", "Преминаване на тръба", "Prodor cijevi", "Preboj cevi", "Прохід труби", "Rörageng"),
+        listOf("Kaivokappale", "деталь трапа", "Floor drain fitting", "Golvbrunnsdel", "Põrandatrapi detail", "Grindų trapo detalė", "Grīdas trapa detaļa", "Slukdel", "Gulvafløbsdel", "Bodenablaufteil", "Pièce pour siphon de sol", "Pieza para desagüe de suelo", "Componente per scarico a pavimento", "Element odpływu podłogowego", "Peça para ralo de piso", "Díl podlahové vpusti", "Piesă pentru sifonul de pardoseală", "Padlóösszefolyó-alkatrész", "Εξάρτημα αποχέτευσης δαπέδου", "Diel podlahovej vpuste", "Част за подов сифон", "Dio podnog slivnika", "Del talnega odtoka", "Деталь підлогового трапа", "Hluti fyrir niðurfall"),
+        listOf("Kuitukangasnauha", "Лента из нетканого материала", "Nonwoven tape", "Fiberdukstejp", "Lausriidest lint", "Neaustinės medžiagos juosta", "Neausta materiāla lente", "Fiberdukstape", "Nonwovenbånd", "Vliesband", "Bande non tissée", "Cinta no tejida", "Nastro in tessuto non tessuto", "Taśma z włókniny", "Fita de tecido não tecido", "Páska z netkané textilie", "Bandă din material nețesut", "Nem szőtt szalag", "Ταινία μη υφαντού υφάσματος", "Páska z netkanej textílie", "Лента от нетъкан текстил", "Traka od netkanog materijala", "Trak iz netkanega tekstila", "Стрічка з нетканого матеріалу", "Borði úr óofnu efni"),
+        listOf("Kuitukangaspala", "Фрагмент нетканого материала", "Nonwoven fabric patch", "Bit fiberduk", "Lausriidest tükk", "Neaustinės medžiagos gabalas", "Neausta materiāla gabals", "Stykke fiberduk", "Stykke nonwoven", "Vliesstück", "Pièce de tissu non tissé", "Pieza de tejido no tejido", "Pezzo di tessuto non tessuto", "Kawałek włókniny", "Peça de tecido não tecido", "Kus netkané textilie", "Bucată de material nețesut", "Nem szőtt szövetdarab", "Τεμάχιο μη υφαντού υφάσματος", "Kus netkanej textílie", "Парче нетъкан текстил", "Komad netkanog materijala", "Kos netkanega tekstila", "Фрагмент нетканого матеріалу", "Bútur úr óofnu efni")
     ).sortedByDescending { it[0].length }
 
+    // Other catalogue spellings of the same generic descriptor.
+    private val aliases = mapOf(
+        "Oikaisumassa" to "Oikaisutasoite",
+        "Lämpölattiamassa" to "Lattialämmitystasoite",
+        "Ulkokulmakappale" to "Ulkokulma",
+        "Lattiakaivonläpivientikappale" to "Kaivokappale",
+        "Saumanauha" to "Nauha",
+        "Sisänurkkavahvike" to "Sisäkulma",
+        "Ulkonurkkavahvike" to "Ulkokulma"
+    )
+
+    private val trailingSize = Regex("""\s+\d+(?:[.,]\d+)?(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\s*mm$""", RegexOption.IGNORE_CASE)
+
+    internal fun languageIndex(language: String): Int = when (language) { "ru" -> 1; "en" -> 2; "sv" -> 3; "et" -> 4; "lt" -> 5; "lv" -> 6; "nb" -> 7; "da" -> 8; "de" -> 9; "fr" -> 10; "es" -> 11; "it" -> 12; "pl" -> 13; "pt" -> 14; "cs" -> 15; "ro" -> 16; "hu" -> 17; "el" -> 18; "sk" -> 19; "bg" -> 20; "hr" -> 21; "sl" -> 22; "uk" -> 23; "is" -> 24; else -> 0 }
+
     fun name(original: String, language: String): String {
-        val index = when (language) { "ru" -> 1; "en" -> 2; "sv" -> 3; "et" -> 4; "lt" -> 5; "lv" -> 6; "nb" -> 7; "da" -> 8; "de" -> 9; "fr" -> 10; "es" -> 11; "it" -> 12; "pl" -> 13; "pt" -> 14; "cs" -> 15; "ro" -> 16; "hu" -> 17; "el" -> 18; "sk" -> 19; "bg" -> 20; "hr" -> 21; "sl" -> 22; "uk" -> 23; "is" -> 24; else -> return original }
-        for (entry in descriptions) {
-            val suffix = entry[0]
-            if (original.length > suffix.length &&
-                original.endsWith(suffix, ignoreCase = true) &&
-                original[original.length - suffix.length - 1].isWhitespace()
+        val index = languageIndex(language)
+        if (index == 0) return original
+        val size = trailingSize.find(original)
+        val withoutSize = size?.let { original.substring(0, it.range.first) } ?: original
+        fun replaceSuffix(suffix: String, translated: String): String? {
+            val prefixLength = withoutSize.length - suffix.length
+            if (prefixLength >= 0 && withoutSize.endsWith(suffix, ignoreCase = true) &&
+                (prefixLength == 0 || withoutSize[prefixLength - 1].isWhitespace())
             ) {
-                return original.dropLast(suffix.length) + entry.getOrElse(index) { suffix }
+                return withoutSize.take(prefixLength) + translated + size?.value.orEmpty()
             }
+            return null
+        }
+        for (entry in descriptions) {
+            replaceSuffix(entry[0], entry[index])?.let { return it }
+        }
+        for ((suffix, canonical) in aliases) {
+            val entry = descriptions.first { it[0] == canonical }
+            replaceSuffix(suffix, entry[index])?.let { return it }
         }
         return original
     }
