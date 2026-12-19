@@ -29,7 +29,7 @@ class WaterproofingCatalogPdfTest {
                     productName = "Nurkkavahvikenauha", catalogProductSelected = true),
                 MaterialEntry(category = "Läpivientivahvike", manufacturer = "Kiilto",
                     productName = "Läpivientivahvike"),
-                MaterialEntry(category = "Lattiakaivon tyyppi", manufacturer = "Vieser",
+                MaterialEntry(category = "Kaivotyyppi", manufacturer = "Vieser",
                     productName = "d75 pystykaevo", catalogProductSelected = false)
             ),
             waterproofingSpecSource = MaterialCatalog.waterproofingSpec("Kiilto", "Kerafiber")!!.source
@@ -41,13 +41,17 @@ class WaterproofingCatalogPdfTest {
                     val text = (0 until renderer.pageCount).joinToString(" ") { page ->
                         renderer.openPage(page).use { it.textContents.joinToString(" ") { fragment -> fragment.text } }
                     }.replace(Regex("""\s+"""), " ")
-                    listOf("Kiilto", "Corner reinforcement tape", "Pipe penetration reinforcement",
+                    // Android's extractor may omit spaces between separately painted words.
+                    // Check ordered glyphs here; the JVM test checks the exact localized text.
+                    fun compact(value: String) = value.filterNot(Char::isWhitespace)
+                    val glyphs = compact(text)
+                    listOf("Kiilto", "Floor drain type", "Corner reinforcement tape", "Pipe penetration reinforcement",
                         "product information and application instructions", "Kerafiber", "kiilto.fi",
                         "betoni", "kyllä", "d75 pystykaevo").forEach { expected ->
-                        assertTrue("Missing '$expected' in $text", text.contains(expected))
+                        assertTrue("Missing '$expected' in $text", glyphs.contains(compact(expected)))
                     }
                     listOf("Nurkkavahvikenauha", "Läpivientivahvike", "tuotetiedot ja käyttöohje").forEach { unexpected ->
-                        assertFalse("Unexpected '$unexpected' in $text", text.contains(unexpected))
+                        assertFalse("Unexpected '$unexpected' in $text", glyphs.contains(compact(unexpected)))
                     }
                 }
             } finally {
