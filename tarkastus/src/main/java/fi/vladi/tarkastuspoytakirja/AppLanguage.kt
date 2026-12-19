@@ -1,6 +1,7 @@
 package fi.vladi.tarkastuspoytakirja
 
 import android.content.Context
+import android.content.res.Resources
 import java.util.Locale
 
 /** Device-local UI language, shared by both report activities. */
@@ -18,6 +19,12 @@ object AppLanguage {
         "de" -> "🇩🇪"; "pl" -> "🇵🇱"; "pt" -> "🇵🇹"; "cs" -> "🇨🇿"; "ro" -> "🇷🇴"; "hu" -> "🇭🇺"
         "el" -> "🇬🇷"; "sk" -> "🇸🇰"; "bg" -> "🇧🇬"; "hr" -> "🇭🇷"; "sl" -> "🇸🇮"; "uk" -> "🇺🇦"; "is" -> "🇮🇸"; else -> "🌐"
     }} ${label(code)}"
+
+    /** Initial picker suggestion only; do not override a saved app language. */
+    fun suggestedForFirstLaunch(
+        phoneLocale: Locale = Resources.getSystem().configuration.locales[0]
+    ): String = (if (phoneLocale.language == "no") "nb" else phoneLocale.language)
+        .takeIf { it in supported } ?: "en"
 
     fun selected(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
