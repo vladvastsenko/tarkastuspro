@@ -41,7 +41,7 @@ internal class WaterproofingSurfaces(private val report: InspectionReport) {
     val effective: List<MaterialEntry> = if (shared && wall != null && floorTemplate != null) {
         val inherited = floorTemplate.copy(
             manufacturer = wall.manufacturer, productName = wall.productName,
-            localCatalogSource = wall.localCatalogSource, notes = "", consumptionPerM2 = "", dryFilmThicknessMm = ""
+            localCatalogSource = wall.localCatalogSource, catalogProductSelected = wall.catalogProductSelected, notes = "", consumptionPerM2 = "", dryFilmThicknessMm = ""
         )
         visible.toMutableList().apply { add(indexOf(wall) + 1, inherited) }
     } else raw
