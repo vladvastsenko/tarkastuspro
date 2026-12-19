@@ -64,8 +64,11 @@ class ProSelectedLanguagePdfTest {
     }
 
     private fun assertContains(actual: String, expected: String) {
-        assertTrue("Missing '$expected' in extracted PDF text: $actual", actual.contains(expected))
+        // The platform extractor can omit word gaps from separately positioned glyph runs.
+        assertTrue("Missing '$expected' in extracted PDF text: $actual", compact(actual).contains(compact(expected)))
     }
+
+    private fun compact(text: String): String = text.filterNot { it.isWhitespace() || it == '\u00A0' }
 
     private fun pdfText(file: File): String = try {
         PdfRenderer(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)).use { renderer ->
