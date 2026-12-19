@@ -1,6 +1,16 @@
 package fi.vladi.tarkastuspoytakirja.pdf
 
 /** Only report captions are translated; user-entered content is preserved. */
+private val pdfContractorLabels = mapOf(
+    "fi" to "Urakoitsija", "en" to "Contractor", "ru" to "Подрядчик", "sv" to "Entreprenör",
+    "et" to "Töövõtja", "lt" to "Rangovas", "lv" to "Darbuzņēmējs", "nb" to "Entreprenør",
+    "da" to "Entreprenør", "fr" to "Entreprise exécutante", "es" to "Contratista",
+    "it" to "Appaltatore", "de" to "Auftragnehmer", "pl" to "Wykonawca",
+    "bg" to "Изпълнител", "cs" to "Zhotovitel", "el" to "Ανάδοχος", "hr" to "Izvođač",
+    "hu" to "Kivitelező", "is" to "Verktaki", "nl" to "Aannemer", "pt" to "Empreiteiro",
+    "ro" to "Executant", "sk" to "Zhotoviteľ", "sl" to "Izvajalec", "uk" to "Підрядник"
+)
+
 internal class PdfLabels(private val language: String) {
     private val translations = mapOf(
         "VALVONTAPÖYTÄKIRJA" to listOf("Протокол контроля гидроизоляции", "Waterproofing inspection report", "Protokoll för tätskiktskontroll", "HÜDROISOLATSIOONI KONTROLLAKT", "HIDROIZOLIACIJOS PATIKROS AKTAS", "HIDROIZOLĀCIJAS PĀRBAUDES AKTS", "KONTROLLRAPPORT FOR VÅTROMSMEMBRAN", "KONTROLRAPPORT FOR VÅDRUMSMEMBRAN", "Rapport de contrôle de l’étanchéité", "Informe de inspección de impermeabilización", "Verbale di verifica dell’impermeabilizzazione", "Prüfbericht zur Abdichtung", "Protokół kontroli hydroizolacji"),
@@ -79,6 +89,7 @@ internal class PdfLabels(private val language: String) {
         "Kuivakalvo" to listOf("Сухая плёнка", "Dry film", "Torrfilm", "Kuiv kiht", "Sausa plėvelė", "Sausā plēve", "Tørrfilm", "Tørfilm", "Film sec", "Película seca", "Film secco", "Trockenfilm", "Sucha powłoka")
     )
     fun text(value: String): String {
+        if (value == "Urakoitsija") return pdfContractorLabels[language.substringBefore('-')] ?: "Contractor"
         fi.vladi.tarkastuspoytakirja.model.EuropeanReportText.caption(language,value)?.let{return it}
         if (language == "fi") return value
         val index = when (language) { "ru" -> 0; "en" -> 1; "sv" -> 2; "et" -> 3; "lt" -> 4; "lv" -> 5; "nb" -> 6; "da" -> 7; "fr" -> 8; "es" -> 9; "it" -> 10; "de" -> 11; "pl" -> 12; else -> return value }
