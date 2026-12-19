@@ -1,0 +1,3 @@
+<resources>
+    <string name="pro_group_restore_explanation">A csoport biztonsági másolatának visszaállítása úgy adja hozzá a jelentéseket, hogy a meglévő adatokat nem írja felül. Az importálás leáll, ha valamelyik helyi bejegyzés ütközik a másolattal.</string>
+</resources>

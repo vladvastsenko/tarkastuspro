@@ -1,0 +1,3 @@
+<resources>
+    <string name="pro_group_restore_explanation">Beim Wiederherstellen der Gruppensicherung werden Berichte hinzugefügt, ohne vorhandene Daten zu überschreiben. Der Import wird abgebrochen, wenn ein lokaler Datensatz mit der Sicherung in Konflikt steht.</string>
+</resources>

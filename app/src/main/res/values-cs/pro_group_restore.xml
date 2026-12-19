@@ -1,0 +1,3 @@
+<resources>
+    <string name="pro_group_restore_explanation">Obnovením zálohy skupiny se přidají protokoly, aniž by se přepsala stávající data. Import se zastaví, pokud je některý místní záznam v konfliktu se zálohou.</string>
+</resources>

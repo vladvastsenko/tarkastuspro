@@ -1,0 +1,3 @@
+<resources>
+    <string name="pro_group_restore_explanation">Przywrócenie kopii zapasowej grupy dodaje raporty bez nadpisywania istniejących danych. Import zostanie zatrzymany, jeśli którykolwiek wpis lokalny będzie w konflikcie z kopią.</string>
+</resources>

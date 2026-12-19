@@ -1,0 +1,3 @@
+<resources>
+    <string name="pro_group_restore_explanation">Rühma varukoopia taastamisel lisatakse aruanded olemasolevaid andmeid üle kirjutamata. Kui mõni kohalik kirje on varukoopiaga vastuolus, import peatub.</string>
+</resources>

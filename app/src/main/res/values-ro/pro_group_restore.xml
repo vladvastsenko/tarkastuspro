@@ -1,0 +1,3 @@
+<resources>
+    <string name="pro_group_restore_explanation">Restaurarea copiei de rezervă a grupului adaugă rapoartele fără a suprascrie datele existente. Importul se oprește dacă o înregistrare locală intră în conflict cu copia.</string>
+</resources>
