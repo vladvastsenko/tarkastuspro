@@ -22,6 +22,25 @@ class GuideReminderTest {
     }
 
     @Test
+    fun localizedOfflineGuidesDoNotReuseFinnishReportTitles() {
+        val guides = UserGuideTexts.content + pendingUserGuidesByLanguage
+        assertEquals(AppLanguage.supported, guides.keys)
+        val finnishTitles = Regex(
+            "valvontap(?:öy|oy)t[aä]kirja|palokatkop(?:öy|oy)t[aä]kirja|kosteusraportti",
+            RegexOption.IGNORE_CASE
+        )
+        guides.filterKeys { it != "fi" }.forEach { (language, guide) ->
+            assertFalse(language, finnishTitles.containsMatchIn(guide))
+        }
+        UserGuideTexts.content.forEach { (language, guide) ->
+            val headings = guide.lineSequence().map { it.substringBefore('|') }.toList()
+            assertTrue(language, fireText(language, "title") in headings)
+            assertTrue(language, moistureLabels(language).getValue("title") in headings)
+        }
+        assertFalse(proPersonalToolsGuide("ru").contains("В Free"))
+    }
+
+    @Test
     fun onlyExplicitOptOutSuppressesReminderOnNextLaunch() {
         val context = RuntimeEnvironment.getApplication()
         val prefs = context.getSharedPreferences("tarkastus_guide_reminder", Context.MODE_PRIVATE)
