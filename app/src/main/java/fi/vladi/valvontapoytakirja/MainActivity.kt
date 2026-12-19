@@ -516,6 +516,13 @@ private fun ManagementScreen(
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
             Text("← " + stringResource(R.string.back))
         }
+        val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+        OutlinedButton(
+            onClick = { uriHandler.openUri(PRO_PRIVACY_POLICY_URL) },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(privacyPolicyLabel(AppLanguage.selected(context)))
+        }
         AdPrivacySettingsButton(consent)
     }
 }
