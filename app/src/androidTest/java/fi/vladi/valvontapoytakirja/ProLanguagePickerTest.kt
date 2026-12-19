@@ -1,12 +1,14 @@
 package fi.vladi.valvontapoytakirja
 
 import android.content.Context
+import android.content.res.Resources
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import fi.vladi.tarkastuspoytakirja.AppLanguage
+import java.util.Locale
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,6 +49,56 @@ class ProLanguagePickerTest {
         "uk" to Labels("Налаштування й синхронізація", "Посібник користувача", "Біометричне блокування", "Мова"),
         "is" to Labels("Stillingar og samstilling", "Notendahandbók", "Líffræðileg læsing", "Tungumál")
     )
+
+    @Test fun firstLaunchSuggestionsUseSupportedLanguagesAndBokmalAlias() {
+        check(AppLanguage.suggestedForFirstLaunch(Locale.forLanguageTag("fi-FI")) == "fi")
+        check(AppLanguage.suggestedForFirstLaunch(Locale.forLanguageTag("ru-RU")) == "ru")
+        check(AppLanguage.suggestedForFirstLaunch(Locale.forLanguageTag("nb-NO")) == "nb")
+        check(AppLanguage.suggestedForFirstLaunch(Locale.forLanguageTag("no-NO")) == "nb")
+        check(AppLanguage.suggestedForFirstLaunch(Locale.forLanguageTag("ja-JP")) == "en")
+    }
+
+    @Test fun firstLaunchSuggestsPhoneLanguageButKeepsManualChoiceAfterRestart() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val language = context.getSharedPreferences("tarkastus_cloud_language", Context.MODE_PRIVATE)
+        val guide = context.getSharedPreferences("tarkastus_guide_reminder", Context.MODE_PRIVATE)
+        val oldLanguage = language.getString("ui_language", null)
+        val oldGuide = guide.all["dont_show_again"] as? Boolean
+        val systemLanguage = Resources.getSystem().configuration.locales[0].language
+        val suggestion = when (systemLanguage) {
+            "no" -> "nb"
+            in expected.keys -> systemLanguage
+            else -> "en"
+        }
+        val manual = if (suggestion == "fi") "en" else "fi"
+        check(language.edit().remove("ui_language").commit())
+        check(guide.edit().putBoolean("dont_show_again", true).commit())
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                val picker = compose.onNodeWithText(AppLanguage.flaggedLabel(suggestion) + " ▾")
+                picker.assertExists()
+                check(!AppLanguage.hasSelection(context)) { "Suggestion was saved before confirmation" }
+                picker.performClick()
+                compose.onNodeWithText(AppLanguage.flaggedLabel(manual)).performScrollTo().performClick()
+                compose.onNodeWithText(AppLanguage.flaggedLabel(manual) + " ▾").assertExists()
+                compose.onNodeWithText(if (manual == "fi") "Jatka" else "Continue").performClick()
+                compose.waitUntil(20_000) { AppLanguage.hasSelection(context) }
+                check(AppLanguage.selected(context) == manual)
+            }
+            ActivityScenario.launch(MainActivity::class.java).use {
+                compose.waitUntil(20_000) {
+                    compose.onAllNodesWithTag("suite-management").fetchSemanticsNodes().isNotEmpty()
+                }
+                check(AppLanguage.selected(context) == manual)
+                compose.onNodeWithText(AppLanguage.flaggedLabel(suggestion) + " ▾").assertDoesNotExist()
+            }
+        } finally {
+            check(language.edit().putString("ui_language", oldLanguage).commit())
+            check(guide.edit().apply {
+                if (oldGuide == null) remove("dont_show_again") else putBoolean("dont_show_again", oldGuide)
+            }.commit())
+        }
+    }
 
     @Test fun everyPickerLanguageUpdatesVisibleNativeLabels() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
