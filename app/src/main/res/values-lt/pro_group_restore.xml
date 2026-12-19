@@ -1,0 +1,3 @@
+<resources>
+    <string name="pro_group_restore_explanation">Atkuriant grupės atsarginę kopiją, ataskaitos pridedamos neperrašant esamų duomenų. Jei kuris nors vietinis įrašas nesutampa su kopijos įrašu, importavimas sustabdomas.</string>
+</resources>

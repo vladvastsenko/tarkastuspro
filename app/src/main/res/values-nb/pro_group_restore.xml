@@ -1,0 +1,3 @@
+<resources>
+    <string name="pro_group_restore_explanation">Når gruppens sikkerhetskopi gjenopprettes, legges rapportene til uten at eksisterende data overskrives. Importen stoppes hvis en lokal oppføring er i konflikt med kopien.</string>
+</resources>

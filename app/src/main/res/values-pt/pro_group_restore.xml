@@ -1,0 +1,3 @@
+<resources>
+    <string name="pro_group_restore_explanation">Ao restaurar a cópia de segurança do grupo, os relatórios são adicionados sem substituir os dados existentes. A importação é interrompida se algum registo local entrar em conflito com a cópia.</string>
+</resources>

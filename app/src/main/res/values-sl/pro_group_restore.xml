@@ -1,0 +1,3 @@
+<resources>
+    <string name="pro_group_restore_explanation">Obnovitev varnostne kopije skupine doda poročila, ne da bi prepisala obstoječe podatke. Uvoz se ustavi, če je kateri od lokalnih zapisov v sporu z varnostno kopijo.</string>
+</resources>

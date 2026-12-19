@@ -1,0 +1,3 @@
+<resources>
+    <string name="pro_group_restore_explanation">La restauration de la sauvegarde du groupe ajoute les rapports sans écraser les données existantes. L’importation s’arrête si un enregistrement local est en conflit avec la sauvegarde.</string>
+</resources>

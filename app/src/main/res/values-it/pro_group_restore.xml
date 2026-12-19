@@ -1,0 +1,3 @@
+<resources>
+    <string name="pro_group_restore_explanation">Il ripristino del backup del gruppo aggiunge i rapporti senza sovrascrivere i dati esistenti. L’importazione si interrompe se un record locale è in conflitto con il backup.</string>
+</resources>
