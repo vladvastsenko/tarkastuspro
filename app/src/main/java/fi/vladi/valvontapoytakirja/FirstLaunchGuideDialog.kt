@@ -32,6 +32,9 @@ import fi.vladi.tarkastuspoytakirja.AppLanguage
 
 internal const val USER_GUIDE_URL = "https://vladi.fi/tarkastus/pro/manual/"
 
+internal fun userGuideUrl(language: String): String =
+    "$USER_GUIDE_URL?lang=${language.takeIf { it in AppLanguage.supported } ?: "en"}"
+
 internal object GuideReminderPreferences {
     private const val PREFS = "tarkastus_guide_reminder"
     private const val KEY = "dont_show_again"
@@ -78,6 +81,7 @@ internal fun FirstLaunchGuideDialog(onContinue: () -> Unit) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val language = AppLanguage.selected(context)
+    val guideUrl = userGuideUrl(language)
     val labels = guideReminderTranslations[language] ?: pendingGuideAndCatalogLabels[language]?.reminder ?: guideReminderTranslations.getValue("en")
     var dontShowAgain by rememberSaveable { mutableStateOf(false) }
     var linkFailed by rememberSaveable { mutableStateOf(false) }
@@ -94,13 +98,13 @@ internal fun FirstLaunchGuideDialog(onContinue: () -> Unit) {
                 Text(labels.message)
                 OutlinedButton(
                     onClick = {
-                        linkFailed = runCatching { uriHandler.openUri(USER_GUIDE_URL) }.isFailure
+                        linkFailed = runCatching { uriHandler.openUri(guideUrl) }.isFailure
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(labels.open) }
                 if (linkFailed) {
                     Text(labels.linkError, color = MaterialTheme.colorScheme.error)
-                    Text(USER_GUIDE_URL, style = MaterialTheme.typography.bodySmall)
+                    Text(guideUrl, style = MaterialTheme.typography.bodySmall)
                 }
             }
         },

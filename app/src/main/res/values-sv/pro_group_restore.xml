@@ -1,0 +1,3 @@
+<resources>
+    <string name="pro_group_restore_explanation">När gruppens säkerhetskopia återställs läggs rapporterna till utan att befintliga data skrivs över. Importen avbryts om någon lokal post står i konflikt med kopian.</string>
+</resources>

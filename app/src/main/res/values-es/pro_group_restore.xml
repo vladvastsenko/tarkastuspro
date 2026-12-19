@@ -1,0 +1,3 @@
+<resources>
+    <string name="pro_group_restore_explanation">Al restaurar la copia de seguridad del grupo se añaden los informes sin sobrescribir los datos existentes. La importación se detiene si algún registro local entra en conflicto con la copia.</string>
+</resources>

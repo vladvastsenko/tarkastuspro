@@ -1,7 +1,7 @@
-name: Tarkastus Pro 0.1.19 Play candidate
+name: Tarkastus Pro 0.1.20 Play candidate
 on:
   push:
-    branches: ['release/pro-play-0119']
+    branches: ['release/pro-play-0120']
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   check-signing-configuration:
-    if: github.ref == 'refs/heads/release/pro-play-0119'
+    if: github.ref == 'refs/heads/release/pro-play-0120'
     runs-on: ubuntu-24.04
     outputs:
       ready: ${{ steps.check.outputs.ready }}
@@ -50,19 +50,19 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Check Settings, gold icon, free PDF actions, and online Drive access
+      - name: Check language switching, Premium, free PDF actions, and Drive access
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
           arch: x86_64
           target: google_apis
           script: |
-            gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=true -PpremiumCheckout=false -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.PremiumTrialFlowTest,fi.vladi.valvontapoytakirja.ProPremiumSettingsBadgeTest,fi.vladi.valvontapoytakirja.ProPdfActionsAndroidTest,fi.vladi.valvontapoytakirja.ProReviewDemoFlowTest
-            gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=false -PpremiumCheckout=false -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.ProTrialDriveFlowTest
+            gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=true -PpremiumCheckout=false -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.PremiumTrialFlowTest,fi.vladi.valvontapoytakirja.ProPremiumSettingsBadgeTest,fi.vladi.valvontapoytakirja.ProPdfActionsAndroidTest,fi.vladi.valvontapoytakirja.ProReviewDemoFlowTest,fi.vladi.valvontapoytakirja.WaterproofingCatalogPdfTest,fi.vladi.valvontapoytakirja.ProSelectedLanguagePdfTest,fi.vladi.valvontapoytakirja.ProGroupRestoreLanguageTest
+            gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=false -PpremiumCheckout=false -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.ProTrialDriveFlowTest,fi.vladi.valvontapoytakirja.ProLanguagePickerTest,fi.vladi.valvontapoytakirja.ProPrivacySettingsFlowTest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pro-play-0119-android-results
+          name: pro-play-0120-android-results
           path: app/build/outputs/androidTest-results/
   verify-source-and-bundle:
     runs-on: ubuntu-24.04
@@ -94,7 +94,7 @@ jobs:
           bash scripts/verify-pro-play-bundle.sh "$RUNNER_TEMP/bundletool.jar" app/build/outputs/bundle/release/app-release.aab unsigned
   sign-distribution-bundle:
     needs: [verify-source-and-bundle, android-regression, check-signing-configuration]
-    if: github.ref == 'refs/heads/release/pro-play-0119' && needs.check-signing-configuration.outputs.ready == 'true'
+    if: github.ref == 'refs/heads/release/pro-play-0120' && needs.check-signing-configuration.outputs.ready == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -134,13 +134,13 @@ jobs:
           aab=app/build/outputs/bundle/release/app-release.aab
           bash scripts/verify-pro-play-bundle.sh "$RUNNER_TEMP/bundletool.jar" "$aab" signed
           mkdir -p delivery
-          cp "$aab" delivery/Tarkastus-Pro-0.1.19.aab
+          cp "$aab" delivery/Tarkastus-Pro-0.1.20.aab
           cp app/build/outputs/mapping/release/mapping.txt delivery/mapping.txt
           keytool -printcert -jarfile "$aab" > delivery/upload-certificate.txt
           printf '%s\n' "$GITHUB_SHA" > delivery/source-commit.txt
-          (cd delivery && sha256sum Tarkastus-Pro-0.1.19.aab > sha256.txt)
+          (cd delivery && sha256sum Tarkastus-Pro-0.1.20.aab > sha256.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: Tarkastus-Pro-0.1.19-Play
+          name: Tarkastus-Pro-0.1.20-Play
           path: delivery/
           if-no-files-found: error

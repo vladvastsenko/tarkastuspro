@@ -43,13 +43,21 @@ android {
     namespace = "fi.vladi.valvontapoytakirja"
     compileSdk = 36
 
+    // AppLanguage selects a language independently of Android's device locales.
+    // Keep every translation installed on Play devices, including offline.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     defaultConfig {
         applicationId = "fi.vladi.tarkastuspro"
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 36
-        versionCode = if (playCandidate) 20 else 4
-        versionName = if (playCandidate) "0.1.19" else if (preview) "0.1.0-preview" else "0.1.3-sync-test"
+        versionCode = if (playCandidate) 21 else 4
+        versionName = if (playCandidate) "0.1.20" else if (preview) "0.1.0-preview" else "0.1.3-sync-test"
         buildConfigField("boolean", "OFFLINE_PREVIEW", preview.toString())
         buildConfigField("boolean", "PREMIUM_CHECKOUT_ENABLED", checkout.toString())
         buildConfigField("String", "PLAY_LICENSE_KEY", if (checkout) "\"$license\"" else "\"\"")
@@ -116,6 +124,7 @@ androidComponents {
 dependencies {
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test.espresso:espresso-intents:3.6.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
     implementation(project(":tarkastus"))

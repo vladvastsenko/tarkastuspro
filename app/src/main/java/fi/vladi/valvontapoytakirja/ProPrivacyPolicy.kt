@@ -1,0 +1,31 @@
+package fi.vladi.valvontapoytakirja
+
+internal const val PRO_PRIVACY_POLICY_URL = "https://vladi.fi/tarkastus-pro/privacy/"
+
+internal fun privacyPolicyLabel(language: String): String = when (language) {
+    "fi" -> "Tietosuojaseloste"
+    "sv" -> "Integritetspolicy"
+    "nb" -> "Personvernerklæring"
+    "da" -> "Privatlivspolitik"
+    "et" -> "Privaatsuspoliitika"
+    "lv" -> "Privātuma politika"
+    "lt" -> "Privatumo politika"
+    "ru" -> "Политика конфиденциальности"
+    "fr" -> "Politique de confidentialité"
+    "es" -> "Política de privacidad"
+    "it" -> "Informativa sulla privacy"
+    "de" -> "Datenschutzerklärung"
+    "pl" -> "Polityka prywatności"
+    "is" -> "Persónuverndarstefna"
+    "pt" -> "Política de privacidade"
+    "cs" -> "Zásady ochrany osobních údajů"
+    "sk" -> "Zásady ochrany osobných údajov"
+    "hu" -> "Adatvédelmi szabályzat"
+    "ro" -> "Politica de confidențialitate"
+    "bg" -> "Политика за поверителност"
+    "hr" -> "Pravila privatnosti"
+    "sl" -> "Pravilnik o zasebnosti"
+    "el" -> "Πολιτική απορρήτου"
+    "uk" -> "Політика конфіденційності"
+    else -> "Privacy policy"
+}

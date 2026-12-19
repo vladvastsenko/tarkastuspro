@@ -189,6 +189,10 @@ internal fun firePdfProjection(d: CustomDocument): CustomDocument {
             val v = values[f.id]
             if ((key == "result" && v in listOf("accepted","rejected","pending")) ||
                 (key == "mode" && v in listOf("installation","inspection"))) values[f.id] = l.getValue(requireNotNull(v))
+            if (key == "product" && v != null) {
+                val manufacturer = d.values[fireFieldId(section.id, "manufacturer")].orEmpty()
+                values[f.id] = fireProductPdfText(manufacturer, v, d.pdfLanguage)
+            }
             f.copy(label = if (key == "signature") customLabels(d.pdfLanguage)[33] else l[key] ?: f.label)
         })
     }

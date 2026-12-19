@@ -103,7 +103,9 @@ data class MaterialEntry(
     val surface: String = "",
     val consumptionPerM2: String = "",
     val dryFilmThicknessMm: String = "",
-    val localCatalogSource: String = ""
+    val localCatalogSource: String = "",
+    // null: a legacy row whose origin predates tracking; false: explicitly typed.
+    val catalogProductSelected: Boolean? = null
 )
 
 @Serializable

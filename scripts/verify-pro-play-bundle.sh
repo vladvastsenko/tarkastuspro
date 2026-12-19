@@ -11,6 +11,18 @@ trap 'rm -rf "$tmp"' EXIT
 java -jar "$tool" validate --bundle="$bundle"
 java -jar "$tool" dump config --bundle="$bundle" > "$tmp/config.txt"
 grep -q PAGE_ALIGNMENT_16K "$tmp/config.txt"
+# Bundletool prints SplitDimension entries; LANGUAGE must explicitly be disabled.
+python3 - "$tmp/config.txt" <<'PYCONFIG'
+import pathlib
+import re
+import sys
+config = pathlib.Path(sys.argv[1]).read_text()
+assert any(
+    re.search(r'\bvalue"?\s*:\s*"?LANGUAGE\b', entry)
+    and re.search(r'\bnegate"?\s*:\s*true\b', entry)
+    for entry in re.findall(r'\{([^{}]*)\}', config)
+), "AAB must include all UI languages in the base APK"
+PYCONFIG
 java -jar "$tool" dump manifest --bundle="$bundle" --module=base > "$tmp/manifest.xml"
 python3 - "$tmp/manifest.xml" "$bundle" "$tmp" "$mode" <<'PY'
 import os
@@ -25,8 +37,8 @@ assert mode in {"unsigned", "signed"}
 a = "{http://schemas.android.com/apk/res/android}"
 root = ET.parse(manifest).getroot()
 assert root.get("package") == "fi.vladi.tarkastuspro"
-assert root.get(a + "versionCode") == "20"
-assert root.get(a + "versionName") == "0.1.19"
+assert root.get(a + "versionCode") == "21"
+assert root.get(a + "versionName") == "0.1.20"
 sdk = root.find("uses-sdk")
 assert sdk.get(a + "targetSdkVersion") == "36"
 assert sdk.get(a + "minSdkVersion") == "26"

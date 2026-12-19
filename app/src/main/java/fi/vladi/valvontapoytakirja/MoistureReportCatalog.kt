@@ -77,12 +77,15 @@ internal fun moistureReferencesFor(profile:CountryProfileSnapshot?):List<Moistur
 internal fun moistureReferenceAvailable(d:CustomDocument,id:String,ref:MoistureLimitReference):Boolean =
     ref in moistureReferencesFor(d.countryProfile) && !ref.historical && moistureValue(d,id,"unit")=="rh" &&
         moistureValue(d,id,"method") in listOf("borehole","sample","monitor")
+internal fun moistureCatalogSource(ref: MoistureLimitReference): String =
+    listOf(ref.name, ref.conditions, ref.url,
+        SWEDISH_FOIL_GUIDE.takeIf { ref in swedishMoistureReferences }.orEmpty(), "2026-12-03")
+        .filter(String::isNotBlank).distinct().joinToString("\n")
+
 /** A reference is deliberately selected by a specialist after checking the linked instructions. */
 internal fun moistureApplyReference(d:CustomDocument,id:String,ref:MoistureLimitReference):CustomDocument {
     require(moistureReferenceAvailable(d,id,ref))
-    val source = listOf(ref.name, ref.conditions, ref.url,
-        SWEDISH_FOIL_GUIDE.takeIf { ref in swedishMoistureReferences }.orEmpty(), "2026-12-03")
-        .filter(String::isNotBlank).distinct().joinToString("\n")
+    val source = moistureCatalogSource(ref)
     val values = d.values + mapOf(
         moistureId(id, "limit") to ref.rh.toString(),
         moistureId(id, "scope") to ref.operator,
@@ -99,7 +102,8 @@ internal fun moistureSourceText(d: CustomDocument, id: String, language: String)
     if (source.isBlank() || url.isBlank()) return source
     val note = d.countryProfile?.references?.firstOrNull { it.url == url && "moisture" in it.domains }
         ?.notes?.get(language.substringBefore('-')).orEmpty()
-    return if (note.isBlank()) source else "$source\n$note"
+    val localized = localizedMoistureCatalogSource(d, id, language, source)
+    return if (note.isBlank()) localized else "$localized\n$note"
 }
 
 /** Catalog entries constrain known modes only; unlisted instruments remain manual. */
