@@ -22,6 +22,14 @@ class GuideReminderTest {
     }
 
     @Test
+    fun webGuideOpensInTheSelectedSupportedLanguage() {
+        AppLanguage.supported.forEach { language ->
+            assertEquals("$USER_GUIDE_URL?lang=$language", userGuideUrl(language))
+        }
+        assertEquals("$USER_GUIDE_URL?lang=en", userGuideUrl("invalid&lang=fi"))
+    }
+
+    @Test
     fun localizedOfflineGuidesDoNotReuseFinnishReportTitles() {
         val guides = UserGuideTexts.content + pendingUserGuidesByLanguage
         assertEquals(AppLanguage.supported, guides.keys)

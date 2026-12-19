@@ -26,7 +26,7 @@ internal fun UserGuideScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("← " + stringResource(R.string.back)) }
         Button(
-            onClick = { uriHandler.openUri(USER_GUIDE_URL) },
+            onClick = { uriHandler.openUri(userGuideUrl(language)) },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(pendingGuideAndCatalogLabels[language]?.fullGuide ?: when (language) {
