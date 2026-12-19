@@ -11,6 +11,18 @@ trap 'rm -rf "$tmp"' EXIT
 java -jar "$tool" validate --bundle="$bundle"
 java -jar "$tool" dump config --bundle="$bundle" > "$tmp/config.txt"
 grep -q PAGE_ALIGNMENT_16K "$tmp/config.txt"
+# Bundletool prints SplitDimension entries; LANGUAGE must explicitly be disabled.
+python3 - "$tmp/config.txt" <<'PYCONFIG'
+import pathlib
+import re
+import sys
+config = pathlib.Path(sys.argv[1]).read_text()
+assert any(
+    re.search(r'\bvalue"?\s*:\s*"?LANGUAGE\b', entry)
+    and re.search(r'\bnegate"?\s*:\s*true\b', entry)
+    for entry in re.findall(r'\{([^{}]*)\}', config)
+), "AAB must include all UI languages in the base APK"
+PYCONFIG
 java -jar "$tool" dump manifest --bundle="$bundle" --module=base > "$tmp/manifest.xml"
 python3 - "$tmp/manifest.xml" "$bundle" "$tmp" "$mode" <<'PY'
 import os
