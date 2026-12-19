@@ -172,7 +172,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
 @Composable
 private fun FirstLaunchLanguageScreen(onContinue: (String) -> Unit) {
     val languages = AppLanguage.options
-    var selected by remember { mutableStateOf("en") }
+    var selected by rememberSaveable { mutableStateOf(AppLanguage.suggestedForFirstLaunch()) }
     var expanded by remember { mutableStateOf(false) }
     ProLaunchArtworkLayout {
         Column(
