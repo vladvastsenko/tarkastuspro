@@ -22,13 +22,12 @@ class ProLanguagePickerTest {
         val trial = context.getSharedPreferences("pro_installation_trial", Context.MODE_PRIVATE)
         val oldLanguage = language.getString("ui_language", null)
         val oldGuide = guide.all["dont_show_again"] as? Boolean
-        val oldStart = trial.all["started"] as? Long
-        val oldCheckpoint = trial.all["checkpoint"] as? Long
-        val now = System.currentTimeMillis()
+        // Isolate from the trial tests installed earlier in the same CI job.
         check(language.edit().putString("ui_language", "ru").commit())
         check(guide.edit().putBoolean("dont_show_again", true).commit())
-        check(trial.edit().putLong("started", now).putLong("checkpoint", now).commit())
+        check(trial.edit().clear().commit())
         try {
+            check(PremiumTrial(context).start()) { "Could not start test trial" }
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.waitUntil(20_000) {
                     compose.onAllNodesWithTag("suite-management").fetchSemanticsNodes().isNotEmpty()
@@ -58,10 +57,7 @@ class ProLanguagePickerTest {
             check(guide.edit().apply {
                 if (oldGuide == null) remove("dont_show_again") else putBoolean("dont_show_again", oldGuide)
             }.commit())
-            check(trial.edit().apply {
-                if (oldStart == null) remove("started") else putLong("started", oldStart)
-                if (oldCheckpoint == null) remove("checkpoint") else putLong("checkpoint", oldCheckpoint)
-            }.commit())
+            check(trial.edit().clear().commit())
         }
     }
 }
