@@ -499,7 +499,7 @@ internal fun ValvontaApp(
                             "Raportit/PDF/Valvontapoytakirja",
                             pdf.name
                         ).also { if (it != null && pdf.isFile && pdf.length() > 0L) {
-                            fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess(context)
+                            fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess()
                         } }
                     }
                     if (archived == null) android.widget.Toast.makeText(context,

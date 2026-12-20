@@ -18,6 +18,9 @@ dependencyResolutionManagement {
                 includeModule("org.reactivestreams", "reactive-streams")
                 includeGroup("com.squareup.okhttp3")
                 includeGroup("com.squareup.okio")
+                // Resolve approved mirror POM parents and BOMs on the same host as test artifacts.
+                includeModule("org.jetbrains.kotlinx", "kotlinx-coroutines-bom")
+                includeModule("org.hamcrest", "hamcrest-parent")
                 // Maven Central's primary endpoint intermittently returns missing POMs
                 // for this Compose/Espresso instrumentation dependency chain.
                 includeModule("org.jetbrains.kotlinx", "kotlinx-coroutines-test")

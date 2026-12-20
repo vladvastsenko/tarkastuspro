@@ -94,7 +94,7 @@ fun PdfActionButton(label: String, enabled: Boolean, modifier: Modifier = Modifi
 
 /** After the existing file approval, create exactly one Downloads copy, off the main thread. */
 fun saveApprovedPdfOnDevice(context: Context, source: File, name: String = source.name): LocalPdfCopy.Saved =
-    LocalPdfCopy.save(context, Uri.fromFile(source), name).also { PdfCreationCounter.recordSuccess(context) }
+    LocalPdfCopy.save(context, Uri.fromFile(source), name).also { PdfCreationCounter.recordSuccess() }
 
 suspend fun Context.showLocalPdfSaved(saved: LocalPdfCopy.Saved) =
     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) {

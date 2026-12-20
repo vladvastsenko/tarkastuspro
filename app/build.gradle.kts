@@ -56,8 +56,8 @@ android {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 36
-        versionCode = if (playCandidate) 21 else 4
-        versionName = if (playCandidate) "0.1.20" else if (preview) "0.1.0-preview" else "0.1.3-sync-test"
+        versionCode = if (playCandidate) 22 else 4
+        versionName = if (playCandidate) "0.1.21" else if (preview) "0.1.0-preview" else "0.1.3-sync-test"
         buildConfigField("boolean", "OFFLINE_PREVIEW", preview.toString())
         buildConfigField("boolean", "PREMIUM_CHECKOUT_ENABLED", checkout.toString())
         buildConfigField("String", "PLAY_LICENSE_KEY", if (checkout) "\"$license\"" else "\"\"")

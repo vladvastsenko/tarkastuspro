@@ -406,7 +406,7 @@ fun TarkastusApp(onManagement: (() -> Unit)? = null, homeFooter: @Composable () 
                                     if(!fi.vladi.tarkastuspoytakirja.pdf.confirmPdfOutput(context,file))return@withContext null
                                     val archived=checkNotNull(SharedDocumentsArchive.archiveNewPdf(context,file,
                                         if(freeformOnly)"Raportit/PDF/Vapaamuotoinen" else "Raportit/PDF/Tarkastuspoytakirja",file.name))
-                                    fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess(context)
+                                    fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess()
                                     if (archived.scheme == "content") archived else {
                                         FileProvider.getUriForFile(context,"${context.packageName}.fileprovider",file).also{keep=true}
                                     }

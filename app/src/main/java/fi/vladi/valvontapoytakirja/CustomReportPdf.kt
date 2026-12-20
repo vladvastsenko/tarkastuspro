@@ -53,7 +53,7 @@ internal fun customPdfName(report: CustomDocument): String =
 private fun archiveCustomPdf(context:Context,report:CustomDocument,file:File):android.net.Uri {
     val name=customPdfName(report)
     val uri=checkNotNull(SharedDocumentsArchive.archiveNewPdf(context,file,"Raportit/PDF",name))
-    if(file.isFile && file.length()>0L)fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess(context)
+    if(file.isFile && file.length()>0L)fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter.recordSuccess()
     return uri
 }
 

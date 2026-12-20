@@ -37,8 +37,8 @@ assert mode in {"unsigned", "signed"}
 a = "{http://schemas.android.com/apk/res/android}"
 root = ET.parse(manifest).getroot()
 assert root.get("package") == "fi.vladi.tarkastuspro"
-assert root.get(a + "versionCode") == "21"
-assert root.get(a + "versionName") == "0.1.20"
+assert root.get(a + "versionCode") == "22"
+assert root.get(a + "versionName") == "0.1.21"
 sdk = root.find("uses-sdk")
 assert sdk.get(a + "targetSdkVersion") == "36"
 assert sdk.get(a + "minSdkVersion") == "26"
