@@ -153,7 +153,7 @@ internal fun ProReportCollectionScreen(onBack:()->Unit,reportListEffect:@Composa
                                     return@withContext fi.vladi.tarkastuspoytakirja.storage.privatePdfShareUri(context,file,name)
                                 val archived=checkNotNull(SharedDocumentsArchive.archiveNewPdf(context,file,
                                     "Raportit/PDF/Kokonaisraportit",name))
-                                PdfCreationCounter.recordSuccess(context)
+                                PdfCreationCounter.recordSuccess()
                                 archived
                             }finally{file.delete()}
                         } ?: return@launch
