@@ -57,7 +57,7 @@ jobs:
           arch: x86_64
           target: google_apis
           script: |
-            gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=true -PpremiumCheckout=false -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.PremiumTrialFlowTest,fi.vladi.valvontapoytakirja.ProPremiumSettingsBadgeTest,fi.vladi.valvontapoytakirja.ProPdfActionsAndroidTest,fi.vladi.valvontapoytakirja.ProReviewDemoFlowTest,fi.vladi.valvontapoytakirja.WaterproofingCatalogPdfTest,fi.vladi.valvontapoytakirja.ProSelectedLanguagePdfTest,fi.vladi.valvontapoytakirja.ProGroupRestoreLanguageTest
+            gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=true -PpremiumCheckout=false -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.PremiumTrialFlowTest,fi.vladi.valvontapoytakirja.ProPremiumSettingsBadgeTest,fi.vladi.valvontapoytakirja.ProPdfActionsAndroidTest,fi.vladi.valvontapoytakirja.ProReviewDemoFlowTest,fi.vladi.valvontapoytakirja.WaterproofingCatalogPdfTest,fi.vladi.valvontapoytakirja.ProSelectedLanguagePdfTest,fi.vladi.valvontapoytakirja.ProGroupRestoreLanguageTest,fi.vladi.valvontapoytakirja.InterstitialPlacementAndroidTest
             gradle :app:connectedDebugAndroidTest --no-daemon -PofflinePreview=false -PpremiumCheckout=false -PproductionAds=false -Pandroid.testInstrumentationRunnerArguments.class=fi.vladi.valvontapoytakirja.ProTrialDriveFlowTest,fi.vladi.valvontapoytakirja.ProLanguagePickerTest,fi.vladi.valvontapoytakirja.ProPrivacySettingsFlowTest
       - uses: actions/upload-artifact@v4
         if: always()

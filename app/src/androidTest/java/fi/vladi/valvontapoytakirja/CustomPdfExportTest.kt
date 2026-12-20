@@ -2,6 +2,8 @@ package fi.vladi.valvontapoytakirja
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import fi.vladi.tarkastuspoytakirja.pdf.PdfCreationCounter
+import org.junit.After
 import fi.vladi.valvontapoytakirja.data.ReportRepository
 import fi.vladi.valvontapoytakirja.model.AppSettings
 import org.junit.Assert.*
@@ -10,6 +12,8 @@ import org.junit.runner.RunWith
 
 @RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
 class CustomPdfExportTest {
+    @After fun resetAdEligibility() { PdfCreationCounter.setAdsAllowed(false) }
+
     @Test fun exportWithAttachmentsAndSettingsPreservesPreviousPdf() {
         val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val store = CustomStore(context)
@@ -86,15 +90,16 @@ class CustomPdfExportTest {
         val resolved=groupProCollectionItems(items).associateBy{it.id}
         val selected=items.map{resolved.getValue(it.id)} // Keep the user's selection order.
         assertEquals(1,selected.map{it.key}.distinct().size)
-        val prefs=context.getSharedPreferences("pdf_creation_counter",android.content.Context.MODE_PRIVATE)
-        val before=prefs.getLong("saved_pdfs_since_ad_v2",0L)
+        PdfCreationCounter.setAdsAllowed(false)
+        PdfCreationCounter.setAdsAllowed(true)
+        PdfCreationCounter.recordSuccess() // Seed exactly one previously completed archive.
         val file=buildProCollectionPdf(context,selected,"en")
         try {
             val first=readProPreviewPage(file,0)
             try{assertEquals(expected,first.count);assertEquals(0,first.index)}finally{first.bitmap.recycle()}
             val last=readProPreviewPage(file,expected-1)
             try{assertEquals(expected-1,last.index)}finally{last.bitmap.recycle()}
-            assertEquals(before,prefs.getLong("saved_pdfs_since_ad_v2",0L))
+            assertFalse(PdfCreationCounter.takeOpportunity())
             android.os.ParcelFileDescriptor.open(file,android.os.ParcelFileDescriptor.MODE_READ_ONLY).use{fd->
                 android.graphics.pdf.PdfRenderer(fd).use{renderer->assertEquals(expected,renderer.pageCount)}
             }
@@ -122,8 +127,9 @@ class CustomPdfExportTest {
 
     @Test fun allThreePreviewFilesArePrivateAndDoNotCountAsExports(){
         val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
-        val prefs=context.getSharedPreferences("pdf_creation_counter",android.content.Context.MODE_PRIVATE)
-        val before=prefs.getLong("saved_pdfs_since_ad_v2",0L)
+        PdfCreationCounter.setAdsAllowed(false)
+        PdfCreationCounter.setAdsAllowed(true)
+        PdfCreationCounter.recordSuccess() // Seed exactly one previously completed archive.
         val store=CustomStore(context)
         val settings=ReportRepository(context).loadSettings()
         val fire=newFireDocument("en").copy(countryProfile=newCountrySnapshot("SE","fire"))
@@ -148,7 +154,9 @@ class CustomPdfExportTest {
                 try{assertEquals(count-1,last.index);assertEquals(count,last.count)}finally{last.bitmap.recycle()}
             }finally{file.delete()}
         }
-        assertEquals(before,prefs.getLong("saved_pdfs_since_ad_v2",0L))
+        assertFalse(PdfCreationCounter.takeOpportunity())
+        PdfCreationCounter.recordSuccess()
+        assertTrue(PdfCreationCounter.takeOpportunity())
     }
 
     @Test fun referenceCatalogDoesNotAffectSpecializedPdfPages(){
