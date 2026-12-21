@@ -87,6 +87,18 @@ class ProLanguagePickerTest {
                     compose.onNodeWithText(labels.biometric).performScrollTo().assertExists()
                     trialLabels[next]?.let { compose.onNodeWithText(it).performScrollTo().assertExists() }
                     check(AppLanguage.selected(context) == next) { "Language not saved: $next" }
+                    val guideNote = when (next) {
+                        "en" -> "you can only enter materials manually in new reports"
+                        "fi" -> "materiaalit voi syöttää uusiin raportteihin vain käsin"
+                        "ru" -> "в новых отчётах материалы можно вводить только вручную"
+                        else -> null
+                    }
+                    if (guideNote != null) {
+                        compose.onNodeWithText(labels.guide).performScrollTo().performClick()
+                        compose.onNodeWithText(guideNote, substring = true).performScrollTo().assertIsDisplayed()
+                        compose.onNodeWithText("←", substring = true).performScrollTo().performClick()
+                        compose.onNodeWithText(labels.title).assertIsDisplayed()
+                    }
                     current = next
                 }
             }
