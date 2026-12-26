@@ -524,6 +524,12 @@ private fun ManagementScreen(
             Text(privacyPolicyLabel(AppLanguage.selected(context)))
         }
         AdPrivacySettingsButton(consent)
+        TextButton(
+            onClick = { runCatching { uriHandler.openUri("https://vladi.fi/") } },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("VLADI Mobile Tools & Vision · vladi.fi", style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 
