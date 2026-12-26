@@ -86,6 +86,10 @@ class ProLanguagePickerTest {
                     compose.onNodeWithText(labels.guide).performScrollTo().assertExists()
                     compose.onNodeWithText(labels.biometric).performScrollTo().assertExists()
                     trialLabels[next]?.let { compose.onNodeWithText(it).performScrollTo().assertExists() }
+                    if (next in setOf("en", "fi", "ru")) {
+                        compose.onNodeWithText("VLADI Mobile Tools & Vision · vladi.fi")
+                            .performScrollTo().assertIsDisplayed().assertHasClickAction()
+                    }
                     check(AppLanguage.selected(context) == next) { "Language not saved: $next" }
                     current = next
                 }
